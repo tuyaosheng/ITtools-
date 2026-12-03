@@ -163,6 +163,10 @@ public class CourseService {
                     p("id", id, "from", from), Long.class);
             for (PageExtension ext : pageExtensions()) ext.copy(from, to);
         }
+        // 媒体登记（任务单 {{媒体:文件名}} 引用的图片/视频）随课程一起复制；
+        // 物理文件仍指向原路径共用一份，平台不会因课程删除而清理媒体文件，所以无需复制文件本体。
+        jdbc.update("INSERT INTO course_media(course_id, name, file_path, size) "
+                + "SELECT :id, name, file_path, size FROM course_media WHERE course_id = :src", p("id", id, "src", sourceId));
         return get(id);
     }
 

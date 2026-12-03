@@ -137,6 +137,12 @@ public class ClassroomCommonController {
         return ApiResponse.ok(tools.lessonsWithoutTerm());
     }
 
+    /** 修复复制课程缺失的任务单媒体登记（按 {{媒体:文件名}} 引用从其它课程同名媒体补齐）。 */
+    @PostMapping("/api/admin/tools/repair-course-media")
+    public ApiResponse<Integer> repairCourseMedia() {
+        return ApiResponse.ok(tools.repairCourseMedia());
+    }
+
     @PostMapping("/api/admin/tools/lessons-without-term")
     public ApiResponse<Integer> assignTerm(@RequestBody Map<String, Object> body) {
         return ApiResponse.ok(tools.assignTerm(Body.of(body).longs("lessonIds"), Body.of(body).lng("termId")));

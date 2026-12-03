@@ -98,4 +98,25 @@ public class EmergencyToolsService {
         if (termId == null || n == null || n == 0) throw new IllegalArgumentException("请选择学期");
         return jdbc.update("UPDATE lesson SET term_id = :t WHERE id IN (:ids) AND term_id IS NULL", p("t", termId, "ids", lessonIds));
     }
+
+    /**
+     * 修复复制课程缺失的任务单媒体：v20261203-9 之前"以此为模板新建"只复制页面不复制
+     * course_media 登记，副本课程的任务单图片/视频全部失效。按页面 {{媒体:文件名}} 的引用，
+     * 从其它课程的同名媒体补齐登记（物理文件共用一份）；同名媒体存在多份时优先共享课程。
+     */
+    @Transactional
+    public int repairCourseMedia() {
+        List<Map<String, Object>> missing = jdbc.queryForList(
+                "SELECT DISTINCT p.course_id AS \"courseId\", r.name[1] AS \"name\" FROM course_page p "
+                + "CROSS JOIN LATERAL regexp_matches(COALESCE(p.content, ''), '[{][{]媒体:([^}]+)[}][}]', 'g') AS r(name) "
+                + "WHERE NOT EXISTS (SELECT 1 FROM course_media m WHERE m.course_id = p.course_id AND m.name = r.name[1])", p());
+        int n = 0;
+        for (Map<String, Object> row : missing) {
+            n += jdbc.update("INSERT INTO course_media(course_id, name, file_path, size) "
+                    + "SELECT :c, m.name, m.file_path, m.size FROM course_media m JOIN course src ON src.id = m.course_id "
+                    + "WHERE m.name = :n ORDER BY src.shared DESC, m.course_id LIMIT 1",
+                    p("c", ((Number) row.get("courseId")).longValue(), "n", String.valueOf(row.get("name"))));
+        }
+        return n;
+    }
 }

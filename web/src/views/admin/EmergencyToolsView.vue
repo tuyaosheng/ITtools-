@@ -85,6 +85,12 @@
           </el-table-column>
         </el-table>
       </el-tab-pane>
+      <el-tab-pane label="修复课程媒体" name="media">
+        <div><Hint block>修复"以此为模板新建"复制出的课程：v20261203-9 之前复制课程不会带走任务单里的图片和视频登记，副本课程的任务单图片裂开、视频放不了。点下面的按钮后，平台会按每个课程页面里 <code v-pre>{{媒体:文件名}}</code> 的引用，从其它课程的同名媒体补齐登记（文件共用一份，不占额外空间）。修复不影响课程内容本身，可重复执行。</Hint></div>
+        <div class="bar">
+          <el-button type="primary" @click="repairMedia">扫描并修复全部课程</el-button>
+        </div>
+      </el-tab-pane>
     </el-tabs>
   </el-card>
 </template>
@@ -152,6 +158,10 @@ async function loadCourses() {
 async function deleteCourse(row: any) {
   await run(() => api.del<number>(`/admin/tools/courses/${row.id}`), n => `已删除《${row.name}》（含 ${n} 次开课记录）`)
   await loadCourses()
+}
+
+async function repairMedia() {
+  await run(() => api.post<number>('/admin/tools/repair-course-media'), n => n > 0 ? `已补齐 ${n} 条缺失的媒体登记` : '没有发现缺失的媒体，全部课程正常')
 }
 
 onMounted(async () => {
