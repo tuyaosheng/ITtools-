@@ -167,8 +167,11 @@ final class MindPlusRules {
             if (i == segments.length - 1) {
                 if (expected.startsWith("@")) return value.isTextual()
                         && exactOpcode(program.opcode(value.asText()), expected.substring(1));
-                return value.isArray() && value.path(0).asInt(-1) >= 4
-                        && value.path(0).asInt(-1) <= 10 && expected.equals(value.path(1).asText());
+                if (!value.isArray() || value.path(0).asInt(-1) < 4 || value.path(0).asInt(-1) > 10) return false;
+                String literal = value.path(1).asText();
+                return "#RFID_UID".equals(expected)
+                        ? literal.trim().matches("(?i)^(['\"]?)[0-9a-f]{4,20}\\1$")
+                        : expected.equals(literal);
             }
             block = program.blocks.get(value.asText());
             if (block == null || (segment.length == 2 && !exactOpcode(block.path("opcode").asText(), segment[1]))) return false;

@@ -27,10 +27,21 @@
   function dynQuoted(type, input) { return type === 'data_textsrobotone' || (type === 'data_formatstring2f' && input === 'STRING1'); }
   function escStr(s) { return String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"'); }
   function isNum(s) { return s !== '' && s != null && !isNaN(Number(s)); }
+  function dictionaryKeyInput(type, input) {
+    return (type === 'dictionary_init' && /^DICTIONARY_KEY_\d+$/.test(input)) ||
+      ((type === 'dictionary_isInclude' || type === 'dictionary_getValue') && input === 'KEY');
+  }
+  function dictionaryKeyLiteral(value) {
+    var key = String(value).trim();
+    if (!key || /^(["']).*\1$/.test(key)) return key;
+    return JSON.stringify(key);
+  }
+  var UID_OUTPUT = '__ITTOOLS_RFID_UID__:';
 
   function Gen(ws, opts) {
     this.ws = ws;
     this.sim = !!(opts && opts.sim);
+    this.captureRfidUid = !!(opts && opts.captureRfidUid);
     this.prompts = [];
     this.imports = {};
     this.variables = {};
@@ -120,6 +131,7 @@
     if (t === 'colour_palette' || t === 'colour_picker') return String(b.getFieldValue('COLOUR') || '#FF7D00').toUpperCase().replace('#', '0x');
     if (t === 'text' || t === 'mp_text_q') {
       var v = b.getFieldValue('TEXT') || '';
+      if (dictionaryKeyInput(parentType, inputName)) return dictionaryKeyLiteral(v);
       var sp = specShadow(parentType, inputName);
       var sym = t === 'mp_text_q' || dynQuoted(parentType, inputName) ? '""' : (sp && sp.symbol) || '';
       if (sym === '""') return '"' + (isNum(v) ? v : escStr(v)) + '"';
@@ -449,7 +461,12 @@
     return (this.sim ? 'await ' : '') + this.name(procName(b.getProcCode())) + '(' + parts.join(', ') + ')';
   };
   // Python
-  GEN.pythonBase_print = function (b, p) { return 'print(' + p.TEXT.code + ')'; };
+  GEN.pythonBase_print = function (b, p) {
+    if (this.captureRfidUid && p.TEXT.parType === DFR0231 + 'readSerialNfcUid') {
+      return 'print(' + JSON.stringify(UID_OUTPUT) + ' + str(' + p.TEXT.code + '))';
+    }
+    return 'print(' + p.TEXT.code + ')';
+  };
   GEN.pythonBase_print_with_end = function (b, p) { return 'print(' + p.TEXT.code + ',end=' + (p.END ? p.END.code : '""') + ',flush=True)'; };
   GEN.pythonBase_input = function (b, p) { return [(this.sim ? '(await _input(' : 'input(') + p.TEXT.code + (this.sim ? '))' : ')'), ORDER_ATOMIC]; };
   GEN.pythonBase_file_open = function (b, p) {
@@ -983,6 +1000,9 @@
   };
 
   window.MPCodegenPy = {
+    dictionaryKeyInput: dictionaryKeyInput,
+    dictionaryKeyLiteral: dictionaryKeyLiteral,
+    uidOutputPrefix: UID_OUTPUT,
     generate: function (ws, opts) {
       var g = new Gen(ws, opts);
       var tops = ws.getTopBlocks(true).filter(function (b) { return !b.previousConnection && !b.outputConnection; });

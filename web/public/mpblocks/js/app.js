@@ -562,6 +562,36 @@
 
   // ---- 从老师给的起始程序 / 自己以前的程序开始 ----
   var STARTER = null;          // 课堂里：这一页老师给的起始程序（有才有）
+  var uidTransfer = null;
+  var uidStorageKey = '';
+  var uidOutputTail = '';
+  var UID_PATTERN = /^[0-9a-f]{4,20}$/i;
+  async function setupUidTransfer() {
+    if (!IS_PY || !studentHost() || !CTX.lesson || !CTX.page || !STARTER) return;
+    var flow = STARTER.ittools && STARTER.ittools.rfidTransfer;
+    if (!flow || !/^[a-z0-9-]{1,48}$/.test(flow.channel) || !['capture', 'fill'].includes(flow.role)) return;
+    if (flow.role === 'fill') $('btnUseRfidUid').hidden = false;
+    try {
+      var me = await api('GET', '/api/auth/me');
+      if (!me || !me.userId || me.role !== 'STUDENT') return;
+      uidStorageKey = 'mpblocks.rfid.' + me.userId + '.' + CTX.lesson + '.' + flow.channel;
+      uidTransfer = flow;
+    } catch (e) { /* 手工填写仍可用 */ }
+  }
+  $('btnUseRfidUid').onclick = function () {
+    var uid = '';
+    try { if (uidStorageKey) uid = localStorage.getItem(uidStorageKey) || ''; } catch (e) { /* 手工填写仍可用 */ }
+    if (!UID_PATTERN.test(uid)) { toast('请先在实验一运行并刷卡，看到串口输出后再回来。', 4500); return; }
+    var dictionary = workspace.getBlockById(uidTransfer.blockId);
+    var input = dictionary && dictionary.type === 'dictionary_init' && dictionary.getInputTargetBlock(uidTransfer.input);
+    var field = input && input.isShadow() && input.getField('TEXT');
+    if (!field) { toast('找不到字典的第二个键，请检查这处输入框，或手动填入 ' + uid, 5000); return; }
+    field.setValue(uid);
+    refreshCode();
+    dirty = true;
+    scheduleSave();
+    toast('已填入字典第二个键：' + uid);
+  };
   function studentHost() { return !!host && !READONLY && !host.starterMode && !!(params.get('free') || (CTX.lesson && CTX.page)); }
   function historyAllowed() { return studentHost() && (!!params.get('free') || CTX.allowHistory !== false); }
   function fmtTime(t) {
@@ -785,7 +815,7 @@
     if (on && !SIM.mounted) {
       SIM.mounted = true;
       window.MPSim.mount(pane, {
-        onOut: function (t) { appendOut(t); },
+        onOut: function (t) { appendRunOutput(t); },
         onError: function (t) {
           appendOut('\n出错了：' + t + '\n程序停在这里了，改好积木再点“模拟运行”。\n');
           $('serialPane').hidden = false;
@@ -793,7 +823,7 @@
           Blockly.svgResize(workspace);
           toast('程序出错了，看下面“串口”里的说明', 4000);
         },
-        onState: function (r) { SIM.running = r; applyMode(); }
+        onState: function (r) { if (!r) flushRunOutput(); SIM.running = r; applyMode(); }
       });
     }
     if (!on && SIM.mounted && SIM.running) window.MPSim.stop();
@@ -811,7 +841,8 @@
   }
   function runSim() {
     if (SIM.running) { window.MPSim.stop(); return; }
-    var r = CG.generate(workspace, { sim: true });
+    var r = CG.generate(workspace, { sim: true, captureRfidUid: capturesUid() });
+    uidOutputTail = '';
     outBuf = '';
     appendOut('');
     window.MPSim.run(r.code, { localOnly: !!demoPage });
@@ -822,6 +853,26 @@
     var o = $('serialOut');
     o.textContent = outBuf;
     o.scrollTop = o.scrollHeight;
+  }
+  function capturesUid() { return !!uidTransfer && uidTransfer.role === 'capture'; }
+  function uidOutputLine(line) {
+    var prefix = CG.uidOutputPrefix;
+    if (!line.startsWith(prefix)) return line;
+    var uid = line.slice(prefix.length).trim();
+    if (UID_PATTERN.test(uid)) {
+      try { localStorage.setItem(uidStorageKey, uid); } catch (e) { /* 串口仍会显示卡号 */ }
+    }
+    return line.slice(prefix.length);
+  }
+  function appendRunOutput(text) {
+    if (!capturesUid()) { appendOut(text); return; }
+    var lines = (uidOutputTail + text).split('\n');
+    uidOutputTail = lines.pop();
+    if (lines.length) appendOut(lines.map(uidOutputLine).join('\n') + '\n');
+  }
+  function flushRunOutput() {
+    if (uidOutputTail) appendOut(uidOutputLine(uidOutputTail));
+    uidOutputTail = '';
   }
   async function uploadViaAgent() {
     if (!UP.agent || !UP.agent.online) {
@@ -889,9 +940,11 @@
     $('btnSerial').classList.add('on');
     Blockly.svgResize(workspace);
     outBuf = '';
+    uidOutputTail = '';
     appendOut('');
     try {
-      var job = await api('POST', '/api/mpagent/client/jobs', { code: lastCode, kind: 'unihiker' });
+      var code = capturesUid() ? CG.generate(workspace, { captureRfidUid: true }).code : lastCode;
+      var job = await api('POST', '/api/mpagent/client/jobs', { code: code, kind: 'unihiker' });
       UH.job = job.id;
       UH.msg = '发给助手…';
       UH.stopping = false;
@@ -900,7 +953,7 @@
       for (;;) {
         await sleep(700);
         var j = await api('GET', '/api/mpagent/client/jobs/' + job.id + '?logFrom=' + from);
-        if (j.log) appendOut(j.log);
+        if (j.log) appendRunOutput(j.log);
         from = j.logEnd;
         UH.msg = j.status === 'RUNNING' ? '行空板 · 运行中' : (j.message || j.status);
         applyMode();
@@ -911,6 +964,7 @@
     } catch (err) {
       dialog('没有运行成功', esc(err.message || err));
     } finally {
+      flushRunOutput();
       UH.job = null;
       UH.stopping = false;
       applyMode();
@@ -1061,6 +1115,7 @@
         Object.assign(CTX, r.context || {});
         STARTER = r.starter || null;
         if (!pending && !forced && !r.project && r.fresh && studentHost() && STARTER && wrongBoard(STARTER, false)) return;
+        await setupUidTransfer();
         if (CTX.label) $('ctxInfo').textContent = CTX.label;
         if (CTX.runMode === 'SIM' || CTX.runMode === 'HARDWARE') { UP.teacherDefault = CTX.runMode; loadPref(); applyMode(); refreshCode(); }
         if (host.submit && r.canSubmit !== false) $('btnSubmit').hidden = false;
