@@ -120,6 +120,16 @@
         <el-input v-model="form['mqtt.password']" class="w200" />
       </el-form-item>
 
+      <el-divider content-position="left">图形化编程</el-divider>
+      <el-form-item label="默认运行方式">
+        <el-radio-group v-model="form['mpblocks.runMode']">
+          <el-radio value="HARDWARE">有实物（上传到板子）</el-radio>
+          <el-radio value="SIM">没有实物（模拟运行）</el-radio>
+        </el-radio-group>
+        <Hint>学生打开图形化编程时默认用哪种方式运行程序。有实物：掌控板用 Mind+ 方式上传；没有实物：右边出现虚拟掌控板，点“模拟运行”就在屏幕上看结果，适合没有板子的时候上课。
+          每堂课可以在课堂控制台里单独改；学生自己也可以在编辑器顶上的下拉框里换。</Hint>
+      </el-form-item>
+
       <el-form-item>
         <el-button type="primary" :loading="saving" @click="save">保存设置</el-button>
       </el-form-item>

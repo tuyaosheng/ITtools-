@@ -14,6 +14,13 @@ import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
+import io.netty.handler.codec.ByteToMessageDecoder;
+import io.netty.handler.codec.MessageToMessageCodec;
+import io.netty.handler.codec.http.HttpObjectAggregator;
+import io.netty.handler.codec.http.HttpServerCodec;
+import io.netty.handler.codec.http.websocketx.BinaryWebSocketFrame;
+import io.netty.handler.codec.http.websocketx.WebSocketFrameAggregator;
+import io.netty.handler.codec.http.websocketx.WebSocketServerProtocolHandler;
 import io.netty.handler.codec.mqtt.MqttConnAckMessage;
 import io.netty.handler.codec.mqtt.MqttConnectMessage;
 import io.netty.handler.codec.mqtt.MqttConnectReturnCode;
@@ -132,9 +139,7 @@ public class MqttBroker {
                         protected void initChannel(SocketChannel ch) {
                             ch.pipeline()
                                     .addLast(new IdleStateHandler(300, 0, 0, TimeUnit.SECONDS))
-                                    .addLast(new MqttDecoder(64 * 1024))
-                                    .addLast(MqttEncoder.INSTANCE)
-                                    .addLast(new Handler());
+                                    .addLast(new MqttTransport());
                         }
                     });
             server = b.bind(p).sync().channel();
@@ -145,6 +150,38 @@ public class MqttBroker {
             error = "端口 " + p + " 启动失败：" + e.getMessage() + "（是不是 SIoT 还开着、占用了这个端口？）";
             log.warn("内置 MQTT 服务器启动失败：{}", error);
             shutdownGroups();
+        }
+    }
+
+    /** WebSocket HTTP 握手以 GET 开头，原生 MQTT 会先发 CONNECT。 */
+    private final class MqttTransport extends ByteToMessageDecoder {
+        @Override
+        protected void decode(ChannelHandlerContext ctx, ByteBuf in, List<Object> out) {
+            if (!in.isReadable()) return;
+            if (in.getUnsignedByte(in.readerIndex()) == 'G') {
+                ctx.pipeline()
+                        .addLast(new HttpServerCodec())
+                        .addLast(new HttpObjectAggregator(8192))
+                        .addLast(new WebSocketServerProtocolHandler("/mqtt", "mqtt", false, 128 * 1024))
+                        .addLast(new WebSocketFrameAggregator(128 * 1024))
+                        .addLast(new MqttWebSocketFrames());
+            }
+            ctx.pipeline().addLast(new MqttDecoder(64 * 1024))
+                    .addLast(MqttEncoder.INSTANCE)
+                    .addLast(new Handler());
+            ctx.pipeline().remove(this);
+        }
+    }
+
+    private static final class MqttWebSocketFrames extends MessageToMessageCodec<BinaryWebSocketFrame, ByteBuf> {
+        @Override
+        protected void encode(ChannelHandlerContext ctx, ByteBuf bytes, List<Object> out) {
+            out.add(new BinaryWebSocketFrame(bytes.retain()));
+        }
+
+        @Override
+        protected void decode(ChannelHandlerContext ctx, BinaryWebSocketFrame frame, List<Object> out) {
+            out.add(frame.content().retain());
         }
     }
 

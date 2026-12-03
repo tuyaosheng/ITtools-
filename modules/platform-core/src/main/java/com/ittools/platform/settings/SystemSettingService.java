@@ -52,6 +52,10 @@ public class SystemSettingService {
     public static final String MQTT_USERNAME = "mqtt.username";
     public static final String MQTT_PASSWORD = "mqtt.password";
 
+    /** 图形化编程默认运行方式：HARDWARE = 有实物（掌控板上传 / 行空板实时运行），SIM = 没有实物（模拟运行）。每堂课可以单独改。 */
+    public static final String MP_RUN_MODE = "mpblocks.runMode";
+    public static final List<String> MP_RUN_MODES = Arrays.asList("HARDWARE", "SIM");
+
     public static final List<String> LOGIN_MODES = Arrays.asList("NORMAL", "OPEN_CLASS", "XJH", "FIXED_SEAT");
 
     private static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
@@ -79,6 +83,7 @@ public class SystemSettingService {
         DEFAULTS.put(MQTT_PORT, "1883");
         DEFAULTS.put(MQTT_USERNAME, "siot");
         DEFAULTS.put(MQTT_PASSWORD, "dfrobot");
+        DEFAULTS.put(MP_RUN_MODE, "HARDWARE");
         // 管理员关闭的功能（逗号分隔，见 FeatureCatalog），空 = 全部开放
         DEFAULTS.put("features.disabled.student", "");
         DEFAULTS.put("features.disabled.teacher", "");
@@ -130,6 +135,9 @@ public class SystemSettingService {
             }
             if (SINGLE_LOGIN_MODE.equals(e.getKey()) && !SINGLE_LOGIN_MODES.contains(v)) {
                 throw new IllegalArgumentException("无效的单处登录方式：" + v);
+            }
+            if (MP_RUN_MODE.equals(e.getKey()) && !MP_RUN_MODES.contains(v)) {
+                throw new IllegalArgumentException("无效的图形化编程运行方式：" + v);
             }
             if (MQTT_PORT.equals(e.getKey()) && !(v.matches("[0-9]{1,5}") && Integer.parseInt(v) >= 1 && Integer.parseInt(v) <= 65535)) {
                 throw new IllegalArgumentException("MQTT 端口应为 1~65535");

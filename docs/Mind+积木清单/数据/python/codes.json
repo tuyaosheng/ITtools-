@@ -1,0 +1,2979 @@
+[
+ {
+  "i": 0,
+  "type": "control_wait",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_wait\" id=\"T1_ysrda\"><value name=\"DURATION\"><shadow type=\"math_positive_number\" id=\"T2_8d1v6\"><field name=\"NUM\">1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport time\n\n# 主程序开始\ntime.sleep(1)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 89.10003662109375,
+   "h": 37.800018310546875
+  },
+  "img": "000.png"
+ },
+ {
+  "i": 1,
+  "type": "control_wait_until",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_wait_until\" id=\"T1_eftve\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nwhile not (False):\n    pass\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 102.60003662109375,
+   "h": 37.800018310546875
+  },
+  "img": "001.png"
+ },
+ {
+  "i": 2,
+  "type": "control_forever",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_forever\" id=\"T1_pr6x2\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nwhile True:\n\tpass",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 108,
+   "h": 72.89999389648438
+  },
+  "img": "002.png"
+ },
+ {
+  "i": 3,
+  "type": "control_repeat",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_repeat\" id=\"T1_dcy7u\"><value name=\"TIMES\"><shadow type=\"math_whole_number\" id=\"T2_52f8m\"><field name=\"NUM\">10</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nfor index in range(10):\n    pass\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 119.34320068359375,
+   "h": 78.30001831054688
+  },
+  "img": "003.png"
+ },
+ {
+  "i": 4,
+  "type": "control_repeat_until",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_repeat_until\" id=\"T1_ceruk\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nwhile not (False):\n    pass\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 129.60003662109375,
+   "h": 78.30001831054688
+  },
+  "img": "004.png"
+ },
+ {
+  "i": 5,
+  "type": "control_if_else_special",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_if_else_special\" id=\"T1_g7qzz\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nif False:\n    pass\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 108,
+   "h": 78.30001831054688
+  },
+  "img": "005.png"
+ },
+ {
+  "i": 6,
+  "type": "control_if_else",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_if_else\" id=\"T1_jltxs\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nif False:\n    pass\nelse:\n    pass\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 135,
+   "h": 113.39999389648438
+  },
+  "img": "006.png"
+ },
+ {
+  "i": 7,
+  "type": "control_loop_breakcontinue",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_loop_breakcontinue\" id=\"T1_fy79v\"><field name=\"LIST1\">break</field></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nbreak\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 120.1500244140625,
+   "h": 37.800018310546875
+  },
+  "img": "007.png"
+ },
+ {
+  "i": 8,
+  "type": "control_for",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_for\" id=\"T1_b3n2q\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"MIN\"><shadow type=\"math_integer\" id=\"T2_ohuku\"><field name=\"NUM\">1</field></shadow></value><value name=\"MAX\"><shadow type=\"math_integer\" id=\"T3_a3u15\"><field name=\"NUM\">10</field></shadow></value><value name=\"STEP\"><shadow type=\"math_integer\" id=\"T4_xpjd9\"><field name=\"NUM\">1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nfor my_variable in range(1, 10, 1):\n    pass\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 344.397705078125,
+   "h": 75.60000610351562
+  },
+  "img": "008.png"
+ },
+ {
+  "i": 9,
+  "type": "control_for_from_sequence",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_for_from_sequence\" id=\"T1_ftfwo\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"SEQUENCE\"><shadow type=\"list_init\" id=\"T2_tg6ds\"><field name=\"SEPARATOR\">null</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nfor my_variable in [\"Mind+\",0,0]:\n    pass\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 447.80621337890625,
+   "h": 75.60000610351562
+  },
+  "img": "009.png"
+ },
+ {
+  "i": 10,
+  "type": "control_try_except",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_try_except\" id=\"T1_6qqap\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\ntry:\n    pass\nexcept:\n    pass\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 108,
+   "h": 113.39999389648438
+  },
+  "img": "010.png"
+ },
+ {
+  "i": 11,
+  "type": "control_try_except_finally",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"control_try_except_finally\" id=\"T1_2v9v9\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\ntry:\n    pass\nexcept:\n    pass\nfinally:\n    pass\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 108,
+   "h": 151.20001220703125
+  },
+  "img": "011.png"
+ },
+ {
+  "i": 12,
+  "type": "operator_add",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_ypuua\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_add\" id=\"T1_qke6d\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_ebgfz\"><field name=\"NUM\"></field></shadow></value><value name=\"NUM2\"><shadow type=\"math_number\" id=\"T3_7t768\"><field name=\"NUM\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (0 + 0)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 77.895263671875,
+   "h": 27
+  },
+  "img": "012.png"
+ },
+ {
+  "i": 13,
+  "type": "operator_subtract",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_4a1l6\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_subtract\" id=\"T1_m8ar7\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_joyfw\"><field name=\"NUM\"></field></shadow></value><value name=\"NUM2\"><shadow type=\"math_number\" id=\"T3_i33s9\"><field name=\"NUM\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (0 - 0)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 75.02032470703125,
+   "h": 27
+  },
+  "img": "013.png"
+ },
+ {
+  "i": 14,
+  "type": "operator_multiply",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_8d44p\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_multiply\" id=\"T1_dayhk\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_deo3q\"><field name=\"NUM\"></field></shadow></value><value name=\"NUM2\"><shadow type=\"math_number\" id=\"T3_ym5wc\"><field name=\"NUM\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (0 * 0)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 76.739013671875,
+   "h": 27
+  },
+  "img": "014.png"
+ },
+ {
+  "i": 15,
+  "type": "operator_divide",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_lin52\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_divide\" id=\"T1_xaaex\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_1tlrv\"><field name=\"NUM\"></field></shadow></value><value name=\"NUM2\"><shadow type=\"math_number\" id=\"T3_db1xz\"><field name=\"NUM\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (0 / 0)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 75.465576171875,
+   "h": 27
+  },
+  "img": "015.png"
+ },
+ {
+  "i": 16,
+  "type": "operator_lt",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_c8m58\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_lt\" id=\"T1_0r8v4\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_1nqx4\"><field name=\"TEXT\"></field></shadow></value><value name=\"OPERAND2\"><shadow type=\"text\" id=\"T3_p6zrq\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (<)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 99.49530029296875,
+   "h": 27
+  },
+  "img": "016.png"
+ },
+ {
+  "i": 17,
+  "type": "operator_lt_equals",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_zzd4j\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_lt_equals\" id=\"T1_apzug\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_3vnqc\"><field name=\"TEXT\"></field></shadow></value><value name=\"OPERAND2\"><shadow type=\"text\" id=\"T3_qswn0\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (<=)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 107.19061279296875,
+   "h": 27
+  },
+  "img": "017.png"
+ },
+ {
+  "i": 18,
+  "type": "operator_equals",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_akqz8\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_equals\" id=\"T1_ddyz4\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_3wfxe\"><field name=\"TEXT\"></field></shadow></value><value name=\"OPERAND2\"><shadow type=\"text\" id=\"T3_74vsd\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (==)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 99.49530029296875,
+   "h": 27
+  },
+  "img": "018.png"
+ },
+ {
+  "i": 19,
+  "type": "operator_gt_equals",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_xys0e\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_gt_equals\" id=\"T1_lsa3c\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_ywz8r\"><field name=\"TEXT\"></field></shadow></value><value name=\"OPERAND2\"><shadow type=\"text\" id=\"T3_8buy6\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (>=)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 107.19061279296875,
+   "h": 27
+  },
+  "img": "019.png"
+ },
+ {
+  "i": 20,
+  "type": "operator_gt",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_47rlk\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_gt\" id=\"T1_w5xu3\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_u1w4a\"><field name=\"TEXT\"></field></shadow></value><value name=\"OPERAND2\"><shadow type=\"text\" id=\"T3_ca7o9\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (>)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 99.49530029296875,
+   "h": 27
+  },
+  "img": "020.png"
+ },
+ {
+  "i": 21,
+  "type": "operator_and",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_5g87l\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_and\" id=\"T1_j8etq\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (False and False)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 99.89996337890625,
+   "h": 27
+  },
+  "img": "021.png"
+ },
+ {
+  "i": 22,
+  "type": "operator_or",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_kyrxw\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_or\" id=\"T1_t4bbq\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (False or False)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 99.89996337890625,
+   "h": 27
+  },
+  "img": "022.png"
+ },
+ {
+  "i": 23,
+  "type": "operator_not",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_sa7m0\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_not\" id=\"T1_vpaw0\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (not False)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 70.199951171875,
+   "h": 27
+  },
+  "img": "023.png"
+ },
+ {
+  "i": 24,
+  "type": "control_truefalse",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_zpjw6\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"control_truefalse\" id=\"T1_ncgvu\"><field name=\"LIST1\">true</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = True\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 68.8499755859375,
+   "h": 27
+  },
+  "img": "024.png"
+ },
+ {
+  "i": 25,
+  "type": "control_none",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_oj5vy\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"control_none\" id=\"T1_ujdo9\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = None\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 32.39996337890625,
+   "h": 27
+  },
+  "img": "025.png"
+ },
+ {
+  "i": 26,
+  "type": "operator_lengthnew",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_lamdd\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_lengthnew\" id=\"T1_54kfo\"><value name=\"STRING\"><shadow type=\"text\" id=\"T2_eo6ik\"><field name=\"TEXT\">apple</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = len(\"apple\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 114.7374267578125,
+   "h": 27
+  },
+  "img": "026.png"
+ },
+ {
+  "i": 27,
+  "type": "operator_maxmin",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_d020j\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_maxmin\" id=\"T1_sxxjo\"><field name=\"LIST1\">max</field><value name=\"STRING\"><shadow type=\"text\" id=\"T2_h4242\"><field name=\"TEXT\">apple</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = max(\"apple\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 156.58746337890625,
+   "h": 27
+  },
+  "img": "027.png"
+ },
+ {
+  "i": 28,
+  "type": "operator_nums_caculate",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_1jc8j\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_nums_caculate\" id=\"T1_r96i1\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_fjk5y\"><field name=\"NUM\">1</field></shadow></value><field name=\"OPERATOR\">**</field><value name=\"NUM2\"><shadow type=\"math_number\" id=\"T3_cxhjl\"><field name=\"NUM\">1</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (1**1)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 111.62030029296875,
+   "h": 27
+  },
+  "img": "028.png"
+ },
+ {
+  "i": 29,
+  "type": "operator_value_is_true",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_r8o2w\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_value_is_true\" id=\"T1_hkzj2\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_k3mki\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = bool(False)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 99.89996337890625,
+   "h": 27
+  },
+  "img": "029.png"
+ },
+ {
+  "i": 30,
+  "type": "operator_value_type",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_lepg8\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_value_type\" id=\"T1_rpmqi\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_0wdpz\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = type(None)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 83.699951171875,
+   "h": 27
+  },
+  "img": "030.png"
+ },
+ {
+  "i": 31,
+  "type": "operator_value_type_is",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_8d7ac\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_value_type_is\" id=\"T1_ym01h\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_ljabh\"><field name=\"TEXT\"></field></shadow></value><field name=\"LIST1\">int</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (type(None) == int)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 220.32342529296875,
+   "h": 27
+  },
+  "img": "031.png"
+ },
+ {
+  "i": 32,
+  "type": "operator_caculate_result",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_bqegx\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"operator_caculate_result\" id=\"T1_cfcgc\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_e4k3e\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = eval(\"\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 173.13909912109375,
+   "h": 27
+  },
+  "img": "032.png"
+ },
+ {
+  "i": 33,
+  "type": "data_num_input",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_jb75r\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_num_input\" id=\"T1_xj5o4\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_qign0\"><field name=\"NUM\">0</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = 0\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 97.875,
+   "h": 27
+  },
+  "img": "033.png"
+ },
+ {
+  "i": 34,
+  "type": "data_mathop_specially",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_gw2r2\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_mathop_specially\" id=\"T1_6w1a3\"><value name=\"NUM\"><shadow type=\"text\" id=\"T2_bwals\"><field name=\"TEXT\">-3</field></shadow></value><field name=\"OPERATOR\">int</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport math\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (int(-3))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 205.16400146484375,
+   "h": 27
+  },
+  "img": "034.png"
+ },
+ {
+  "i": 35,
+  "type": "data_special_num",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_xq3a9\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_special_num\" id=\"T1_nt18b\"><field name=\"OPERATOR\">π</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport math\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = math.pi\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 113.7578125,
+   "h": 27
+  },
+  "img": "035.png"
+ },
+ {
+  "i": 36,
+  "type": "data_nums_type",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_a1k64\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_nums_type\" id=\"T1_wm2vb\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_nx3hf\"><field name=\"NUM\">1</field></shadow></value><field name=\"OPERATOR\">is even</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = 1 % 2 == 0\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 174.82501220703125,
+   "h": 27
+  },
+  "img": "036.png"
+ },
+ {
+  "i": 37,
+  "type": "data_mathop",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_57ohn\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_mathop\" id=\"T1_xk17a\"><field name=\"OPERATOR\">abs</field><value name=\"NUM\"><shadow type=\"math_number\" id=\"T2_95j8r\"><field name=\"NUM\">-3</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (abs(-3))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 140.09063720703125,
+   "h": 27
+  },
+  "img": "037.png"
+ },
+ {
+  "i": 38,
+  "type": "data_save2decimal",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_ep5qu\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_save2decimal\" id=\"T1_b7had\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_kk47u\"><field name=\"NUM\">0.123456</field></shadow></value><value name=\"NUM2\"><shadow type=\"math_number\" id=\"T3_8m29l\"><field name=\"NUM\">2</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = round(0.123456,2)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 227.31561279296875,
+   "h": 27
+  },
+  "img": "038.png"
+ },
+ {
+  "i": 39,
+  "type": "data_list_caculate",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_2dha9\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_list_caculate\" id=\"T1_syx7v\"><field name=\"OPERATOR\">sum of the numbers in the list</field><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_so1xg\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = sum([])\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 218.36407470703125,
+   "h": 27
+  },
+  "img": "039.png"
+ },
+ {
+  "i": 40,
+  "type": "data_random_decimal",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_io9e4\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_random_decimal\" id=\"T1_9be51\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport time\nimport random\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nrandom.seed(time.localtime())\nmy_variable = random.random()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 97.875,
+   "h": 27
+  },
+  "img": "040.png"
+ },
+ {
+  "i": 41,
+  "type": "data_random",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_pt3pt\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_random\" id=\"T1_b6zp0\"><value name=\"FROM\"><shadow type=\"math_number\" id=\"T2_vgyfa\"><field name=\"NUM\">1</field></shadow></value><value name=\"TO\"><shadow type=\"math_number\" id=\"T3_zqik0\"><field name=\"NUM\">10</field></shadow></value><field name=\"TYPE\">Integer</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport time\nimport random\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (random.randint(1, 10))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 264.46820068359375,
+   "h": 27
+  },
+  "img": "041.png"
+ },
+ {
+  "i": 42,
+  "type": "data_mod",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_dqq3a\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_mod\" id=\"T1_dmxwp\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_ouwgp\"><field name=\"NUM\">6</field></shadow></value><value name=\"NUM2\"><shadow type=\"math_number\" id=\"T3_gsp8u\"><field name=\"NUM\">4</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = ((int(6) % int(4)))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 181.57501220703125,
+   "h": 27
+  },
+  "img": "042.png"
+ },
+ {
+  "i": 43,
+  "type": "data_quotient_int",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_yf8vz\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_quotient_int\" id=\"T1_6mcbv\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_rx1ir\"><field name=\"NUM\">64</field></shadow></value><value name=\"NUM2\"><shadow type=\"math_number\" id=\"T3_lfawq\"><field name=\"NUM\">10</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = 64//10\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 215.05877685546875,
+   "h": 27
+  },
+  "img": "043.png"
+ },
+ {
+  "i": 44,
+  "type": "data_map",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T7_dd75t\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_map\" id=\"T1_l3arx\"><value name=\"VALUE\"><shadow type=\"math_number\" id=\"T2_dpp6g\"><field name=\"NUM\">0</field></shadow></value><value name=\"FROMLOW\"><shadow type=\"math_number\" id=\"T3_k2rpz\"><field name=\"NUM\">0</field></shadow></value><value name=\"FROMHIGH\"><shadow type=\"math_number\" id=\"T4_bzsfw\"><field name=\"NUM\">1023</field></shadow></value><value name=\"TOLOW\"><shadow type=\"math_number\" id=\"T5_ofkhs\"><field name=\"NUM\">0</field></shadow></value><value name=\"TOHIGH\"><shadow type=\"math_number\" id=\"T6_ukll7\"><field name=\"NUM\">255</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 静态函数\ndef numberMap(x, in_min, in_max, out_min, out_max):\n\treturn (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min\n\n\n\n# 主程序开始\nmy_variable = (numberMap(0, 0, 1023, 0, 255))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 346.77032470703125,
+   "h": 27
+  },
+  "img": "044.png"
+ },
+ {
+  "i": 45,
+  "type": "data_constrain",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T5_8qt9d\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_constrain\" id=\"T1_y42ez\"><value name=\"VALUE\"><shadow type=\"math_number\" id=\"T2_ipetv\"><field name=\"NUM\">0</field></shadow></value><value name=\"MIN\"><shadow type=\"math_number\" id=\"T3_06yuo\"><field name=\"NUM\">0</field></shadow></value><value name=\"MAX\"><shadow type=\"math_number\" id=\"T4_75h6i\"><field name=\"NUM\">100</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 静态函数\ndef constrain(amt,low,high):\n\treturn low if (amt)<(low) else (high if (amt)>(high) else (amt))\n\n\n\n# 主程序开始\nmy_variable = (constrain(0, 0, 100))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 362.94525146484375,
+   "h": 27
+  },
+  "img": "045.png"
+ },
+ {
+  "i": 46,
+  "type": "data_bin_negation",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_tun6a\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_bin_negation\" id=\"T1_d9nke\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_uz8ed\"><field name=\"NUM\">60</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = ~60\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 141.6156005859375,
+   "h": 27
+  },
+  "img": "046.png"
+ },
+ {
+  "i": 47,
+  "type": "data_int_to_string",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_bjkg1\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_int_to_string\" id=\"T1_nm30q\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_f5tfy\"><field name=\"NUM\">10</field></shadow></value><field name=\"OPERATOR\">hex</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = hex(10)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 328.45880126953125,
+   "h": 27
+  },
+  "img": "047.png"
+ },
+ {
+  "i": 48,
+  "type": "data_binstr_to_int",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_sgkos\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_binstr_to_int\" id=\"T1_wn6q3\"><field name=\"OPERATOR\">hex</field><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_vnbdi\"><field name=\"TEXT\">0xa5</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = int(\"0xa5\",16)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 357.96246337890625,
+   "h": 27
+  },
+  "img": "048.png"
+ },
+ {
+  "i": 49,
+  "type": "data_int_to_byte",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_nga4x\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_int_to_byte\" id=\"T1_s0m2k\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_9oypc\"><field name=\"NUM\">11</field></shadow></value><field name=\"OPERATOR\">2</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport struct\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = struct.pack('H', 11)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 268.65155029296875,
+   "h": 27
+  },
+  "img": "049.png"
+ },
+ {
+  "i": 50,
+  "type": "data_int_to_ascii",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_xq5gc\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_int_to_ascii\" id=\"T1_n7oyg\"><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T2_pqdha\"><field name=\"NUM\">97</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = chr(97)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 226.58746337890625,
+   "h": 27
+  },
+  "img": "050.png"
+ },
+ {
+  "i": 51,
+  "type": "data_ascii_to_int",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_eigrn\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_ascii_to_int\" id=\"T1_txby2\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_g573z\"><field name=\"TEXT\">a</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = ord(\"a\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 239.21246337890625,
+   "h": 27
+  },
+  "img": "051.png"
+ },
+ {
+  "i": 52,
+  "type": "data_str_to_int",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_omr1f\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_str_to_int\" id=\"T1_hbitz\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_z4mvm\"><field name=\"TEXT\">abcdef</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport binascii\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = binascii.hexlify(\"abcdef\".encode())\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 281.82183837890625,
+   "h": 27
+  },
+  "img": "052.png"
+ },
+ {
+  "i": 53,
+  "type": "data_hexstr_to_bin",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_tln5k\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_hexstr_to_bin\" id=\"T1_awinn\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_xrmxg\"><field name=\"TEXT\">313233</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport binascii\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = binascii.unhexlify(\"313233\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 311.44683837890625,
+   "h": 27
+  },
+  "img": "053.png"
+ },
+ {
+  "i": 54,
+  "type": "data_str_to_base64",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_8jzqq\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_str_to_base64\" id=\"T1_rcz9p\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_dwmj6\"><field name=\"TEXT\">MindPlus</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport binascii\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = binascii.b2a_base64(\"MindPlus\".encode())\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 344.10150146484375,
+   "h": 27
+  },
+  "img": "054.png"
+ },
+ {
+  "i": 55,
+  "type": "data_base64_to_byte",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_9vqoo\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_base64_to_byte\" id=\"T1_tmbjl\"><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T2_slugg\"><field name=\"TEXT\">TWluZFBsdXM=</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport binascii\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = binascii.a2b_base64(\"TWluZFBsdXM=\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 369.75946044921875,
+   "h": 27
+  },
+  "img": "055.png"
+ },
+ {
+  "i": 56,
+  "type": "data_inputstring",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_91kgk\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_inputstring\" id=\"T1_olyyg\"><value name=\"STRING1\"><shadow type=\"text\" id=\"T2_qn39e\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (str(\"\"))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 109.0140380859375,
+   "h": 27
+  },
+  "img": "056.png"
+ },
+ {
+  "i": 57,
+  "type": "data_text_numorletter",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_0cqgu\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_text_numorletter\" id=\"T1_6ghrd\"><value name=\"STRING1\"><shadow type=\"text\" id=\"T2_3mk4a\"><field name=\"TEXT\"></field></shadow></value><field name=\"TYPE\">is number</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = \"\".isdigit()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 185.96405029296875,
+   "h": 27
+  },
+  "img": "057.png"
+ },
+ {
+  "i": 58,
+  "type": "data_text_isnone",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_vinwl\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_text_isnone\" id=\"T1_jiyv9\"><value name=\"STRING1\"><shadow type=\"text\" id=\"T2_91hki\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (not len(\"\"))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 152.21405029296875,
+   "h": 27
+  },
+  "img": "058.png"
+ },
+ {
+  "i": 59,
+  "type": "data_text_length",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_0v793\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_text_length\" id=\"T1_rspv1\"><value name=\"STRING1\"><shadow type=\"text\" id=\"T2_psvfl\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = len(\"\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 127.9140625,
+   "h": 27
+  },
+  "img": "059.png"
+ },
+ {
+  "i": 60,
+  "type": "data_textsrobotone",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_vkaco\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_textsrobotone\" id=\"T1_wqcjf\"><field name=\"SEPARATOR\">null</field><value name=\"INPUT_0\"><shadow type=\"text\" id=\"T2_lnaeb\"><field name=\"TEXT\">apple</field></shadow></value><value name=\"INPUT_1\"><shadow type=\"text\" id=\"T3_uivbs\"><field name=\"TEXT\">banana</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (str(\"apple\") + str(\"banana\"))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 279.87969970703125,
+   "h": 27
+  },
+  "img": "060.png"
+ },
+ {
+  "i": 61,
+  "type": "data_textsrobotfour",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_ntskv\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_textsrobotfour\" id=\"T1_f12xc\"><value name=\"STRING1\"><shadow type=\"text\" id=\"T2_58bg2\"><field name=\"TEXT\">apple</field></shadow></value><value name=\"STRING2\"><shadow type=\"text\" id=\"T3_j0su5\"><field name=\"TEXT\">a</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (\"apple\".find(\"a\")!=-1)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 218.92657470703125,
+   "h": 27
+  },
+  "img": "061.png"
+ },
+ {
+  "i": 62,
+  "type": "data_textsrobottwo",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_yaeq2\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_textsrobottwo\" id=\"T1_mgevy\"><value name=\"LETTER\"><shadow type=\"text\" id=\"T2_a82lg\"><field name=\"TEXT\">apple</field></shadow></value><value name=\"STRING\"><shadow type=\"math_number\" id=\"T3_ube14\"><field name=\"NUM\">0</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (\"apple\"[0])\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 258.51251220703125,
+   "h": 27
+  },
+  "img": "062.png"
+ },
+ {
+  "i": 63,
+  "type": "data_textsrobotseven",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T5_gnz17\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_textsrobotseven\" id=\"T1_04du0\"><value name=\"STRING1\"><shadow type=\"text\" id=\"T2_ouali\"><field name=\"TEXT\">MindPlus</field></shadow></value><field name=\"LIST\">first</field><value name=\"STRING2\"><shadow type=\"math_number\" id=\"T3_eu9g4\"><field name=\"NUM\">0</field></shadow></value><field name=\"LIST1\">first</field><value name=\"STRING3\"><shadow type=\"math_number\" id=\"T4_1gjts\"><field name=\"NUM\">2</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (\"MindPlus\"[0:2])\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 435.62335205078125,
+   "h": 27
+  },
+  "img": "063.png"
+ },
+ {
+  "i": 64,
+  "type": "data_textsrobotsevenNew",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_nvmvg\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_textsrobotsevenNew\" id=\"T1_lst2v\"><value name=\"STRING1\"><shadow type=\"text\" id=\"T2_jasnf\"><field name=\"TEXT\">he</field></shadow></value><value name=\"STRING2\"><shadow type=\"text\" id=\"T3_pea2r\"><field name=\"TEXT\">hello</field></shadow></value><field name=\"LIST1\">first</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (\"hello\".find(\"he\"))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 358.23114013671875,
+   "h": 27
+  },
+  "img": "064.png"
+ },
+ {
+  "i": 65,
+  "type": "data_stringToNum",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_0wpvf\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_stringToNum\" id=\"T1_339s5\"><value name=\"STRING\"><shadow type=\"text\" id=\"T2_2srta\"><field name=\"TEXT\">123</field></shadow></value><field name=\"TYPE\">Integer</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (int(float(\"123\")))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 268.11090087890625,
+   "h": 27
+  },
+  "img": "065.png"
+ },
+ {
+  "i": 66,
+  "type": "data_numToASCII",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_nhqw1\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_numToASCII\" id=\"T1_bbb2n\"><value name=\"NUM\"><shadow type=\"math_number\" id=\"T2_12qak\"><field name=\"NUM\">0</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (chr(0))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 226.38592529296875,
+   "h": 27
+  },
+  "img": "066.png"
+ },
+ {
+  "i": 67,
+  "type": "data_stringToASCII",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_f1jy3\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_stringToASCII\" id=\"T1_l1l5i\"><value name=\"STRING\"><shadow type=\"text\" id=\"T2_i0yb5\"><field name=\"TEXT\">a</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = ord(\"a\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 242.25152587890625,
+   "h": 27
+  },
+  "img": "067.png"
+ },
+ {
+  "i": 68,
+  "type": "data_numToString",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_kpz9p\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_numToString\" id=\"T1_brwyp\"><value name=\"NUM\"><shadow type=\"math_number\" id=\"T2_p2y2s\"><field name=\"NUM\">132</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (str(132))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 214.11090087890625,
+   "h": 27
+  },
+  "img": "068.png"
+ },
+ {
+  "i": 69,
+  "type": "data_formatstring2f",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_hfvkv\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_formatstring2f\" id=\"T1_z14mv\"><field name=\"SEPARATOR\">null</field><value name=\"STRING1\"><shadow type=\"text\" id=\"T2_h5g5k\"><field name=\"TEXT\">Value: %.2f</field></shadow></value><value name=\"INPUT_0\"><shadow type=\"text\" id=\"T3_en9b3\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (\"Value: %.2f\"%())\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 333.59368896484375,
+   "h": 27
+  },
+  "img": "069.png"
+ },
+ {
+  "i": 70,
+  "type": "data_formatstring3",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_06se0\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_formatstring3\" id=\"T1_4396k\"><value name=\"STRING1\"><shadow type=\"text\" id=\"T2_w14j5\"><field name=\"TEXT\">Value: {:.3}</field></shadow></value><value name=\"OPERAND1\"><shadow type=\"text\" id=\"T3_lvtr2\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = \"Value: {:.3}\".format()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 309.40777587890625,
+   "h": 27
+  },
+  "img": "070.png"
+ },
+ {
+  "i": 71,
+  "type": "data_text_escape",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_nr2ve\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_text_escape\" id=\"T1_enaos\"><field name=\"TYPE\">\\n</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (\"\\n\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 172.32025146484375,
+   "h": 27
+  },
+  "img": "071.png"
+ },
+ {
+  "i": 72,
+  "type": "data_stringmc",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_kb8t0\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"data_stringmc\" id=\"T1_iq0xm\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = my_variable\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 123.8031005859375,
+   "h": 27
+  },
+  "img": "072.png"
+ },
+ {
+  "i": 73,
+  "type": "data_setStringtomc",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T1_x30pq\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><shadow type=\"text\" id=\"T2_u117w\"><field name=\"TEXT\"></field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = 0\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 238.55450439453125,
+   "h": 37.800018310546875
+  },
+  "img": "073.png"
+ },
+ {
+  "i": 74,
+  "type": "data_setStringtomc",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 75,
+  "type": "list_init",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T5_jgo04\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"list_init\" id=\"T1_fegox\"><field name=\"SEPARATOR\">null</field><value name=\"INPUT_0\"><shadow type=\"text\" id=\"T2_4krr0\"><field name=\"TEXT\">&quot;Mind+&quot;</field></shadow></value><value name=\"INPUT_1\"><shadow type=\"text\" id=\"T3_p0ed4\"><field name=\"TEXT\">0</field></shadow></value><value name=\"INPUT_2\"><shadow type=\"text\" id=\"T4_k6j50\"><field name=\"TEXT\">0</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = [\"Mind+\",0,0]\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 255.15167236328125,
+   "h": 27
+  },
+  "img": "075.png"
+ },
+ {
+  "i": 76,
+  "type": "list_clear",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 77,
+  "type": "list_getLength",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 78,
+  "type": "list_isEmpty",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 79,
+  "type": "list_join",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 80,
+  "type": "list_split",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_t0jly\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"list_split\" id=\"T1_lno1b\"><value name=\"TEXT\"><shadow type=\"text\" id=\"T2_0rdi3\"><field name=\"TEXT\"></field></shadow></value><value name=\"SYMBOL\"><shadow type=\"text\" id=\"T3_9i2ms\"><field name=\"TEXT\">,</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = \"\".split(\",\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 296.25946044921875,
+   "h": 32.399993896484375
+  },
+  "img": "080.png"
+ },
+ {
+  "i": 81,
+  "type": "list_getValue",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 82,
+  "type": "list_getValueRange",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 83,
+  "type": "list_insert",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 84,
+  "type": "list_setValue",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 85,
+  "type": "list_delete",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 86,
+  "type": "list_append",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 87,
+  "type": "list_extend",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 88,
+  "type": "list_tupleToList",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_t6t6i\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"list_tupleToList\" id=\"T1_mknjd\"><value name=\"CONTENT\"><shadow type=\"text\" id=\"T2_yns4b\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = list(())\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 192.33599853515625,
+   "h": 32.399993896484375
+  },
+  "img": "088.png"
+ },
+ {
+  "i": 89,
+  "type": "list_findIndex",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 90,
+  "type": "list_sort",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 91,
+  "type": "list_has",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 92,
+  "type": "data_setStringtomc",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 93,
+  "type": "data_setStringtomc",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 94,
+  "type": "tuple_init",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T5_v2ho5\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"tuple_init\" id=\"T1_bl5os\"><field name=\"SEPARATOR\">null</field><value name=\"INPUT_0\"><shadow type=\"text\" id=\"T2_8jd7z\"><field name=\"TEXT\">0</field></shadow></value><value name=\"INPUT_1\"><shadow type=\"text\" id=\"T3_4cia9\"><field name=\"TEXT\">0</field></shadow></value><value name=\"INPUT_2\"><shadow type=\"text\" id=\"T4_vwse6\"><field name=\"TEXT\">0</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (0,0,0)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 213.59698486328125,
+   "h": 27
+  },
+  "img": "094.png"
+ },
+ {
+  "i": 95,
+  "type": "tuple_minMaxLength",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 96,
+  "type": "tuple_isInclude",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 97,
+  "type": "tuple_getValue",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 98,
+  "type": "tuple_getValueRange",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 99,
+  "type": "tuple_listToTulpe",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_41aqx\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"tuple_listToTulpe\" id=\"T1_l157g\"><value name=\"LIST\"><shadow type=\"text\" id=\"T2_53e5y\"><field name=\"TEXT\"></field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = tuple([])\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 165.33599853515625,
+   "h": 32.399993896484375
+  },
+  "img": "099.png"
+ },
+ {
+  "i": 100,
+  "type": "data_setStringtomc",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 101,
+  "type": "dictionary_init",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T4_lcapp\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"dictionary_init\" id=\"T1_2uq4s\"><field name=\"SEPARATOR\">null</field><value name=\"DICTIONARY_KEY_0\"><shadow type=\"text\" id=\"T2_nawh7\"><field name=\"TEXT\">&quot;number1&quot;</field></shadow></value><value name=\"DICTIONARY_VALUE_0\"><shadow type=\"text\" id=\"T3_dzyat\"><field name=\"TEXT\">0</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = {\"number1\":0}\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 271.76263427734375,
+   "h": 27
+  },
+  "img": "101.png"
+ },
+ {
+  "i": 102,
+  "type": "dictionary_getValue",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 103,
+  "type": "dictionary_setValue",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 104,
+  "type": "dictionary_deleteKey",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 105,
+  "type": "dictionary_clear",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 106,
+  "type": "dictionary_isInclude",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 107,
+  "type": "dictionary_getLength",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 108,
+  "type": "dictionary_list",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 109,
+  "type": "data_setStringtomc",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 110,
+  "type": "set_init",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_vyrc9\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"set_init\" id=\"T1_4zv90\"><field name=\"SEPARATOR\">null</field><value name=\"INPUT_0\"><shadow type=\"text\" id=\"T2_2nv8c\"><field name=\"TEXT\">&quot;mind+&quot;</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = {\"mind+\"}\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 191.88128662109375,
+   "h": 27
+  },
+  "img": "110.png"
+ },
+ {
+  "i": 111,
+  "type": "set_initEmpty",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_gr9rf\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"set_initEmpty\" id=\"T1_qd2tr\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = set()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 129.89697265625,
+   "h": 32.399993896484375
+  },
+  "img": "111.png"
+ },
+ {
+  "i": 112,
+  "type": "set_update",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 113,
+  "type": "set_remove",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 114,
+  "type": "set_clear",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 115,
+  "type": "set_copy",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 116,
+  "type": "set_has",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 117,
+  "type": "set_updateValue",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 118,
+  "type": "set_addValue",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 119,
+  "type": "set_isSubsetSuperset",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 120,
+  "type": "set_intersectionUnionSetDifference",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 121,
+  "type": "set_length",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 122,
+  "type": "set_pop",
+  "err": "Page.evaluate: Error: Variable type doesn't match this field!  Type was \n    at Blockly.FieldVariable.setValue (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:16224504)\n    at Blockly.Xml.domToFieldVariable_ (http://localhost:47901/static/js/main.3a9d54f6.chunk.js:2:15567529)\n    at Block"
+ },
+ {
+  "i": 123,
+  "type": "start",
+  "how": "hat",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"start\" id=\"T1_d0cs7\"></block></xml>",
+  "code": "！错误提示：程序头[Python主程序开始]仅能同时使用一个，请删除重复定义的模块。\n#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始",
+  "rect": {
+   "x": 515,
+   "y": 215.8625030517578,
+   "w": 154.8516845703125,
+   "h": 48.93748474121094
+  },
+  "img": "123.png"
+ },
+ {
+  "i": 124,
+  "type": "pythonBase_input",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_k65pb\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"pythonBase_input\" id=\"T1_vom3c\"><value name=\"TEXT\"><shadow type=\"text\" id=\"T2_006wc\"><field name=\"TEXT\">please input:</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = input(\"please input:\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 288.99700927734375,
+   "h": 32.399993896484375
+  },
+  "img": "124.png"
+ },
+ {
+  "i": 125,
+  "type": "pythonBase_print",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"pythonBase_print\" id=\"T1_3fzwq\"><value name=\"TEXT\"><shadow type=\"text\" id=\"T2_7ic3o\"><field name=\"TEXT\">Hello World</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nprint(\"Hello World\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 186.828125,
+   "h": 43.20001220703125
+  },
+  "img": "125.png"
+ },
+ {
+  "i": 126,
+  "type": "pythonBase_print_with_end",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"pythonBase_print_with_end\" id=\"T1_nksai\"><value name=\"TEXT\"><shadow type=\"text\" id=\"T2_31j99\"><field name=\"TEXT\">Hello World</field></shadow></value><value name=\"END\"><shadow type=\"text\" id=\"T3_n44uk\"><field name=\"TEXT\"></field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nprint(\"Hello World\",end=\"\",flush=True)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 262.7672119140625,
+   "h": 43.20001220703125
+  },
+  "img": "126.png"
+ },
+ {
+  "i": 127,
+  "type": "pythonBase_file_open",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"pythonBase_file_open\" id=\"T1_hjow9\"><value name=\"Format\"><shadow type=\"text\" id=\"T2_qdic5\"><field name=\"TEXT\">UTF8</field></shadow></value><field name=\"TYPE\">read</field><value name=\"FileName\"><shadow type=\"text\" id=\"T3_14z29\"><field name=\"TEXT\">Mind+.txt</field></shadow></value><value name=\"FileObj\"><shadow type=\"text\" id=\"T4_1gs5h\"><field name=\"TEXT\">fileObj</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nfileObj = open(get_asset_path_by_name(\"Mind+.txt\"), \"r\", encoding=\"UTF8\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 520.3406372070312,
+   "h": 43.20001220703125
+  },
+  "img": "127.png"
+ },
+ {
+  "i": 128,
+  "type": "pythonBase_file_open_b",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"pythonBase_file_open_b\" id=\"T1_pd4rz\"><field name=\"TYPE\">readBit</field><value name=\"FileName\"><shadow type=\"text\" id=\"T2_ytlic\"><field name=\"TEXT\">Mind+.txt</field></shadow></value><value name=\"FileObj\"><shadow type=\"text\" id=\"T3_5h7k5\"><field name=\"TEXT\">fileObj</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nfileObj = open(get_asset_path_by_name(\"Mind+.txt\"), \"rb\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 454.45635986328125,
+   "h": 43.20001220703125
+  },
+  "img": "128.png"
+ },
+ {
+  "i": 129,
+  "type": "pythonBase_file_close",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"pythonBase_file_close\" id=\"T1_8uee4\"><value name=\"FileName\"><shadow type=\"text\" id=\"T2_v1c5f\"><field name=\"TEXT\">fileObj</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nfileObj.close()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 133.91412353515625,
+   "h": 43.20001220703125
+  },
+  "img": "129.png"
+ },
+ {
+  "i": 130,
+  "type": "pythonBase_file_read",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_jzwt6\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"pythonBase_file_read\" id=\"T1_dpazw\"><value name=\"FileName\"><shadow type=\"text\" id=\"T2_jvhre\"><field name=\"TEXT\">fileObj</field></shadow></value><field name=\"TYPE\">all</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = fileObj.read()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 226.68609619140625,
+   "h": 32.399993896484375
+  },
+  "img": "130.png"
+ },
+ {
+  "i": 131,
+  "type": "pythonBase_file_write",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"pythonBase_file_write\" id=\"T1_tn1gr\"><value name=\"FileName\"><shadow type=\"text\" id=\"T2_hcjn8\"><field name=\"TEXT\">fileObj</field></shadow></value><value name=\"Value\"><shadow type=\"text\" id=\"T3_er2af\"><field name=\"TEXT\">text</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nfileObj.write(\"text\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 198.9296875,
+   "h": 43.20001220703125
+  },
+  "img": "131.png"
+ },
+ {
+  "i": 132,
+  "type": "pythonBase_get_time",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_1gjhj\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"pythonBase_get_time\" id=\"T1_o0miv\"><field name=\"TYPE\">year</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport datetime\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = datetime.datetime.now().year\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 177.14703369140625,
+   "h": 32.399993896484375
+  },
+  "img": "132.png"
+ },
+ {
+  "i": 133,
+  "type": "pythonBase_get_time_format",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_iwq5z\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"pythonBase_get_time_format\" id=\"T1_k297d\"><field name=\"TYPE\">hour:minute:second</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport time\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = time.strftime(\"%H:%M:%S\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 212.19390869140625,
+   "h": 32.399993896484375
+  },
+  "img": "133.png"
+ },
+ {
+  "i": 134,
+  "type": "pythonBase_get_timestamp",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_2fkxi\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"pythonBase_get_timestamp\" id=\"T1_4fge2\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport time\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = time.time()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 143.39697265625,
+   "h": 32.399993896484375
+  },
+  "img": "134.png"
+ },
+ {
+  "i": 135,
+  "type": "pythonBase_get_time_format_custom",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_485pg\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"pythonBase_get_time_format_custom\" id=\"T1_evg1q\"><value name=\"formatStr\"><shadow type=\"text\" id=\"T2_9aiws\"><field name=\"TEXT\">%Y/%m/%d %H:%M:%S</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport time\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = time.strftime(\"%Y/%m/%d %H:%M:%S\")\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 386.79693603515625,
+   "h": 32.399993896484375
+  },
+  "img": "135.png"
+ },
+ {
+  "i": 136,
+  "type": "ext-DFRobot-unihiker@0.0.3_isButtonABPressed",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_zkic9\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_isButtonABPressed\" id=\"T1_ngdq5\"><field name=\"BUTTONAB\">a</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nBoard().begin()\nmy_variable = (button_a.is_pressed()==True)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 195.37347412109375,
+   "h": 32.399993896484375
+  },
+  "img": "136.png"
+ },
+ {
+  "i": 137,
+  "type": "ext-DFRobot-unihiker@0.0.3_readAmbientLight",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_9gwif\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_readAmbientLight\" id=\"T1_csisy\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nBoard().begin()\nmy_variable = light.read()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 150.52496337890625,
+   "h": 32.399993896484375
+  },
+  "img": "137.png"
+ },
+ {
+  "i": 138,
+  "type": "ext-DFRobot-unihiker@0.0.3_readMicrophoneSound",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_x11f8\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_readMicrophoneSound\" id=\"T1_mvpbs\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import Audio\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nu_audio = Audio()\nmy_variable = u_audio.sound_level()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 177.52496337890625,
+   "h": 32.399993896484375
+  },
+  "img": "138.png"
+ },
+ {
+  "i": 139,
+  "type": "ext-DFRobot-unihiker@0.0.3_readXYZSAcceleratedSpeed",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_i7gdp\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_readXYZSAcceleratedSpeed\" id=\"T1_5icga\"><field name=\"XYZS\">x</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nBoard().begin()\nmy_variable = accelerometer.get_x()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 191.37652587890625,
+   "h": 32.399993896484375
+  },
+  "img": "139.png"
+ },
+ {
+  "i": 140,
+  "type": "ext-DFRobot-unihiker@0.0.3_readGyroscopeXYZ",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_rv9hb\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_readGyroscopeXYZ\" id=\"T1_wo6ro\"><field name=\"XYZ\">x</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nBoard().begin()\nmy_variable = gyroscope.get_x()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 191.37652587890625,
+   "h": 32.399993896484375
+  },
+  "img": "140.png"
+ },
+ {
+  "i": 141,
+  "type": "ext-DFRobot-unihiker@0.0.3_unihikerPin",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_ahmqd\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_unihikerPin\" id=\"T1_bvx82\"><value name=\"PIN\"><shadow type=\"ext-DFRobot-unihiker@0.0.3_menu_getUnihikerPinMenu\" id=\"T2_ynzpc\"><field name=\"getUnihikerPinMenu\">P21</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nBoard().begin()\nmy_variable = Pin((Pin.P21))\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 201.71868896484375,
+   "h": 32.399993896484375
+  },
+  "img": "141.png"
+ },
+ {
+  "i": 142,
+  "type": "ext-DFRobot-unihiker@0.0.3_digitalRead",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_fp0ad\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_digitalRead\" id=\"T1_lyfus\"><value name=\"PIN\"><shadow type=\"ext-DFRobot-unihiker@0.0.3_menu_getUnihikerDigitalPinRead_Menu\" id=\"T2_klnie\"><field name=\"getUnihikerDigitalPinRead_Menu\">P21</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nBoard().begin()\np_p21_in=Pin(Pin.P21, Pin.IN)\nmy_variable = (p_p21_in.read_digital()==True)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 234.11871337890625,
+   "h": 32.399993896484375
+  },
+  "img": "142.png"
+ },
+ {
+  "i": 143,
+  "type": "ext-DFRobot-unihiker@0.0.3_analogRead",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_qxpa0\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_analogRead\" id=\"T1_5grub\"><value name=\"PIN\"><shadow type=\"ext-DFRobot-unihiker@0.0.3_menu_getUnihikerReadPinAdc_Menu\" id=\"T2_gf4d6\"><field name=\"getUnihikerReadPinAdc_Menu\">P21</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nBoard().begin()\np_p21_analog=Pin(Pin.P21, Pin.ANALOG)\nmy_variable = p_p21_analog.read_analog()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 297.71868896484375,
+   "h": 32.399993896484375
+  },
+  "img": "143.png"
+ },
+ {
+  "i": 144,
+  "type": "ext-DFRobot-unihiker@0.0.3_digitalWrite",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_digitalWrite\" id=\"T1_0ubu0\"><value name=\"PIN\"><shadow type=\"ext-DFRobot-unihiker@0.0.3_menu_getUnihikerDigitalPinWrite_Menu\" id=\"T2_o7qi2\"><field name=\"getUnihikerDigitalPinWrite_Menu\">P25</field></shadow></value><field name=\"VALUE\">0</field></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 主程序开始\nBoard().begin()\np_p25_out=Pin(Pin.P25, Pin.OUT)\np_p25_out.write_digital(0)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 310.61407470703125,
+   "h": 43.20001220703125
+  },
+  "img": "144.png"
+ },
+ {
+  "i": 145,
+  "type": "ext-DFRobot-unihiker@0.0.3_analogWrite",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_analogWrite\" id=\"T1_imsbx\"><value name=\"PIN\"><shadow type=\"ext-DFRobot-unihiker@0.0.3_menu_getUnihikerAnalogPinWrite_Menu\" id=\"T2_3bp2c\"><field name=\"getUnihikerAnalogPinWrite_Menu\">P21</field></shadow></value><value name=\"VALUE\"><shadow type=\"math_slider\" id=\"T3_77aoq\"><field name=\"NUM\">512</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 主程序开始\nBoard().begin()\np_p21_pwm=Pin(Pin.P21, Pin.PWM)\np_p21_pwm.write_analog(512)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 329.89532470703125,
+   "h": 43.20001220703125
+  },
+  "img": "145.png"
+ },
+ {
+  "i": 146,
+  "type": "ext-DFRobot-unihiker@0.0.3_showText",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_showText\" id=\"T1_xbdsh\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_hayc8\"><field name=\"TEXT\"></field></shadow></value><value name=\"TEXT\"><shadow type=\"text\" id=\"T3_xwabl\"><field name=\"TEXT\">行空板M10</field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T4_ix2ok\"><field name=\"NUM\">0</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T5_nfab0\"><field name=\"NUM\">0</field></shadow></value><value name=\"FONTSIZE\"><shadow type=\"math_number\" id=\"T6_zp5kp\"><field name=\"NUM\">20</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T7_shpcm\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.draw_text(text=\"行空板M10\",x=0,y=0,font_size=20, color=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 525.2828979492188,
+   "h": 43.20001220703125
+  },
+  "img": "146.png"
+ },
+ {
+  "i": 147,
+  "type": "ext-DFRobot-unihiker@0.0.3_showTextWithDigitalTubeStyle",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_showTextWithDigitalTubeStyle\" id=\"T1_fs2k0\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_2lww9\"><field name=\"TEXT\"></field></shadow></value><value name=\"TEXT\"><shadow type=\"text\" id=\"T3_jtswd\"><field name=\"TEXT\">1234</field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T4_jspis\"><field name=\"NUM\">0</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T5_x3tqb\"><field name=\"NUM\">0</field></shadow></value><value name=\"FONTSIZE\"><shadow type=\"math_number\" id=\"T6_mhf7c\"><field name=\"NUM\">20</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T7_w0m6j\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.draw_digit(text=\"1234\",x=0,y=0,font_size=20, color=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 546.9860229492188,
+   "h": 43.20001220703125
+  },
+  "img": "147.png"
+ },
+ {
+  "i": 148,
+  "type": "ext-DFRobot-unihiker@0.0.3_showImage",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_showImage\" id=\"T1_v2sb8\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_f2api\"><field name=\"TEXT\"></field></shadow></value><value name=\"IMG\"><shadow type=\"text\" id=\"T3_r6set\"><field name=\"TEXT\">img.png</field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T4_ksnys\"><field name=\"NUM\">0</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T5_slw9c\"><field name=\"NUM\">0</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.draw_image(image=get_asset_path_by_name(\"img.png\"),x=0,y=0)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 378.52032470703125,
+   "h": 43.20001220703125
+  },
+  "img": "148.png"
+ },
+ {
+  "i": 149,
+  "type": "ext-DFRobot-unihiker@0.0.3_showInsetLiveExpression",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_showInsetLiveExpression\" id=\"T1_1zci8\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_vwhxv\"><field name=\"TEXT\"></field></shadow></value><value name=\"EXPRESSION\"><shadow type=\"ext-DFRobot-unihiker@0.0.3_menu_getExpressionMenu\" id=\"T3_jqt5o\"><field name=\"getExpressionMenu\">&quot;Smile&quot;</field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T4_7928v\"><field name=\"NUM\">0</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T5_2a4gz\"><field name=\"NUM\">0</field></shadow></value><value name=\"DURATION\"><shadow type=\"math_number\" id=\"T6_kq191\"><field name=\"NUM\">0.2</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.draw_emoji(emoji=\"Smile\",x=0,y=0,duration=0.2)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 490.55474853515625,
+   "h": 43.20001220703125
+  },
+  "img": "149.png"
+ },
+ {
+  "i": 150,
+  "type": "ext-DFRobot-unihiker@0.0.3_addButtonClickFun",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_addButtonClickFun\" id=\"T1_hy1uz\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_ngqnk\"><field name=\"TEXT\"></field></shadow></value><value name=\"BUTTON\"><shadow type=\"text\" id=\"T3_zr367\"><field name=\"TEXT\">按钮</field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T4_h6dmq\"><field name=\"NUM\">0</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T5_6frk3\"><field name=\"NUM\">0</field></shadow></value><value name=\"WIDTH\"><shadow type=\"math_number\" id=\"T6_psnxm\"><field name=\"NUM\">40</field></shadow></value><value name=\"HEIGHT\"><shadow type=\"math_number\" id=\"T7_vdjyr\"><field name=\"NUM\">30</field></shadow></value><value name=\"FUN\"><shadow type=\"text\" id=\"T8_wqsk6\"><field name=\"TEXT\">button_click1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.add_button(text=\"按钮\",x=0,y=0,w=40,h=30,onclick=button_click1)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 656.6265258789062,
+   "h": 43.20001220703125
+  },
+  "img": "150.png"
+ },
+ {
+  "i": 151,
+  "type": "ext-DFRobot-unihiker@0.0.3_showClock",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_showClock\" id=\"T1_me5xl\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_d1yxr\"><field name=\"TEXT\"></field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T3_h9u73\"><field name=\"NUM\">120</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T4_odvqq\"><field name=\"NUM\">100</field></shadow></value><value name=\"RADIUS\"><shadow type=\"math_number\" id=\"T5_z9ld1\"><field name=\"NUM\">50</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T6_71g6c\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.draw_clock(x=120,y=100,r=50,color=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 434.15313720703125,
+   "h": 43.20001220703125
+  },
+  "img": "151.png"
+ },
+ {
+  "i": 152,
+  "type": "ext-DFRobot-unihiker@0.0.3_showClockWithFillStyle",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_showClockWithFillStyle\" id=\"T1_u50z8\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_gtwhg\"><field name=\"TEXT\"></field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T3_7zp89\"><field name=\"NUM\">120</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T4_ak92m\"><field name=\"NUM\">100</field></shadow></value><value name=\"RADIUS\"><shadow type=\"math_number\" id=\"T5_ttvzv\"><field name=\"NUM\">50</field></shadow></value><value name=\"COLOR1\"><shadow type=\"colour_palette\" id=\"T6_tx5od\"><field name=\"COLOUR\">#0000ff</field></shadow></value><value name=\"COLOR2\"><shadow type=\"colour_palette\" id=\"T7_e9jix\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.fill_clock(x=120,y=100,r=50,color=\"#0000FF\",fill=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 579.9531860351562,
+   "h": 43.20001220703125
+  },
+  "img": "152.png"
+ },
+ {
+  "i": 153,
+  "type": "ext-DFRobot-unihiker@0.0.3_showQrCode",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_showQrCode\" id=\"T1_zpv1t\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_zahlc\"><field name=\"TEXT\"></field></shadow></value><value name=\"VALUE\"><shadow type=\"text\" id=\"T3_f7x2l\"><field name=\"TEXT\">https://unihiker.com</field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T4_8j5zb\"><field name=\"NUM\">70</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T5_hplj8\"><field name=\"NUM\">100</field></shadow></value><value name=\"WIDTH\"><shadow type=\"math_number\" id=\"T6_udv31\"><field name=\"NUM\">100</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.draw_qr_code(text=\"https://unihiker.com\",x=70,y=100,w=100)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 590.4562377929688,
+   "h": 43.20001220703125
+  },
+  "img": "153.png"
+ },
+ {
+  "i": 154,
+  "type": "ext-DFRobot-unihiker@0.0.3_drawLine",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_drawLine\" id=\"T1_33xk9\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_zxlxu\"><field name=\"TEXT\"></field></shadow></value><value name=\"X1\"><shadow type=\"math_number\" id=\"T3_djojk\"><field name=\"NUM\">0</field></shadow></value><value name=\"Y1\"><shadow type=\"math_number\" id=\"T4_qsqx0\"><field name=\"NUM\">0</field></shadow></value><value name=\"X2\"><shadow type=\"math_number\" id=\"T5_x4guw\"><field name=\"NUM\">240</field></shadow></value><value name=\"Y2\"><shadow type=\"math_number\" id=\"T6_mnfcq\"><field name=\"NUM\">320</field></shadow></value><value name=\"LINEWIDTH\"><shadow type=\"math_number\" id=\"T7_g7ouu\"><field name=\"NUM\">1</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T8_hne3w\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.draw_line(x0=0,y0=0,x1=240,y1=320,width=1,color=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 565.5671997070312,
+   "h": 43.20001220703125
+  },
+  "img": "154.png"
+ },
+ {
+  "i": 155,
+  "type": "ext-DFRobot-unihiker@0.0.3_drawRectangle",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_drawRectangle\" id=\"T1_kmheu\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_46njt\"><field name=\"TEXT\"></field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T3_vmhk1\"><field name=\"NUM\">0</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T4_gubj6\"><field name=\"NUM\">0</field></shadow></value><value name=\"WIDTH\"><shadow type=\"math_number\" id=\"T5_1o2b4\"><field name=\"NUM\">100</field></shadow></value><value name=\"HEIGHT\"><shadow type=\"math_number\" id=\"T6_svv2q\"><field name=\"NUM\">200</field></shadow></value><value name=\"LINEWIDTH\"><shadow type=\"math_number\" id=\"T7_u8edk\"><field name=\"NUM\">1</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T8_6czuk\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.draw_rect(x=0,y=0,w=100,h=200,width=1,color=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 563.5515747070312,
+   "h": 43.20001220703125
+  },
+  "img": "155.png"
+ },
+ {
+  "i": 156,
+  "type": "ext-DFRobot-unihiker@0.0.3_drawRectangleWithFillStyle",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_drawRectangleWithFillStyle\" id=\"T1_jkxxw\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_blt4v\"><field name=\"TEXT\"></field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T3_vl8ws\"><field name=\"NUM\">0</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T4_5vo9x\"><field name=\"NUM\">0</field></shadow></value><value name=\"WIDTH\"><shadow type=\"math_number\" id=\"T5_lv3ts\"><field name=\"NUM\">100</field></shadow></value><value name=\"HEIGHT\"><shadow type=\"math_number\" id=\"T6_eeo9x\"><field name=\"NUM\">200</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T7_0fc40\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.fill_rect(x=0,y=0,w=100,h=200,color=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 525.7516479492188,
+   "h": 43.20001220703125
+  },
+  "img": "156.png"
+ },
+ {
+  "i": 157,
+  "type": "ext-DFRobot-unihiker@0.0.3_drawRoundRectangle",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_drawRoundRectangle\" id=\"T1_pqh0c\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_30pkj\"><field name=\"TEXT\"></field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T3_x83bo\"><field name=\"NUM\">0</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T4_eadr7\"><field name=\"NUM\">0</field></shadow></value><value name=\"WIDTH\"><shadow type=\"math_number\" id=\"T5_h87id\"><field name=\"NUM\">100</field></shadow></value><value name=\"HEIGHT\"><shadow type=\"math_number\" id=\"T6_pmx1z\"><field name=\"NUM\">200</field></shadow></value><value name=\"RADIUS\"><shadow type=\"math_number\" id=\"T7_e2gw9\"><field name=\"NUM\">5</field></shadow></value><value name=\"LINEWIDTH\"><shadow type=\"math_number\" id=\"T8_xtksz\"><field name=\"NUM\">1</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T9_3sqgk\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.draw_round_rect(x=0,y=0,w=100,h=200,r=5,width=1,color=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 682.3516235351562,
+   "h": 43.20001220703125
+  },
+  "img": "157.png"
+ },
+ {
+  "i": 158,
+  "type": "ext-DFRobot-unihiker@0.0.3_drawRoundRectangleWithFillStyle",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_drawRoundRectangleWithFillStyle\" id=\"T1_cv0fd\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_zhipv\"><field name=\"TEXT\"></field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T3_60xut\"><field name=\"NUM\">0</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T4_yz8s3\"><field name=\"NUM\">0</field></shadow></value><value name=\"WIDTH\"><shadow type=\"math_number\" id=\"T5_8rrdq\"><field name=\"NUM\">100</field></shadow></value><value name=\"HEIGHT\"><shadow type=\"math_number\" id=\"T6_rn8s6\"><field name=\"NUM\">200</field></shadow></value><value name=\"RADIUS\"><shadow type=\"math_number\" id=\"T7_cvff4\"><field name=\"NUM\">5</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T8_7btgy\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.fill_round_rect(x=0,y=0,w=100,h=200,r=5,color=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 644.5515747070312,
+   "h": 43.20001220703125
+  },
+  "img": "158.png"
+ },
+ {
+  "i": 159,
+  "type": "ext-DFRobot-unihiker@0.0.3_drawCircle",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_drawCircle\" id=\"T1_ss49v\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_im6ms\"><field name=\"TEXT\"></field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T3_kw8ab\"><field name=\"NUM\">120</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T4_cm1kj\"><field name=\"NUM\">100</field></shadow></value><value name=\"RADIUS\"><shadow type=\"math_number\" id=\"T5_z2enx\"><field name=\"NUM\">50</field></shadow></value><value name=\"LINEWIDTH\"><shadow type=\"math_number\" id=\"T6_krrya\"><field name=\"NUM\">1</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T7_deshy\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.draw_circle(x=120,y=100,r=50,width=1,color=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 525.9531860351562,
+   "h": 43.20001220703125
+  },
+  "img": "159.png"
+ },
+ {
+  "i": 160,
+  "type": "ext-DFRobot-unihiker@0.0.3_drawCircleWithFillStyle",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_drawCircleWithFillStyle\" id=\"T1_1ixd5\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_aj1hn\"><field name=\"TEXT\"></field></shadow></value><value name=\"X\"><shadow type=\"math_number\" id=\"T3_gjoxk\"><field name=\"NUM\">120</field></shadow></value><value name=\"Y\"><shadow type=\"math_number\" id=\"T4_7fz6b\"><field name=\"NUM\">100</field></shadow></value><value name=\"RADIUS\"><shadow type=\"math_number\" id=\"T5_gyzfc\"><field name=\"NUM\">50</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T6_e4455\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.fill_circle(x=120,y=100,r=50,color=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 488.15313720703125,
+   "h": 43.20001220703125
+  },
+  "img": "160.png"
+ },
+ {
+  "i": 161,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateObjectNumberParams",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateObjectNumberParams\" id=\"T1_80gbi\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_20e3s\"><field name=\"TEXT\"></field></shadow></value><field name=\"PARAMS\">x</field><value name=\"VALUE\"><shadow type=\"math_number\" id=\"T3_kdktf\"><field name=\"NUM\">1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\n.config(x=1)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 312.8765869140625,
+   "h": 43.20001220703125
+  },
+  "img": "161.png"
+ },
+ {
+  "i": 162,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateObjectNumbersParams",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateObjectNumbersParams\" id=\"T1_5n7l0\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_4jcui\"><field name=\"TEXT\"></field></shadow></value><field name=\"PARAMS1\">x</field><value name=\"VALUE1\"><shadow type=\"math_number\" id=\"T3_btscg\"><field name=\"NUM\">1</field></shadow></value><field name=\"PARAMS2\">y</field><value name=\"VALUE2\"><shadow type=\"math_number\" id=\"T4_6qv69\"><field name=\"NUM\">1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\n.config(x=1,y=1)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 405.27813720703125,
+   "h": 43.20001220703125
+  },
+  "img": "162.png"
+ },
+ {
+  "i": 163,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateObjectStringParams",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateObjectStringParams\" id=\"T1_eyspd\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_5avbx\"><field name=\"TEXT\"></field></shadow></value><value name=\"VALUE\"><shadow type=\"text\" id=\"T3_cdinu\"><field name=\"TEXT\">你好</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\n.config(text=\"你好\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 328.72503662109375,
+   "h": 43.20001220703125
+  },
+  "img": "163.png"
+ },
+ {
+  "i": 164,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateObjectColorPalette",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateObjectColorPalette\" id=\"T1_gproe\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_qpglp\"><field name=\"TEXT\"></field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T3_jg6mj\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\n.config(color=\"#0000FF\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 239.625,
+   "h": 43.20001220703125
+  },
+  "img": "164.png"
+ },
+ {
+  "i": 165,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateObjectColorRGB",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateObjectColorRGB\" id=\"T1_f5797\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_l4q7l\"><field name=\"TEXT\"></field></shadow></value><value name=\"RED\"><shadow type=\"math_slider\" id=\"T3_x00q6\"><field name=\"NUM\">255</field></shadow></value><value name=\"GREEN\"><shadow type=\"math_slider\" id=\"T4_kkqwc\"><field name=\"NUM\">255</field></shadow></value><value name=\"BLUE\"><shadow type=\"math_slider\" id=\"T5_fd075\"><field name=\"NUM\">255</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\n.config(color=(255,255,255))\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 391.57196044921875,
+   "h": 43.20001220703125
+  },
+  "img": "165.png"
+ },
+ {
+  "i": 166,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateObjectColorName",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateObjectColorName\" id=\"T1_80fts\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_484yu\"><field name=\"TEXT\"></field></shadow></value><value name=\"COLOR\"><shadow type=\"text\" id=\"T3_pz9lt\"><field name=\"TEXT\">blue</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\n.config(color=\"blue\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 276.25628662109375,
+   "h": 43.20001220703125
+  },
+  "img": "166.png"
+ },
+ {
+  "i": 167,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateObjectStandardPoint",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateObjectStandardPoint\" id=\"T1_ilcij\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_s359q\"><field name=\"TEXT\"></field></shadow></value><field name=\"POSITION\">center</field></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\n.config(origin=\"center\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 281.47503662109375,
+   "h": 43.20001220703125
+  },
+  "img": "167.png"
+ },
+ {
+  "i": 168,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateTimeObjectValue",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateTimeObjectValue\" id=\"T1_k7up8\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_38d38\"><field name=\"TEXT\"></field></shadow></value><value name=\"HOUR\"><shadow type=\"math_slider\" id=\"T3_q8pij\"><field name=\"NUM\">10</field></shadow></value><value name=\"MINUTE\"><shadow type=\"math_slider\" id=\"T4_3r512\"><field name=\"NUM\">0</field></shadow></value><value name=\"SECOND\"><shadow type=\"math_slider\" id=\"T5_rifi0\"><field name=\"NUM\">0</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\n.config(h=10,m=0,s=0)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 377.86822509765625,
+   "h": 43.20001220703125
+  },
+  "img": "168.png"
+ },
+ {
+  "i": 169,
+  "type": "ext-DFRobot-unihiker@0.0.3_setObjClickFun",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_setObjClickFun\" id=\"T1_f3w9x\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_ra8gw\"><field name=\"TEXT\"></field></shadow></value><value name=\"FUNCTIONNAME\"><shadow type=\"text\" id=\"T3_g7kls\"><field name=\"TEXT\">button_click1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\n.config(onclick=button_click1)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 343.02972412109375,
+   "h": 43.20001220703125
+  },
+  "img": "169.png"
+ },
+ {
+  "i": 170,
+  "type": "ext-DFRobot-unihiker@0.0.3_whenClickTriggerFun",
+  "how": "hat",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_whenClickTriggerFun\" id=\"T1_wliv2\"><value name=\"FUNCTIONNAME\"><shadow type=\"text\" id=\"T2_gbj4w\"><field name=\"TEXT\">button_click1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 事件回调函数\ndef button_click1():\n    pass\n\n\n# 主程序开始\nu_gui=GUI()\n",
+  "rect": {
+   "x": 515,
+   "y": 215.8625030517578,
+   "w": 297.12969970703125,
+   "h": 48.93748474121094
+  },
+  "img": "170.png"
+ },
+ {
+  "i": 171,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateImgObjSrc",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateImgObjSrc\" id=\"T1_1jep3\"><value name=\"IMG\"><shadow type=\"text\" id=\"T2_irpe0\"><field name=\"TEXT\"></field></shadow></value><value name=\"SRC\"><shadow type=\"text\" id=\"T3_65fd6\"><field name=\"TEXT\">img2.png</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\n.config(image=get_asset_path_by_name(\"img2.png\"))\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 322.10003662109375,
+   "h": 43.20001220703125
+  },
+  "img": "171.png"
+ },
+ {
+  "i": 172,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateExpressionObjSrc",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateExpressionObjSrc\" id=\"T1_flde4\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_b1dna\"><field name=\"TEXT\"></field></shadow></value><value name=\"EXPRESSION\"><shadow type=\"ext-DFRobot-unihiker@0.0.3_menu_getExpressionMenu\" id=\"T3_qvcu4\"><field name=\"getExpressionMenu\">&quot;Sleep&quot;</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\n.config(emoji=\"Sleep\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 281.47503662109375,
+   "h": 43.20001220703125
+  },
+  "img": "172.png"
+ },
+ {
+  "i": 173,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateButtonStatus",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateButtonStatus\" id=\"T1_6w35t\"><value name=\"BUTTON\"><shadow type=\"text\" id=\"T2_tgxlc\"><field name=\"TEXT\"></field></shadow></value><field name=\"STATUS\">normal</field></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\n.config(state=\"normal\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 240.97503662109375,
+   "h": 43.20001220703125
+  },
+  "img": "173.png"
+ },
+ {
+  "i": 174,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateObjectParamWithInput",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateObjectParamWithInput\" id=\"T1_c1kna\"><value name=\"OBJECT\"><shadow type=\"text\" id=\"T2_e1ca2\"><field name=\"TEXT\"></field></shadow></value><value name=\"KEY\"><shadow type=\"text\" id=\"T3_gh9r1\"><field name=\"TEXT\"></field></shadow></value><value name=\"VALUE\"><shadow type=\"text\" id=\"T4_1rabj\"><field name=\"TEXT\"></field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\n.config(=)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 263.925048828125,
+   "h": 43.20001220703125
+  },
+  "img": "174.png"
+ },
+ {
+  "i": 175,
+  "type": "ext-DFRobot-unihiker@0.0.3_updateObjectParamsWithInput",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_updateObjectParamsWithInput\" id=\"T1_ycfut\"><value name=\"OBJECT\"><shadow type=\"text\" id=\"T2_7usyg\"><field name=\"TEXT\"></field></shadow></value><value name=\"KEY1\"><shadow type=\"text\" id=\"T3_ujbhq\"><field name=\"TEXT\"></field></shadow></value><value name=\"VALUE1\"><shadow type=\"text\" id=\"T4_875bl\"><field name=\"TEXT\"></field></shadow></value><value name=\"KEY2\"><shadow type=\"text\" id=\"T5_wzt3g\"><field name=\"TEXT\"></field></shadow></value><value name=\"VALUE2\"><shadow type=\"text\" id=\"T6_f9ir7\"><field name=\"TEXT\"></field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\n.config(=,=)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 395.41558837890625,
+   "h": 43.20001220703125
+  },
+  "img": "175.png"
+ },
+ {
+  "i": 176,
+  "type": "ext-DFRobot-unihiker@0.0.3_removeObject",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_removeObject\" id=\"T1_mmvx3\"><value name=\"OBJECT\"><shadow type=\"text\" id=\"T2_lsfbp\"><field name=\"TEXT\"></field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\n.remove()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 134.32501220703125,
+   "h": 43.20001220703125
+  },
+  "img": "176.png"
+ },
+ {
+  "i": 177,
+  "type": "ext-DFRobot-unihiker@0.0.3_removeAllObject",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_removeAllObject\" id=\"T1_rec1u\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nu_gui.clear()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 128.925048828125,
+   "h": 43.20001220703125
+  },
+  "img": "177.png"
+ },
+ {
+  "i": 178,
+  "type": "ext-DFRobot-unihiker@0.0.3_whenMouseMove_X_eventHeadInner_",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_k3ahg\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_whenMouseMove_X_eventHeadInner_\" id=\"T1_q3pbt\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = x\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 32.39996337890625,
+   "h": 27
+  },
+  "img": "178.png"
+ },
+ {
+  "i": 179,
+  "type": "ext-DFRobot-unihiker@0.0.3_whenMouseMove_Y_eventHeadInner_",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_6rh0k\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_whenMouseMove_Y_eventHeadInner_\" id=\"T1_ex2nm\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = y\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 32.39996337890625,
+   "h": 27
+  },
+  "img": "179.png"
+ },
+ {
+  "i": 180,
+  "type": "ext-DFRobot-unihiker@0.0.3_whenMouseMove",
+  "how": "hat",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_whenMouseMove\" id=\"T1_76dkg\"><value name=\"X\"><shadow type=\"ext-DFRobot-unihiker@0.0.3_whenMouseMove_X_eventHeadInner_\" id=\"T2_nh29m\"></shadow></value><value name=\"Y\"><shadow type=\"ext-DFRobot-unihiker@0.0.3_whenMouseMove_Y_eventHeadInner_\" id=\"T3_wtact\"></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 事件回调函数\ndef mouse_move(x,y):\n    pass\n\n\n# 主程序开始\nu_gui=GUI()\nu_gui.on_mouse_move(mouse_move)\n",
+  "rect": {
+   "x": 515,
+   "y": 215.8625030517578,
+   "w": 315.5640869140625,
+   "h": 48.93748474121094
+  },
+  "img": "180.png"
+ },
+ {
+  "i": 181,
+  "type": "ext-DFRobot-unihiker@0.0.3_whenButtonABPress",
+  "how": "hat",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_whenButtonABPress\" id=\"T1_8akzp\"><field name=\"BUTTONAB\">a</field></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 事件回调函数\ndef on_buttona_click_callback():\n    pass\n\n\n# 主程序开始\nu_gui=GUI()\nu_gui.on_a_click(on_buttona_click_callback)\n",
+  "rect": {
+   "x": 515,
+   "y": 215.8625030517578,
+   "w": 216.97344970703125,
+   "h": 48.93748474121094
+  },
+  "img": "181.png"
+ },
+ {
+  "i": 182,
+  "type": "ext-DFRobot-unihiker@0.0.3_whenKeyboardPress",
+  "how": "hat",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_whenKeyboardPress\" id=\"T1_06zto\"><value name=\"KEYBOARD\"><shadow type=\"text\" id=\"T2_58d2z\"><field name=\"TEXT\">a</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 事件回调函数\ndef on_a_click_callback():\n    pass\n\n\n# 主程序开始\nu_gui=GUI()\nu_gui.on_key_click(\"a\", on_a_click_callback)\n",
+  "rect": {
+   "x": 515,
+   "y": 215.8625030517578,
+   "w": 209.59063720703125,
+   "h": 48.93748474121094
+  },
+  "img": "182.png"
+ },
+ {
+  "i": 183,
+  "type": "ext-DFRobot-unihiker@0.0.3_numberKeyboard",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_h4ab8\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_numberKeyboard\" id=\"T1_uius4\"><field name=\"KEYBOARD\">a</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = \"a\"\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 178.54058837890625,
+   "h": 32.399993896484375
+  },
+  "img": "183.png"
+ },
+ {
+  "i": 184,
+  "type": "ext-DFRobot-unihiker@0.0.3_otherKeyboard",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_j9enu\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_otherKeyboard\" id=\"T1_0cau7\"><field name=\"KEYBOARD\">&lt;F1&gt;</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = \"<F1>\"\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 159.11871337890625,
+   "h": 32.399993896484375
+  },
+  "img": "184.png"
+ },
+ {
+  "i": 185,
+  "type": "ext-DFRobot-unihiker@0.0.3_waitForWhenButtonABPress",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_waitForWhenButtonABPress\" id=\"T1_yxfrc\"><field name=\"BUTTONAB\">a</field></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.wait_a_click()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 257.47344970703125,
+   "h": 43.20001220703125
+  },
+  "img": "185.png"
+ },
+ {
+  "i": 186,
+  "type": "ext-DFRobot-unihiker@0.0.3_startThread",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_startThread\" id=\"T1_94cb8\"><value name=\"THREAD\"><shadow type=\"text\" id=\"T2_l6v28\"><field name=\"TEXT\">thread1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nthread1=u_gui.start_thread(u_thread1_function)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 204.95782470703125,
+   "h": 43.20001220703125
+  },
+  "img": "186.png"
+ },
+ {
+  "i": 187,
+  "type": "ext-DFRobot-unihiker@0.0.3_quitThread",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_quitThread\" id=\"T1_6j0ov\"><value name=\"THREAD\"><shadow type=\"text\" id=\"T2_1mouj\"><field name=\"TEXT\">thread1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import GUI\n\n# 主程序开始\nu_gui=GUI()\nu_gui.stop_thread(thread1)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 204.95782470703125,
+   "h": 43.20001220703125
+  },
+  "img": "187.png"
+ },
+ {
+  "i": 188,
+  "type": "ext-DFRobot-unihiker@0.0.3_whenThreadStart",
+  "how": "hat",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_whenThreadStart\" id=\"T1_su88v\"><value name=\"THREAD\"><shadow type=\"text\" id=\"T2_sk5f5\"><field name=\"TEXT\">thread1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 事件回调函数\ndef u_thread1_function():\n    pass\n\n\n# 主程序开始",
+  "rect": {
+   "x": 515,
+   "y": 215.8625030517578,
+   "w": 258.95782470703125,
+   "h": 48.93748474121094
+  },
+  "img": "188.png"
+ },
+ {
+  "i": 189,
+  "type": "ext-DFRobot-unihiker@0.0.3_playMusic",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_playMusic\" id=\"T1_l1872\"><field name=\"MUSIC\">DADADADUM</field><field name=\"REPEAT\">Once</field></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 主程序开始\nBoard().begin()\nbuzzer.play(buzzer.DADADADUM,buzzer.Once)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 339.23907470703125,
+   "h": 43.20001220703125
+  },
+  "img": "189.png"
+ },
+ {
+  "i": 190,
+  "type": "ext-DFRobot-unihiker@0.0.3_musicSetTempo",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_musicSetTempo\" id=\"T1_8cstb\"><value name=\"TICKS\"><shadow type=\"math_number\" id=\"T2_sv6uo\"><field name=\"NUM\">4</field></shadow></value><value name=\"TEMPO\"><shadow type=\"math_number\" id=\"T3_akbq2\"><field name=\"NUM\">60</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 主程序开始\nBoard().begin()\nbuzzer.set_tempo(4,60)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 340.40472412109375,
+   "h": 43.20001220703125
+  },
+  "img": "190.png"
+ },
+ {
+  "i": 191,
+  "type": "ext-DFRobot-unihiker@0.0.3_setBuzzerFreq",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_setBuzzerFreq\" id=\"T1_5x7ql\"><value name=\"NOTE\"><shadow type=\"piano\" id=\"T2_k8a13\"><field name=\"PIANO\">131</field></shadow></value><value name=\"BEAT\"><shadow type=\"ext-DFRobot-unihiker@0.0.3_menu_getBeatMenu\" id=\"T3_17ijq\"><field name=\"getBeatMenu\">1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 主程序开始\nBoard().begin()\nbuzzer.pitch(131,4)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 239.98907470703125,
+   "h": 43.20001220703125
+  },
+  "img": "191.png"
+ },
+ {
+  "i": 192,
+  "type": "ext-DFRobot-unihiker@0.0.3_backgroundSetBuzzerFreq",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_backgroundSetBuzzerFreq\" id=\"T1_1zqd3\"><value name=\"NOTE\"><shadow type=\"piano\" id=\"T2_743k2\"><field name=\"PIANO\">131</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 主程序开始\nBoard().begin()\nbuzzer.pitch(131)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 206.643798828125,
+   "h": 43.20001220703125
+  },
+  "img": "192.png"
+ },
+ {
+  "i": 193,
+  "type": "ext-DFRobot-unihiker@0.0.3_buzzerSwitch",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_buzzerSwitch\" id=\"T1_k4q0w\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 主程序开始\nBoard().begin()\nbuzzer.stop()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 128.925048828125,
+   "h": 43.20001220703125
+  },
+  "img": "193.png"
+ },
+ {
+  "i": 194,
+  "type": "ext-DFRobot-unihiker@0.0.3_buzzerRedirect",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_buzzerRedirect\" id=\"T1_qw7x0\"><value name=\"PIN\"><shadow type=\"ext-DFRobot-unihiker@0.0.3_menu_getUnihikerBuzzerRedirect_Menu\" id=\"T2_a2xrj\"><field name=\"getUnihikerBuzzerRedirect_Menu\">P0</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board,Pin\nfrom pinpong.extension.unihiker import *\n\n# 主程序开始\nBoard().begin()\nbuzzer.redirect(Pin.P0)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 245.323486328125,
+   "h": 43.20001220703125
+  },
+  "img": "194.png"
+ },
+ {
+  "i": 195,
+  "type": "ext-DFRobot-unihiker@0.0.3_getRecord",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_getRecord\" id=\"T1_flt8l\"><value name=\"TIME\"><shadow type=\"math_number\" id=\"T2_m39kt\"><field name=\"NUM\">10</field></shadow></value><value name=\"NAME\"><shadow type=\"text\" id=\"T3_zc3vh\"><field name=\"TEXT\">record.wav</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import Audio\n\n# 主程序开始\nu_audio = Audio()\nu_audio.record(get_asset_path_by_name(\"record.wav\"),10)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 349.2962646484375,
+   "h": 43.20001220703125
+  },
+  "img": "195.png"
+ },
+ {
+  "i": 196,
+  "type": "ext-DFRobot-unihiker@0.0.3_getRecordBackground",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_getRecordBackground\" id=\"T1_8pfr0\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_r44a6\"><field name=\"TEXT\">record.wav</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import Audio\n\n# 主程序开始\nu_audio = Audio()\nu_audio.start_record(get_asset_path_by_name(\"record.wav\"))\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 294.75311279296875,
+   "h": 43.20001220703125
+  },
+  "img": "196.png"
+ },
+ {
+  "i": 197,
+  "type": "ext-DFRobot-unihiker@0.0.3_stopRecordBackground",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_stopRecordBackground\" id=\"T1_blh2o\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import Audio\n\n# 主程序开始\nu_audio = Audio()\nu_audio.stop_record()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 128.925048828125,
+   "h": 43.20001220703125
+  },
+  "img": "197.png"
+ },
+ {
+  "i": 198,
+  "type": "ext-DFRobot-unihiker@0.0.3_playAudio",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_playAudio\" id=\"T1_m6qsa\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_if4y9\"><field name=\"TEXT\">record.wav</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import Audio\n\n# 主程序开始\nu_audio = Audio()\nu_audio.play(get_asset_path_by_name(\"record.wav\"))\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 300.15313720703125,
+   "h": 43.20001220703125
+  },
+  "img": "198.png"
+ },
+ {
+  "i": 199,
+  "type": "ext-DFRobot-unihiker@0.0.3_startPlayAudioBackground",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_startPlayAudioBackground\" id=\"T1_gwj3x\"><value name=\"NAME\"><shadow type=\"text\" id=\"T2_p68he\"><field name=\"TEXT\">record.wav</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import Audio\n\n# 主程序开始\nu_audio = Audio()\nu_audio.start_play(get_asset_path_by_name(\"record.wav\"))\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 294.75311279296875,
+   "h": 43.20001220703125
+  },
+  "img": "199.png"
+ },
+ {
+  "i": 200,
+  "type": "ext-DFRobot-unihiker@0.0.3_getBgAudioRemainingDuration",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_xkc3k\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-unihiker@0.0.3_getBgAudioRemainingDuration\" id=\"T1_s7tkj\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import Audio\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nu_audio = Audio()\nmy_variable = u_audio.play_time_remain()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 254.64215087890625,
+   "h": 32.399993896484375
+  },
+  "img": "200.png"
+ },
+ {
+  "i": 201,
+  "type": "ext-DFRobot-unihiker@0.0.3_pauseBgAudio",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_pauseBgAudio\" id=\"T1_590vp\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import Audio\n\n# 主程序开始\nu_audio = Audio()\nu_audio.pause_play()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 128.925048828125,
+   "h": 43.20001220703125
+  },
+  "img": "201.png"
+ },
+ {
+  "i": 202,
+  "type": "ext-DFRobot-unihiker@0.0.3_continueBgAudio",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_continueBgAudio\" id=\"T1_0b84t\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import Audio\n\n# 主程序开始\nu_audio = Audio()\nu_audio.resume_play()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 155.925048828125,
+   "h": 43.20001220703125
+  },
+  "img": "202.png"
+ },
+ {
+  "i": 203,
+  "type": "ext-DFRobot-unihiker@0.0.3_stopBgAudio",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-unihiker@0.0.3_stopBgAudio\" id=\"T1_omfjx\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom unihiker import Audio\n\n# 主程序开始\nu_audio = Audio()\nu_audio.stop_play()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 128.925048828125,
+   "h": 43.20001220703125
+  },
+  "img": "203.png"
+ },
+ {
+  "i": 204,
+  "type": "ext-DFRobot-pinpongBase@0.0.2_pinpongInit",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pinpongBase@0.0.2_pinpongInit\" id=\"T1_lqmqg\"><field name=\"Board\">auto</field><value name=\"Port\"><shadow type=\"text\" id=\"T2_0t884\"><field name=\"TEXT\">auto</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board\n\n# 主程序开始\nBoard().begin()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 363.81561279296875,
+   "h": 43.20001220703125
+  },
+  "img": "204.png"
+ },
+ {
+  "i": 205,
+  "type": "ext-DFRobot-pinpongBase@0.0.2_pinpongUpdateFirmware",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pinpongBase@0.0.2_pinpongUpdateFirmware\" id=\"T1_dgq41\"><field name=\"Board\">auto</field><value name=\"Port\"><shadow type=\"text\" id=\"T2_3pbov\"><field name=\"TEXT\">auto</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board\n\n# 主程序开始\nBoard().begin(True)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 377.31561279296875,
+   "h": 43.20001220703125
+  },
+  "img": "205.png"
+ },
+ {
+  "i": 206,
+  "type": "ext-DFRobot-pinpongBase@0.0.2_pinInit",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pinpongBase@0.0.2_pinInit\" id=\"T1_vb3gq\"><value name=\"Instance\"><shadow type=\"text\" id=\"T2_yw90v\"><field name=\"TEXT\">pin1</field></shadow></value><value name=\"Pin\"><shadow type=\"text\" id=\"T3_2iiyy\"><field name=\"TEXT\">D13</field></shadow></value><field name=\"Mod\">NULL</field></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Pin\n\n# 主程序开始\npin1 = Pin(Pin.D13)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 347.878173828125,
+   "h": 43.20001220703125
+  },
+  "img": "206.png"
+ },
+ {
+  "i": 207,
+  "type": "ext-DFRobot-pinpongBase@0.0.2_readPinValue",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_2kwco\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-pinpongBase@0.0.2_readPinValue\" id=\"T1_12wwa\"><value name=\"Instance\"><shadow type=\"text\" id=\"T2_gv7ay\"><field name=\"TEXT\">pin1</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = pin1.read_digital()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 160.14056396484375,
+   "h": 32.399993896484375
+  },
+  "img": "207.png"
+ },
+ {
+  "i": 208,
+  "type": "ext-DFRobot-pinpongBase@0.0.2_setPinValue",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pinpongBase@0.0.2_setPinValue\" id=\"T1_31f6l\"><value name=\"Instance\"><shadow type=\"text\" id=\"T2_l4nzj\"><field name=\"TEXT\">pin1</field></shadow></value><value name=\"Value\"><shadow type=\"math_number\" id=\"T3_7wu2w\"><field name=\"NUM\">1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\npin1.write_digital(1)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 227.97967529296875,
+   "h": 43.20001220703125
+  },
+  "img": "208.png"
+ },
+ {
+  "i": 209,
+  "type": "ext-DFRobot-pinpongBase@0.0.2_readAnalogValue",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_q3at6\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-pinpongBase@0.0.2_readAnalogValue\" id=\"T1_4egl1\"><value name=\"Instance\"><shadow type=\"text\" id=\"T2_a2ev1\"><field name=\"TEXT\">pin1</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = pin1.read_analog()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 160.14056396484375,
+   "h": 32.399993896484375
+  },
+  "img": "209.png"
+ },
+ {
+  "i": 210,
+  "type": "ext-DFRobot-pinpongBase@0.0.2_setAnalogValue",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pinpongBase@0.0.2_setAnalogValue\" id=\"T1_r4mqr\"><value name=\"Instance\"><shadow type=\"text\" id=\"T2_p6t0n\"><field name=\"TEXT\">pin1</field></shadow></value><value name=\"Value\"><shadow type=\"math_number\" id=\"T3_rxxwc\"><field name=\"NUM\">255</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\npin1.write_analog(255)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 280.5484619140625,
+   "h": 43.20001220703125
+  },
+  "img": "210.png"
+ },
+ {
+  "i": 211,
+  "type": "ext-DFRobot-pyMqtt@0.0.2_topic_eventHeadInner_",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_1xljz\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-pyMqtt@0.0.2_topic_eventHeadInner_\" id=\"T1_6r7w9\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = msg.topic\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 80.653076171875,
+   "h": 27
+  },
+  "img": "211.png"
+ },
+ {
+  "i": 212,
+  "type": "ext-DFRobot-pyMqtt@0.0.2_mqttInfo_eventHeadInner_",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T2_5d4zd\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-pyMqtt@0.0.2_mqttInfo_eventHeadInner_\" id=\"T1_786ah\"></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = msg.payload.decode()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 80.653076171875,
+   "h": 27
+  },
+  "img": "212.png"
+ },
+ {
+  "i": 213,
+  "type": "ext-DFRobot-pyMqtt@0.0.2_initMqtt",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pyMqtt@0.0.2_initMqtt\" id=\"T1_v0c6n\"><value name=\"SETTING\"><shadow type=\"form_settings\" id=\"T2_3s1ca\"><field name=\"FORM_SETTINGS\">{&quot;platform&quot;:&quot;easy iot&quot;,&quot;platform_child&quot;:{&quot;easy_iot&quot;:{&quot;Server&quot;:&quot;China&quot;,&quot;Port&quot;:&quot;1883&quot;,&quot;Username&quot;:&quot;BJfSnAzni4&quot;,&quot;Password&quot;:&quot;BJfSnAzni4&quot;},&quot;siot&quot;:{&quot;Server&quot;:&quot;192.168.&quot;,&quot;Port&quot;:&quot;1883&quot;,&quot;User&quot;:&quot;siot&quot;,&quot;Password&quot;:&quot;dfrobot&quot;}}}</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nimport siot\n\n# 主程序开始\nsiot.init(client_id=\"8267318104345058\",server=\"iot.dfrobot.com.cn\",port=1883,user=\"BJfSnAzni4\",password=\"BJfSnAzni4\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 163.6781005859375,
+   "h": 43.20001220703125
+  },
+  "img": "213.png"
+ },
+ {
+  "i": 214,
+  "type": "ext-DFRobot-pyMqtt@0.0.2_connect",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pyMqtt@0.0.2_connect\" id=\"T1_2dnx1\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nsiot.connect()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 139.37811279296875,
+   "h": 43.20001220703125
+  },
+  "img": "214.png"
+ },
+ {
+  "i": 215,
+  "type": "ext-DFRobot-pyMqtt@0.0.2_loop_forever",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pyMqtt@0.0.2_loop_forever\" id=\"T1_3gl8h\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nsiot.loop()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 170.401611328125,
+   "h": 43.20001220703125
+  },
+  "img": "215.png"
+ },
+ {
+  "i": 216,
+  "type": "ext-DFRobot-pyMqtt@0.0.2_loop_never_forever",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pyMqtt@0.0.2_loop_never_forever\" id=\"T1_9qqlp\"><value name=\"Time\"><shadow type=\"math_slider\" id=\"T2_y3uki\"><field name=\"NUM\">30</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nsiot.loop(30)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 251.94219970703125,
+   "h": 43.20001220703125
+  },
+  "img": "216.png"
+ },
+ {
+  "i": 217,
+  "type": "ext-DFRobot-pyMqtt@0.0.2_disconnect",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pyMqtt@0.0.2_disconnect\" id=\"T1_nn6ww\"></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nsiot.stop()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 139.37811279296875,
+   "h": 43.20001220703125
+  },
+  "img": "217.png"
+ },
+ {
+  "i": 218,
+  "type": "ext-DFRobot-pyMqtt@0.0.2_subscribe",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pyMqtt@0.0.2_subscribe\" id=\"T1_kod9s\"><value name=\"Topic\"><shadow type=\"text\" id=\"T2_0wfyz\"><field name=\"TEXT\">topic/a</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nsiot.getsubscribe(topic=\"topic/a\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 198.21405029296875,
+   "h": 43.20001220703125
+  },
+  "img": "218.png"
+ },
+ {
+  "i": 219,
+  "type": "ext-DFRobot-pyMqtt@0.0.2_pushlish",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pyMqtt@0.0.2_pushlish\" id=\"T1_hpumq\"><value name=\"INFO\"><shadow type=\"text\" id=\"T2_ki0c1\"><field name=\"TEXT\">hello</field></shadow></value><value name=\"Topic\"><shadow type=\"text\" id=\"T3_ygrhh\"><field name=\"TEXT\">topic/a</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nsiot.publish(topic=\"topic/a\", data=\"hello\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 289.98907470703125,
+   "h": 43.20001220703125
+  },
+  "img": "219.png"
+ },
+ {
+  "i": 220,
+  "type": "ext-DFRobot-pyMqtt@0.0.2_pushlish_save",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pyMqtt@0.0.2_pushlish_save\" id=\"T1_zm2om\"><value name=\"INFO\"><shadow type=\"text\" id=\"T2_tyjvc\"><field name=\"TEXT\">hello</field></shadow></value><value name=\"Topic\"><shadow type=\"text\" id=\"T3_g7jv9\"><field name=\"TEXT\">topic/a</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nsiot.publish_save(topic=\"topic/a\", data=\"hello\")\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 422.28753662109375,
+   "h": 43.20001220703125
+  },
+  "img": "220.png"
+ },
+ {
+  "i": 221,
+  "type": "ext-DFRobot-pyMqtt@0.0.2_received",
+  "how": "hat",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-pyMqtt@0.0.2_received\" id=\"T1_zpwaj\"><value name=\"Topic\"><shadow type=\"ext-DFRobot-pyMqtt@0.0.2_topic_eventHeadInner_\" id=\"T2_7swm1\"></shadow></value><value name=\"MqttInfo\"><shadow type=\"ext-DFRobot-pyMqtt@0.0.2_mqttInfo_eventHeadInner_\" id=\"T3_a8tdl\"></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 事件回调函数\ndef on_message_callback(client, userdata, msg):\n    pass\n\n\n# 主程序开始\nsiot.set_callback(on_message_callback)\n",
+  "rect": {
+   "x": 515,
+   "y": 215.8625030517578,
+   "w": 330.3843994140625,
+   "h": 48.93748474121094
+  },
+  "img": "221.png"
+ },
+ {
+  "i": 222,
+  "type": "ext-DFRobot-DFR0067@0.0.2_dhtInit",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-DFR0067@0.0.2_dhtInit\" id=\"T1_3i1qv\"><value name=\"Dht\"><shadow type=\"text\" id=\"T2_d3nyx\"><field name=\"TEXT\">dht1</field></shadow></value><field name=\"DhtMod\">DHT11</field><value name=\"Pin\"><shadow type=\"text\" id=\"T3_4rl9a\"><field name=\"TEXT\">pin1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board\nfrom pinpong.board import DHT11\n\n# 主程序开始\nBoard().begin()\ndht1 = DHT11(pin1)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 411.35626220703125,
+   "h": 43.20001220703125
+  },
+  "img": "222.png"
+ },
+ {
+  "i": 223,
+  "type": "ext-DFRobot-DFR0067@0.0.2_readCelsius",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_w811d\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-DFR0067@0.0.2_readCelsius\" id=\"T1_h179m\"><value name=\"Dht\"><shadow type=\"text\" id=\"T2_7sxlw\"><field name=\"TEXT\">dht1</field></shadow></value><field name=\"Type\">Celsius</field></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = dht1.temp_c()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 218.42181396484375,
+   "h": 32.399993896484375
+  },
+  "img": "223.png"
+ },
+ {
+  "i": 224,
+  "type": "ext-DFRobot-SER0006@0.0.2_servoInit",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-SER0006@0.0.2_servoInit\" id=\"T1_vv5lh\"><value name=\"Servo\"><shadow type=\"text\" id=\"T2_tl8h7\"><field name=\"TEXT\">servo1</field></shadow></value><value name=\"Pin\"><shadow type=\"text\" id=\"T3_9sjc0\"><field name=\"TEXT\">pin1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Servo\nfrom pinpong.board import Board\n\n# 主程序开始\nBoard().begin()\nservo1 = Servo(pin1)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 261.29998779296875,
+   "h": 43.20001220703125
+  },
+  "img": "224.png"
+ },
+ {
+  "i": 225,
+  "type": "ext-DFRobot-SER0006@0.0.2_setServo",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-SER0006@0.0.2_setServo\" id=\"T1_bg4uh\"><value name=\"Servo\"><shadow type=\"text\" id=\"T2_qs4lv\"><field name=\"TEXT\">servo1</field></shadow></value><value name=\"Deg\"><shadow type=\"math_angle\" id=\"T3_mqby1\"><field name=\"NUM\">90</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nservo1.write_angle(90)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 267.07501220703125,
+   "h": 43.20001220703125
+  },
+  "img": "225.png"
+ },
+ {
+  "i": 226,
+  "type": "ext-DFRobot-SEN0001@0.0.2_sr04_urm10Init",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-SEN0001@0.0.2_sr04_urm10Init\" id=\"T1_3o80q\"><value name=\"Sr04_urm10\"><shadow type=\"text\" id=\"T2_0th85\"><field name=\"TEXT\">sonar1</field></shadow></value><value name=\"Triger\"><shadow type=\"text\" id=\"T3_8vlhl\"><field name=\"TEXT\">pin1</field></shadow></value><value name=\"Echo\"><shadow type=\"text\" id=\"T4_7gb8e\"><field name=\"TEXT\">pin2</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board\nfrom pinpong.board import SR04_URM10\n\n# 主程序开始\nBoard().begin()\nsonar1 = SR04_URM10(pin1,pin2)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 454.45782470703125,
+   "h": 43.20001220703125
+  },
+  "img": "226.png"
+ },
+ {
+  "i": 227,
+  "type": "ext-DFRobot-SEN0001@0.0.2_readSr04_urm10",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T3_8ejs7\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-SEN0001@0.0.2_readSr04_urm10\" id=\"T1_je0vx\"><value name=\"Sr04_urm10\"><shadow type=\"text\" id=\"T2_geuby\"><field name=\"TEXT\">sonar1</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = sonar1.distance_cm()\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 291.54058837890625,
+   "h": 32.399993896484375
+  },
+  "img": "227.png"
+ },
+ {
+  "i": 228,
+  "type": "ext-DFRobot-FIT0352@0.0.2_neopixelInit",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-FIT0352@0.0.2_neopixelInit\" id=\"T1_512dy\"><value name=\"Np\"><shadow type=\"text\" id=\"T2_5he5h\"><field name=\"TEXT\">np1</field></shadow></value><value name=\"Pin\"><shadow type=\"text\" id=\"T3_vensa\"><field name=\"TEXT\">pin1</field></shadow></value><value name=\"Num\"><shadow type=\"math_number\" id=\"T4_83pw5\"><field name=\"NUM\">7</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\nfrom pinpong.board import Board\nfrom pinpong.board import NeoPixel\n\n# 主程序开始\nBoard().begin()\nnp1 = NeoPixel(pin1, 7)\nnp1.brightness(128)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 324.48284912109375,
+   "h": 43.20001220703125
+  },
+  "img": "228.png"
+ },
+ {
+  "i": 229,
+  "type": "ext-DFRobot-FIT0352@0.0.2_setNeopixel",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-FIT0352@0.0.2_setNeopixel\" id=\"T1_wpx08\"><value name=\"Np\"><shadow type=\"text\" id=\"T2_5upy4\"><field name=\"TEXT\">np1</field></shadow></value><value name=\"No\"><shadow type=\"math_number\" id=\"T3_qirs4\"><field name=\"NUM\">0</field></shadow></value><value name=\"Color\"><shadow type=\"colour_palette\" id=\"T4_5zw6j\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nnp1[0] = (0,0,255)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 272.3499755859375,
+   "h": 43.20001220703125
+  },
+  "img": "229.png"
+ },
+ {
+  "i": 230,
+  "type": "ext-DFRobot-FIT0352@0.0.2_showColorFromWith",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-FIT0352@0.0.2_showColorFromWith\" id=\"T1_8a6v0\"><value name=\"Np\"><shadow type=\"text\" id=\"T2_mkznt\"><field name=\"TEXT\">np1</field></shadow></value><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T3_n1lma\"><field name=\"NUM\">0</field></shadow></value><value name=\"NUM2\"><shadow type=\"math_number\" id=\"T4_577u1\"><field name=\"NUM\">4</field></shadow></value><value name=\"COLOR\"><shadow type=\"colour_palette\" id=\"T5_wnw1w\"><field name=\"COLOUR\">#0000ff</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nnp1.range_color(0,4,0x0000FF)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 342.878173828125,
+   "h": 43.20001220703125
+  },
+  "img": "230.png"
+ },
+ {
+  "i": 231,
+  "type": "ext-DFRobot-FIT0352@0.0.2_showGradientColor",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-FIT0352@0.0.2_showGradientColor\" id=\"T1_w1ds2\"><value name=\"Np\"><shadow type=\"text\" id=\"T2_rr16k\"><field name=\"TEXT\">np1</field></shadow></value><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T3_dqppe\"><field name=\"NUM\">0</field></shadow></value><value name=\"NUM2\"><shadow type=\"math_number\" id=\"T4_5yc67\"><field name=\"NUM\">4</field></shadow></value><value name=\"COLOR1\"><shadow type=\"math_slider\" id=\"T5_0tr0c\"><field name=\"NUM\">1</field></shadow></value><value name=\"COLOR2\"><shadow type=\"math_slider\" id=\"T6_cuipd\"><field name=\"NUM\">360</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nnp1.rainbow(0,4,1,360)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 475.65313720703125,
+   "h": 43.20001220703125
+  },
+  "img": "231.png"
+ },
+ {
+  "i": 232,
+  "type": "ext-DFRobot-FIT0352@0.0.2_color",
+  "how": "in-set",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"data_setStringtomc\" id=\"T5_me1lu\"><field name=\"MCNUMBER\" id=\"#Qc{he[SU_TG4m~~Ct1.-my variable\" variabletype=\"mcnumber\">my variable</field><value name=\"VALUE\"><block type=\"ext-DFRobot-FIT0352@0.0.2_color\" id=\"T1_zac86\"><value name=\"Red\"><shadow type=\"math_slider\" id=\"T2_x33pv\"><field name=\"NUM\">255</field></shadow></value><value name=\"Green\"><shadow type=\"math_slider\" id=\"T3_82ehb\"><field name=\"NUM\">255</field></shadow></value><value name=\"Blue\"><shadow type=\"math_slider\" id=\"T4_pw0i1\"><field name=\"NUM\">255</field></shadow></value></block></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 变量\nmy_variable = 0\n\n# 主程序开始\nmy_variable = (255,255,255)\n",
+  "rect": {
+   "x": 860.2045288085938,
+   "y": 314.07501220703125,
+   "w": 233.28277587890625,
+   "h": 32.399993896484375
+  },
+  "img": "232.png"
+ },
+ {
+  "i": 233,
+  "type": "ext-DFRobot-FIT0352@0.0.2_brightness",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-FIT0352@0.0.2_brightness\" id=\"T1_mcxr7\"><value name=\"Np\"><shadow type=\"text\" id=\"T2_k4hg8\"><field name=\"TEXT\">np1</field></shadow></value><value name=\"BRIGHTNESS\"><shadow type=\"math_slider\" id=\"T3_ac3fz\"><field name=\"NUM\">255</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nnp1.brightness(255)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 237.71405029296875,
+   "h": 43.20001220703125
+  },
+  "img": "233.png"
+ },
+ {
+  "i": 234,
+  "type": "ext-DFRobot-FIT0352@0.0.2_neopixelClearSingle",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-FIT0352@0.0.2_neopixelClearSingle\" id=\"T1_hvbtw\"><value name=\"Np\"><shadow type=\"text\" id=\"T2_j9ypz\"><field name=\"TEXT\">np1</field></shadow></value><value name=\"No\"><shadow type=\"math_number\" id=\"T3_3hib8\"><field name=\"NUM\">0</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nnp1[0] = (0,0,0)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 245.67816162109375,
+   "h": 43.20001220703125
+  },
+  "img": "234.png"
+ },
+ {
+  "i": 235,
+  "type": "ext-DFRobot-FIT0352@0.0.2_neopixelClearMultiple",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-FIT0352@0.0.2_neopixelClearMultiple\" id=\"T1_0k4m6\"><value name=\"Np\"><shadow type=\"text\" id=\"T2_ubjgm\"><field name=\"TEXT\">np1</field></shadow></value><value name=\"NUM1\"><shadow type=\"math_number\" id=\"T3_zqmrq\"><field name=\"NUM\">0</field></shadow></value><value name=\"NUM2\"><shadow type=\"math_number\" id=\"T4_mcykk\"><field name=\"NUM\">4</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nnp1.range_color(0,4,0x000000)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 278.078125,
+   "h": 43.20001220703125
+  },
+  "img": "235.png"
+ },
+ {
+  "i": 236,
+  "type": "ext-DFRobot-FIT0352@0.0.2_neopixelClear",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-FIT0352@0.0.2_neopixelClear\" id=\"T1_7jrpm\"><value name=\"Np\"><shadow type=\"text\" id=\"T2_f656q\"><field name=\"TEXT\">np1</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nnp1.clear()\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 194.378173828125,
+   "h": 43.20001220703125
+  },
+  "img": "236.png"
+ },
+ {
+  "i": 237,
+  "type": "ext-DFRobot-FIT0352@0.0.2_shiftPixelsToShow",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-FIT0352@0.0.2_shiftPixelsToShow\" id=\"T1_wn8f7\"><value name=\"Np\"><shadow type=\"text\" id=\"T2_vzgh8\"><field name=\"TEXT\">np1</field></shadow></value><value name=\"NUM\"><shadow type=\"math_number\" id=\"T3_yj1se\"><field name=\"NUM\">0</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nnp1.shift(0)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 232.17816162109375,
+   "h": 43.20001220703125
+  },
+  "img": "237.png"
+ },
+ {
+  "i": 238,
+  "type": "ext-DFRobot-FIT0352@0.0.2_rotatePixelsToShow",
+  "how": "stack",
+  "xml": "<xml><block x=\"200\" y=\"200\" type=\"ext-DFRobot-FIT0352@0.0.2_rotatePixelsToShow\" id=\"T1_nooqy\"><value name=\"Np\"><shadow type=\"text\" id=\"T2_x6e0j\"><field name=\"TEXT\">np1</field></shadow></value><value name=\"NUM\"><shadow type=\"math_number\" id=\"T3_zs6hb\"><field name=\"NUM\">0</field></shadow></value></block></xml>",
+  "code": "#  -*- coding: UTF-8 -*-\n#  MindPlus V2\n#  python-block\n\n# 主程序开始\nnp1.rotate(0)\n",
+  "rect": {
+   "x": 654.0499877929688,
+   "y": 311.375,
+   "w": 259.17816162109375,
+   "h": 43.20001220703125
+  },
+  "img": "238.png"
+ }
+]

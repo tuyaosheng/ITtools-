@@ -41,6 +41,8 @@ public class CourseService {
 
     private static final String COURSE_COLS =
             "c.id, c.name, c.category, c.description, c.shared, c.term_id AS \"termId\", "
+                    + "c.default_group_count AS \"defaultGroupCount\", c.default_group_max_size AS \"defaultGroupMaxSize\", "
+                    + "c.default_group_join_open AS \"defaultGroupJoinOpen\", "
                     + "t.year_name || ' ' || t.term_name AS \"termLabel\", c.teacher_id AS \"teacherId\", u.name AS \"teacherName\", "
                     + "c.created_at AS \"createdAt\", c.archived_at IS NOT NULL AS archived, c.archived_at AS \"archivedAt\", (SELECT COUNT(*) FROM course_page p WHERE p.course_id = c.id) AS \"pageCount\", "
                     + "(SELECT COUNT(*) FROM lesson l WHERE l.course_id = c.id) AS \"lessonCount\" "
@@ -118,6 +120,22 @@ public class CourseService {
     }
 
     @Transactional
+    public Map<String, Object> updateGroupDefaults(Long teacherId, Long id, int count, int maxSize, boolean joinOpen) {
+        requireOwner(teacherId, id);
+        validateGroupSettings(count, maxSize, joinOpen);
+        jdbc.update("UPDATE course SET default_group_count = :count, default_group_max_size = :maxSize, "
+                        + "default_group_join_open = :joinOpen, updated_at = now() WHERE id = :id",
+                p("count", count, "maxSize", maxSize, "joinOpen", joinOpen, "id", id));
+        return get(id);
+    }
+
+    static void validateGroupSettings(int count, int maxSize, boolean joinOpen) {
+        if (count < 0 || count > 30) throw new IllegalArgumentException("组数须在 0~30 之间");
+        if (maxSize < 0 || maxSize > 100) throw new IllegalArgumentException("每组上限须在 0~100 之间（0 表示不限）");
+        if (joinOpen && count == 0) throw new IllegalArgumentException("请先设置组数，再开放选组");
+    }
+
+    @Transactional
     public void delete(Long teacherId, Long id) {
         requireOwner(teacherId, id);
         Long lessons = jdbc.queryForObject("SELECT COUNT(*) FROM lesson WHERE course_id = :id", p("id", id), Long.class);
@@ -132,8 +150,10 @@ public class CourseService {
     public Map<String, Object> copy(Long teacherId, Long sourceId, Long termId) {
         Map<String, Object> src = getReadable(teacherId, sourceId);
         Long id = jdbc.queryForObject(
-                "INSERT INTO course(teacher_id, term_id, name, category, description, shared) "
-                        + "SELECT :t, :term, name || '（副本）', category, description, FALSE FROM course WHERE id = :src RETURNING id",
+                "INSERT INTO course(teacher_id, term_id, name, category, description, shared, "
+                        + "default_group_count, default_group_max_size, default_group_join_open) "
+                        + "SELECT :t, :term, name || '（副本）', category, description, FALSE, "
+                        + "default_group_count, default_group_max_size, default_group_join_open FROM course WHERE id = :src RETURNING id",
                 p("t", teacherId, "term", termId != null ? termId : src.get("termId"), "src", sourceId), Long.class);
         // 逐页复制，并让各子项目复制页面的扩展设置（作品评分规则、测验方式等）
         for (Long from : jdbc.queryForList("SELECT id FROM course_page WHERE course_id = :src ORDER BY seq, id", p("src", sourceId), Long.class)) {
@@ -263,6 +283,28 @@ public class CourseService {
     }
 
     // ---- 课程媒体（课程包 media/） ----
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> courseVideos(Long teacherId, Long courseId) {
+        requireOwner(teacherId, courseId);
+        return jdbc.queryForList("SELECT name, size FROM course_media WHERE course_id = :c "
+                        + "AND LOWER(name) ~ '[.](mp4|webm|ogv)$' ORDER BY name", p("c", courseId));
+    }
+
+    @Transactional
+    public void replaceCourseVideo(Long teacherId, Long courseId, String name, MultipartFile file) {
+        requireOwner(teacherId, courseId);
+        String ext = FileStorageService.extensionOf(name);
+        if (!Arrays.asList("mp4", "webm", "ogv").contains(ext)) {
+            throw new IllegalArgumentException("这个课程媒体不是支持替换的视频");
+        }
+        if (file.isEmpty() || !ext.equals(FileStorageService.extensionOf(file.getOriginalFilename()))) {
+            throw new IllegalArgumentException("请选择非空的 ." + ext + " 视频");
+        }
+        if (mediaPath(courseId, name) == null) throw new IllegalArgumentException("课程视频不存在");
+        StoredFile replacement = storage.store(file, "course");
+        putMedia(courseId, name, replacement.getRelPath(), file.getSize());
+    }
 
     @Transactional(readOnly = true)
     public String mediaPath(Long courseId, String name) {

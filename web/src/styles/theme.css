@@ -20,6 +20,9 @@
 
   /* Windows 上微软雅黑最清晰，放第一位；苹果用苹方 */
   --el-font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+  --el-font-size-base: 16px;
+  --el-font-size-small: 14px;
+  --el-font-size-extra-small: 13px;
   --el-text-color-primary: #3d2f25;
   --el-text-color-regular: #5b4636;
   --el-text-color-secondary: #8a7560;
@@ -57,6 +60,7 @@ body.hb-student {
 
 html, body {
   margin: 0;
+  font-size: 16px;
   /* 不设的话，非 Element 组件的文字会落到浏览器默认字体（中文 Windows 上常是宋体，小字发虚） */
   font-family: var(--el-font-family);
   color: var(--el-text-color-primary);
@@ -74,7 +78,7 @@ h1, h2, h3, .el-card__header, .el-dialog__title, .el-drawer__title, .el-message-
   font-weight: normal;
   color: var(--el-text-color-primary);
 }
-.el-card__header, .el-dialog__title, .el-drawer__title { font-size: 19px; }
+.el-card__header, .el-dialog__title, .el-drawer__title { font-size: 20px; }
 h1 { font-size: 26px; }
 
 /* ---------- 卡片 ---------- */

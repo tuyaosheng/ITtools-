@@ -15,6 +15,15 @@
               <el-switch :model-value="featureOn(f.key)" size="small" inline-prompt active-text="开" inactive-text="关"
                 @change="(v: any) => setFeature(f.key, !!v)" />
             </span>
+            <span class="feat-item">
+              图形化编程
+              <el-select :model-value="lesson.mpRunMode || 'DEFAULT'" size="small" class="w150" @change="setMpRunMode">
+                <el-option label="跟系统设置" value="DEFAULT" />
+                <el-option label="使用实物（按实验主板）" value="HARDWARE" />
+                <el-option label="没有实物（模拟运行）" value="SIM" />
+              </el-select>
+              <Hint>学生打开每个实验时会采用这节课的默认运行方式。用实物时，编辑器按实验主板运行程序。需要虚拟设备时可在编辑器里切到模拟运行。</Hint>
+            </span>
           </div>
         </div>
         <div class="stats">
@@ -226,7 +235,7 @@
         <el-tab-pane label="课堂页面" name="pages">
           <div class="pages-layout">
             <div class="page-list">
-              <div v-for="(p, i) in lesson.pages" :key="p.id" class="page-row" :class="{ active: p.id === currentPage?.id }" @click="openPage(p)">
+              <div v-for="(p, i) in consolePages" :key="p.id" class="page-row" :class="{ active: p.id === currentPage?.id }" @click="openPage(p)">
                 <span class="seq">{{ i + 1 }}</span>
                 <div class="pinfo">
                   <div>{{ p.title }}</div>
@@ -240,10 +249,29 @@
               <el-empty v-if="!currentPage" description="选择左侧页面" />
               <template v-else>
                 <h3>{{ currentPage.title }}</h3>
-                <PageContent :page="currentPage" />
-                <component :is="pageTypes[currentPage.pageType]?.teacher" v-if="pageTypes[currentPage.pageType]?.teacher"
-                  :lesson-id="lesson.id" :page="currentPage" :lesson="lesson" />
+                <div v-if="demoConfig?.blockEditor" class="demo-bar">
+                  <el-radio-group v-model="showDemo" size="small">
+                    <el-radio-button :value="false">教师看板</el-radio-button>
+                    <el-radio-button :value="true">学生视角演示</el-radio-button>
+                  </el-radio-group>
+                  <el-button v-if="showDemo" size="small" @click="demoRevision++">重置演示</el-button>
+                  <el-button v-if="showDemo" size="small" @click="demoPanel?.requestFullscreen()">全屏</el-button>
+                </div>
+                <div v-if="showDemo" ref="demoPanel" class="demo-panel">
+                  <iframe :key="demoRevision" :src="`/mpblocks/index.html?demoPage=${currentPage.id}`"
+                    title="学生视角模拟演示" />
+                  <aside v-if="demoGuide" class="demo-guide"><strong>{{ demoGuide.title }}</strong><PageContent :page="demoGuide" /></aside>
+                </div>
+                <template v-else>
+                  <PageContent v-if="!isSlides(currentPage)" :page="currentPage" />
+                  <component :is="pageTypes[currentPage.pageType]?.teacher" v-if="pageTypes[currentPage.pageType]?.teacher"
+                    :lesson-id="lesson.id" :page="currentPage" :lesson="lesson" />
+                </template>
               </template>
+              <div v-for="page in slidePages" v-show="currentPage?.id === page.id && !showDemo"
+                :key="page.id" class="retained-slides">
+                <PageContent :page="page" />
+              </div>
             </div>
           </div>
         </el-tab-pane>
@@ -259,7 +287,7 @@
 <script setup lang="ts">
 import UserAvatar from '../../components/UserAvatar.vue'
 import Hint from '../../components/Hint.vue'
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, errMsg } from '../../api/client'
@@ -279,6 +307,20 @@ const groupModels = ref<any[]>([])
 const groupModelId = ref<number | undefined>()
 const tab = ref('students')
 const currentPage = ref<any>(null)
+const consolePages = computed(() => (lesson.value?.pages || []).filter((page: any) => !page.sidebarOnly))
+const slidePages = ref<any[]>([])
+function isSlides(page: any) {
+  return /\.(pptx?|ppsx?)$/i.test(page.fileName || '')
+}
+watch([currentPage, tab], () => {
+  document.querySelectorAll<HTMLVideoElement>('.retained-slides video').forEach(video => video.pause())
+})
+const demoConfig = ref<any>(null)
+const demoGuide = ref<any>(null)
+const showDemo = ref(false)
+const demoRevision = ref(0)
+const demoPanel = ref<HTMLElement>()
+let pageRequest = 0
 let timer: number | undefined
 
 // ---- 手机端课堂评价 ----
@@ -317,6 +359,15 @@ const featureOn = (key: string) => !closedFeatures(lesson.value).includes(key)
 async function setFeature(key: string, on: boolean) {
   try {
     Object.assign(lesson.value, await api.put(`/teacher/lessons/${id}/features`, { [key]: on }))
+  } catch (err) {
+    ElMessage.error(errMsg(err))
+  }
+}
+
+async function setMpRunMode(mode: string) {
+  try {
+    Object.assign(lesson.value, await api.put(`/teacher/lessons/${id}/mp-run-mode`, { mode: mode === 'DEFAULT' ? '' : mode }))
+    ElMessage.success('已设置，学生重新打开图形化编程后生效')
   } catch (err) {
     ElMessage.error(errMsg(err))
   }
@@ -391,8 +442,25 @@ async function togglePage(p: any, open: boolean) {
 }
 
 async function openPage(p: any) {
+  const request = ++pageRequest
+  showDemo.value = false
+  demoConfig.value = null
+  demoGuide.value = null
   // 走课堂接口：正文里的 {{MQTT项目}}、{{媒体:…}} 等占位符替换成本节课的值，和学生看到的一样
-  currentPage.value = await api.get(`/teacher/lessons/${id}/pages/${p.id}`)
+  const page = await api.get(`/teacher/lessons/${id}/pages/${p.id}`)
+  if (request !== pageRequest) return
+  currentPage.value = page
+  if (isSlides(page) && !slidePages.value.some(item => item.id === page.id)) slidePages.value.push(page)
+  if (page.pageType !== 'HOMEWORK') return
+  const config: any = await api.get(`/teacher/homework/pages/${p.id}/config`)
+  if (request !== pageRequest) return
+  demoConfig.value = config
+  const task = lesson.value.pages.find((item: any) => item.title === config?.taskPageTitle &&
+    ['TEXT', 'SURVEY'].includes(item.pageType))
+  if (task) {
+    const guide = await api.get(`/teacher/lessons/${id}/pages/${task.id}`)
+    if (request === pageRequest) demoGuide.value = guide
+  }
 }
 
 // 重新开课：已下课的课堂还原到上课中（下课时自动记的缺席撤回，成绩开网规则恢复）
@@ -504,6 +572,17 @@ onBeforeUnmount(() => window.clearInterval(timer))
 </script>
 
 <style scoped>
+.demo-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.demo-bar :deep(.el-button) { margin-left: 0; }
+.demo-panel {
+  display: flex; height: 76vh; min-height: 460px; background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color); overflow: hidden;
+}
+.demo-panel:fullscreen { height: 100%; border: 0; }
+.demo-panel iframe { flex: 1; min-width: 0; border: 0; }
+.demo-guide {
+  width: min(34%, 360px); padding: 12px; overflow: auto; border-left: 1px solid var(--el-border-color);
+}
 .m-list { display: flex; flex-direction: column; gap: 10px; }
 .m-filter { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
 .m-chip { flex: none; font-size: 13px; padding: 5px 12px; border-radius: 999px; background: var(--el-fill-color); color: var(--el-text-color-regular); cursor: pointer; }
@@ -559,6 +638,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .chip.bad { background: var(--el-color-danger-light-9); color: var(--el-color-danger); }
 .feat { margin-top: 6px; font-size: 13px; color: var(--el-text-color-secondary); }
 .feat-item { margin-right: 14px; }
+.w150 { width: 170px; }
 .seatbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .seatbar .el-button + .el-button { margin-left: 0; }
 .grow { flex: 1; }

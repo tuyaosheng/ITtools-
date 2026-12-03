@@ -1,0 +1,62 @@
+{
+ "name": "超声波",
+ "color": [
+  "#FF9F06",
+  null,
+  null
+ ],
+ "blocks": [
+  {
+   "opcode": "sr04_urm10Init",
+   "blockType": "command",
+   "text": "超声波传感器[Sr04_urm10]初始化 trig引脚[Triger] echo引脚[Echo]",
+   "arguments": {
+    "Sr04_urm10": {
+     "type": "string",
+     "defaultValue": "sonar1"
+    },
+    "Triger": {
+     "type": "string",
+     "defaultValue": "pin1"
+    },
+    "Echo": {
+     "type": "string",
+     "defaultValue": "pin2"
+    }
+   },
+   "code": "sonar1 = SR04_URM10(pin1,pin2)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import SR04_URM10)",
+     "addImport(from pinpong.board import Board)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 2)"
+    ]
+   }
+  },
+  {
+   "opcode": "readSr04_urm10",
+   "blockType": "reporter",
+   "text": "读取超声波传感器[Sr04_urm10]距离(cm)",
+   "arguments": {
+    "Sr04_urm10": {
+     "type": "string",
+     "defaultValue": "sonar1"
+    }
+   },
+   "code": "sonar1.distance_cm()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  }
+ ],
+ "menus": {},
+ "extraPrims": [
+  "runtime"
+ ]
+}

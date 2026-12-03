@@ -216,14 +216,23 @@ public class HomeworkService {
         if (!Boolean.TRUE.equals(cfg.get("showClassmates")) && !Boolean.TRUE.equals(cfg.get("peerReview"))) {
             throw new IllegalArgumentException("老师未开放查看同学作品");
         }
-        return jdbc.queryForList("SELECT s.id, u.name AS \"studentName\", s.file_name AS \"fileName\", s.file_size AS \"fileSize\", "
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT s.id, u.name AS \"studentName\", s.file_name AS \"fileName\", s.file_size AS \"fileSize\", "
+                        + "COALESCE(a.group_no, 0) AS \"groupNo\", "
                         + "s.description, s.submitted_at AS \"submittedAt\", "
                         + "(SELECT ROUND(AVG(pr.score), 1) FROM peer_review pr WHERE pr.submission_id = s.id) AS \"peerAvg\", "
                         + "(SELECT pr.score FROM peer_review pr WHERE pr.submission_id = s.id AND pr.reviewer_id = :me) AS \"myScore\", "
                         + "(SELECT pr.comment FROM peer_review pr WHERE pr.submission_id = s.id AND pr.reviewer_id = :me) AS \"myComment\" "
                         + "FROM submission s JOIN users u ON u.id = s.student_id "
+                        + "LEFT JOIN lesson_attendance a ON a.lesson_id = s.lesson_id AND a.student_id = s.student_id "
                         + "WHERE s.lesson_id = :l AND s.page_id = :p AND s.student_id <> :me ORDER BY s.submitted_at",
                 p("l", lessonId, "p", pageId, "me", studentId));
+        Map<Integer, Map<String, Object>> groups = lessons.groupInfo(lessonId);
+        for (Map<String, Object> row : rows) {
+            int number = ((Number) row.get("groupNo")).intValue();
+            Map<String, Object> group = groups.get(number);
+            if (group != null) row.put("groupLabel", group.get("label"));
+        }
+        return rows;
     }
 
     @Transactional

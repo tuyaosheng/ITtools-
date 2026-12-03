@@ -3,7 +3,7 @@
     <!-- 用平台图形化编程交作品：编辑器里“提交作品”就交了，这里显示结果 -->
     <template v-if="data.config.blockEditor">
       <div class="mpb-bar">
-        <span class="muted">在下面拼积木，连接掌控板“上传到设备”试一试，做好了点右上角“提交作品”。程序会自动保存，下节课接着做。</span>
+        <span class="muted">在编辑器里拼积木并运行，做好后点右上角「提交作品」。程序会自动保存。</span>
         <span class="grow" />
         <template v-if="!cover">
           <el-button size="small" @click="setCover(true)">铺满窗口</el-button>
@@ -95,8 +95,13 @@
       <el-button size="small" @click="loadClassmates">刷新</el-button>
       <el-table :data="classmates" size="small" class="mt">
         <el-table-column prop="studentName" label="同学" width="90" />
+        <el-table-column label="组别" min-width="88">
+          <template #default="{ row }: { row: any }">{{ groupText(row) }}</template>
+        </el-table-column>
         <el-table-column label="作品">
-          <template #default="{ row }: { row: any }"><el-link type="primary" @click="download(row.id, row.fileName)">{{ row.fileName }}</el-link></template>
+          <template #default="{ row }: { row: any }">
+            <el-link type="primary" @click="isBlockFile(row.fileName) ? openPeer(row) : download(row.id, row.fileName)">{{ row.fileName }}</el-link>
+          </template>
         </el-table-column>
         <el-table-column prop="description" label="说明" show-overflow-tooltip />
         <el-table-column prop="peerAvg" label="平均分" width="70" />
@@ -110,6 +115,18 @@
           </template>
         </el-table-column>
       </el-table>
+      <el-dialog v-model="peerVisible" title="同学作品预览" width="min(1200px, 94vw)" append-to-body destroy-on-close>
+        <template v-if="peer">
+          <p>{{ peer.studentName }} · {{ groupText(peer) }}</p>
+          <iframe class="peer-preview" :src="peerSrc" title="同学的积木程序" />
+          <div v-if="data.config.peerReview" class="peer-review-form">
+            <label for="peer-preview-score">评分</label>
+            <el-input-number id="peer-preview-score" v-model="peer.myScore" :min="0" :max="100" :precision="0" />
+            <el-input v-model="peer.myComment" placeholder="写下你对这份程序的点评" aria-label="点评" />
+            <el-button type="primary" :loading="peerSaving" :disabled="peer.myScore == null" @click="savePeer">提交评价</el-button>
+          </div>
+        </template>
+      </el-dialog>
     </template>
   </div>
 </template>
@@ -132,6 +149,25 @@ const selfScore = ref<number | undefined>()
 const ratingLabel: Record<string, string> = { GOOD: '👍 好评', OK: '中评', BAD: '差评' }
 const uploading = ref(false)
 const classmates = ref<any[]>([])
+const peer = ref<any>(null)
+const peerVisible = ref(false)
+const peerSaving = ref(false)
+const peerSrc = computed(() => `/mpblocks/index.html?mode=peer&file=${encodeURIComponent(`/api/homework/submissions/${peer.value.id}/file`)}`)
+function isBlockFile(name: string) { return /\.mp(code)?$/i.test(name) }
+function groupText(row: any) {
+  if (!row.groupNo) return '未分组'
+  const numbered = `第${row.groupNo}组`
+  return row.groupLabel && row.groupLabel !== numbered ? `${numbered} · ${row.groupLabel}` : numbered
+}
+function openPeer(row: any) {
+  peer.value = { ...row }
+  peerVisible.value = true
+}
+async function savePeer() {
+  peerSaving.value = true
+  try { if (await review(peer.value)) peerVisible.value = false }
+  finally { peerSaving.value = false }
+}
 const fileInput = ref<HTMLInputElement>()
 
 const sub = computed(() => data.value?.submission)
@@ -250,6 +286,7 @@ async function review(row: any) {
     await api.post(`/student/homework/submissions/${row.id}/review`, { score: row.myScore, comment: row.myComment })
     ElMessage.success('已评价')
     await loadClassmates()
+    return true
   } catch (err) {
     ElMessage.error(errMsg(err))
   }
@@ -260,10 +297,14 @@ function download(id: number, name: string) {
 }
 
 watch(() => props.page.id, load)
+watch(() => props.page.id, () => { peerVisible.value = false; peer.value = null })
 onMounted(load)
 </script>
 
 <style scoped>
+.peer-preview { width: 100%; height: min(54vh, 640px); border: 1px solid var(--el-border-color); }
+.peer-review-form { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+.peer-review-form label { white-space: nowrap; }
 .mpb-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
 .mpb-bar .grow { flex: 1; }
 .mpb-wrap { display: flex; flex-direction: column; width: 100%; height: 80vh; min-height: 560px; border: var(--hb-border-w, 1.5px) solid var(--hb-shadow-color, #ccc); border-radius: 8px; overflow: hidden; background: #fff; }
@@ -280,7 +321,7 @@ onMounted(load)
 .task.folded { width: auto; border-left: 1px solid var(--el-border-color); }
 .task-head { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--el-border-color-lighter); }
 .task-head .grow { flex: 1; }
-.task-title { font-size: 13px; color: var(--el-text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.task-title { font-size: 15px; color: var(--el-text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
 .task-body { flex: 1; overflow: auto; padding: 10px 12px; }
 .submit-box { display: flex; flex-direction: column; gap: 10px; }
 .meta-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

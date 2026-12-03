@@ -5,12 +5,15 @@
 
 - 它主动连教师机上的平台领任务（浏览器不用做任何设置），平台按电脑 IP 把这台电脑上学生发的任务交给它；
 - 只读 Mind+ 的文件，不改 Mind+ 的设置；编译用的临时文件放在 %LOCALAPPDATA%\\ITtools掌控板助手；
-- 只用 Python 自带的模块（打包成一个 exe）。
+- 行空板：用数据线插上后，电脑多出一块网卡，板子地址是 10.1.2.3。助手用 SSH（root / dfrobot，和 Mind+ 一样）
+  把 Python 程序传到板子的 /root/ITtools/main.py 并运行，输出送回平台；学生点“停止”、发新程序或关掉网页时停下；
+- 除了连行空板用的 paramiko，只用 Python 自带的模块（打包成一个 exe）。
 """
 import json
 import os
 import queue
 import re
+import socket
 import subprocess
 import sys
 import threading
@@ -20,7 +23,12 @@ import urllib.parse
 import urllib.request
 import winreg
 
-VERSION = '1.1.0'
+try:
+    import paramiko  # 连行空板（SSH）
+except Exception:  # 没装也能用掌控板部分
+    paramiko = None
+
+VERSION = '1.2.1'
 APP = 'ITtools掌控板助手'
 FQBN = 'mindplus:esp32:mpython:FlashMode=dio,FlashFreq=80,UploadSpeed=1500000,DebugLevel=none'
 MINDPLUS_FILES = {
@@ -32,6 +40,11 @@ MINDPLUS_FILES = {
 BOARD_VIDS = ('1A86', '10C4', '303A', '0403')
 NO_WINDOW = 0x08000000
 
+UNIHIKER_ADDR = '10.1.2.3'
+UNIHIKER_DIR = '/root/ITtools'
+UNIHIKER_PROGRAM = UNIHIKER_DIR + '/main.py'
+# 匹配自己的运行命令，正则的字符组避免 pkill 匹配到执行它的 SSH shell。
+UNIHIKER_STOP = "pkill -f '^python3 -u /root/ITtools/main[.]py$'"
 LOCAL = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~')
 WORK = os.path.join(LOCAL, APP)
 CONFIG = os.path.join(WORK, 'config.json')
@@ -476,6 +489,20 @@ def board_ports():
     return found
 
 
+# ---------------- 找行空板 ----------------
+def unihiker_addr(cfg):
+    """连得上的行空板地址（板子的 SSH 端口通就算），没有返回 ''。"""
+    if paramiko is None:
+        return ''
+    addr = (cfg.get('unihiker') or UNIHIKER_ADDR).strip()
+    host, _, port = addr.partition(':')
+    try:
+        with socket.create_connection((host, int(port or 22)), timeout=0.6):
+            return addr
+    except OSError:
+        return ''
+
+
 # ---------------- 和平台通信 ----------------
 class Server:
     def __init__(self, addr):
@@ -493,12 +520,14 @@ class Server:
             raise RuntimeError(j.get('message') or txt)
         return j.get('data') if isinstance(j, dict) and 'data' in j else j
 
-    def poll(self, mindplus, port, note):
-        q = urllib.parse.urlencode({'version': VERSION, 'mindplus': 'true' if mindplus else 'false', 'port': port or '', 'note': note or '', 'wait': 20})
+    def poll(self, mindplus, port, note, unihiker=''):
+        q = urllib.parse.urlencode({'version': VERSION, 'mindplus': 'true' if mindplus else 'false', 'port': port or '', 'note': note or '',
+                                    'unihiker': unihiker or '', 'wait': 20})
         return self._req('GET', '/api/mpagent/agent/poll?' + q, timeout=35) or {}
 
     def progress(self, job, status=None, log=None, message=None):
-        self._req('POST', '/api/mpagent/agent/jobs/' + job, {'status': status, 'log': log, 'message': message})
+        """回报进度；平台回答 {'stop': true} 表示学生要停下。"""
+        return self._req('POST', '/api/mpagent/agent/jobs/' + job, {'status': status, 'log': log, 'message': message}) or {}
 
     def put_file(self, name, data):
         self._req('PUT', '/api/mpagent/agent/mindplus/' + urllib.parse.quote(name), data, ctype='application/octet-stream', timeout=30)
@@ -592,6 +621,98 @@ class Worker:
         srv.progress(jid, 'DONE', message='上传完成（共 %d 秒），程序已经在掌控板上运行' % (time.time() - t0))
         self.ui.state('上传完成')
 
+    def do_unihiker(self, srv, job):
+        """把 Python 程序传到行空板运行，输出送回平台，直到程序结束或学生要停。"""
+        jid, code = job['id'], job['code']
+        if paramiko is None:
+            srv.progress(jid, 'FAILED', message='这个版本的助手不能连行空板，请换交付包里新的助手')
+            return
+        addr = (self.cfg.get('unihiker') or UNIHIKER_ADDR).strip()
+        host, _, port = addr.partition(':')
+        self.ui.state('连接行空板 %s…' % addr)
+        srv.progress(jid, 'UPLOADING', message='正在连接行空板（%s）' % addr, log='[行空板] 连接 %s\n' % addr)
+        cli = paramiko.SSHClient()
+        cli.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        try:
+            cli.connect(host, port=int(port or 22), username=self.cfg.get('unihikerUser') or 'root',
+                        password=self.cfg.get('unihikerPassword') or 'dfrobot', timeout=6, banner_timeout=6, auth_timeout=6,
+                        allow_agent=False, look_for_keys=False)
+        except Exception as e:
+            srv.progress(jid, 'FAILED', message='连不上行空板：%s。请检查数据线，等板子开机（屏幕亮）后再试' % str(e)[:80])
+            self.ui.state('连不上行空板')
+            cli.close()
+            return
+        try:
+            self.ssh_run(cli, 'mkdir -p ' + UNIHIKER_DIR, '创建板端目录 ' + UNIHIKER_DIR)
+            self.ssh_run(cli, UNIHIKER_STOP, '停止旧的行空板程序', allowed=(0, 1))
+            self.ui.log('正在写入 ' + UNIHIKER_PROGRAM)
+            try:
+                with cli.open_sftp() as sftp:
+                    with sftp.open(UNIHIKER_PROGRAM, 'wb') as f:
+                        f.write(code.encode('utf-8'))
+            except Exception as e:
+                raise RuntimeError('上传到 %s 失败：%s' % (UNIHIKER_PROGRAM, e)) from e
+            srv.progress(jid, 'UPLOADING', log='[行空板] 已传到 %s\n[行空板] 开始运行\n\n' % UNIHIKER_PROGRAM)
+            try:
+                ch = cli.get_transport().open_session(timeout=10)
+                ch.get_pty(term='dumb', width=200, height=50)
+                ch.exec_command('cd %s && export PYTHONIOENCODING=utf-8 && exec python3 -u %s' %
+                                (UNIHIKER_DIR, UNIHIKER_PROGRAM))
+            except Exception as e:
+                raise RuntimeError('启动板端程序 %s 失败：%s' % (UNIHIKER_PROGRAM, e)) from e
+            self.ui.state('行空板运行中')
+            r = srv.progress(jid, 'RUNNING', message='程序在行空板上运行中')
+            buf, last, stop = [], time.time(), bool(r.get('stop'))
+            while not stop:
+                got = False
+                while ch.recv_ready():
+                    buf.append(ch.recv(4096).decode('utf-8', 'replace'))
+                    got = True
+                if ch.exit_status_ready() and not ch.recv_ready():
+                    break
+                if time.time() - last > (0.5 if buf else 2):
+                    txt = ''.join(buf).replace('\r', '')
+                    buf, last = [], time.time()
+                    if txt:
+                        self.ui.log(txt.rstrip()[-300:])
+                    try:
+                        stop = bool(srv.progress(jid, log=txt or None).get('stop'))
+                    except Exception:
+                        pass
+                if not got:
+                    time.sleep(0.05)
+            txt = ''.join(buf).replace('\r', '')
+            if stop:
+                try:
+                    ch.send('\x03')  # 和在板子上按 Ctrl+C 一样
+                except Exception:
+                    pass
+                ch.close()
+                self.ssh_run(cli, UNIHIKER_STOP, '停止行空板程序', allowed=(0, 1))
+                srv.progress(jid, 'STOPPED', log=txt or None, message='已停止')
+                self.ui.state('已停止')
+                return
+            rc = ch.recv_exit_status()
+            if rc == 0:
+                srv.progress(jid, 'DONE', log=txt or None, message='程序运行完了')
+                self.ui.state('程序运行完了')
+            else:
+                srv.progress(jid, 'FAILED', log=txt or None, message='程序出错停下了，看下面的输出')
+                self.ui.state('程序出错')
+        finally:
+            cli.close()
+
+    @staticmethod
+    def ssh_run(cli, cmd, step, allowed=(0,)):
+        try:
+            _, out, err = cli.exec_command(cmd, timeout=10)
+            detail = err.read(4096).decode('utf-8', 'replace').strip()
+            rc = out.channel.recv_exit_status()
+        except Exception as e:
+            raise RuntimeError('%s失败：%s' % (step, e)) from e
+        if rc not in allowed:
+            raise RuntimeError('%s失败（退出码 %s）%s' % (step, rc, '：' + detail if detail else ''))
+
     def loop(self):
         while not self.stop:
             addr = norm_server(self.cfg.get('server'))
@@ -603,9 +724,10 @@ class Worker:
             srv = Server(addr)
             cli, data, why = self.toolchain()
             ports = board_ports()
-            self.ui.env_state(why, ports)
+            uh = unihiker_addr(self.cfg)
+            self.ui.env_state(why, ports, uh)
             try:
-                r = srv.poll(bool(cli and data), ','.join(ports), why)
+                r = srv.poll(bool(cli and data), ','.join(ports), why, uh)
                 self.ui.server_state('已连上教师机 %s' % addr)
                 for name in (r.get('need') or []):
                     p = mindplus_file(name) if name in MINDPLUS_FILES else None
@@ -618,9 +740,13 @@ class Worker:
                             self.ui.log('交 %s 没成功：%s' % (name, e))
                 job = r.get('job')
                 if job:
-                    self.ui.log('收到上传任务')
+                    uhjob = job.get('kind') == 'unihiker'
+                    self.ui.log('收到行空板运行任务' if uhjob else '收到上传任务')
                     try:
-                        self.do_job(srv, job)
+                        if uhjob:
+                            self.do_unihiker(srv, job)
+                        else:
+                            self.do_job(srv, job)
                     except Exception as e:
                         try:
                             srv.progress(job['id'], 'FAILED', message='助手出错：%s' % e)
@@ -650,7 +776,8 @@ class UI:
         self.v_server = tk.StringVar(value='正在连接…')
         self.v_env = tk.StringVar(value='')
         self.v_state = tk.StringVar(value='等待上传')
-        self.hint = tk.Label(f, text='平台的图形化编程点“上传”时，用这台电脑上的 Mind+ 编译并写进掌控板。',
+        self.hint = tk.Label(f, text='平台的图形化编程点“上传”时，用这台电脑上的 Mind+ 编译并写进掌控板；'
+                                     '行空板用数据线插上后，点“在行空板上运行”会把程序传到板子上运行。',
                              wraplength=530, justify='left', fg='#555')
         self.hint.pack(anchor='w')
         row = tk.Frame(f)
@@ -748,8 +875,8 @@ class UI:
     def server_state(self, s):
         self.q.put(('server', s))
 
-    def env_state(self, why, ports):
-        self.q.put(('env', '%s；掌控板：%s' % (why, '、'.join(ports) if ports else '没插')))
+    def env_state(self, why, ports, uh=''):
+        self.q.put(('env', '%s；掌控板：%s；行空板：%s' % (why, '、'.join(ports) if ports else '没插', ('已连上 ' + uh) if uh else '没连上')))
 
     def pump(self):
         try:

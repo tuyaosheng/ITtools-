@@ -38,7 +38,7 @@ public class LessonService {
             "l.id, l.course_id AS \"courseId\", c.name AS \"courseName\", l.class_id AS \"classId\", "
                     + "sy.label || k.name AS \"className\", l.teacher_id AS \"teacherId\", u.name AS \"teacherName\", "
                     + "l.status, l.started_at AS \"startedAt\", l.ended_at AS \"endedAt\", l.group_model_id AS \"groupModelId\", "
-                    + "gm.name AS \"groupModelName\", l.summary, l.term_id AS \"termId\", l.disabled_features AS \"disabledFeatures\", l.mqtt_project AS \"mqttProject\", "
+                    + "gm.name AS \"groupModelName\", l.summary, l.term_id AS \"termId\", l.disabled_features AS \"disabledFeatures\", l.mqtt_project AS \"mqttProject\", l.mp_run_mode AS \"mpRunMode\", "
                     + "(SELECT COUNT(*) FROM lesson_attendance a WHERE a.lesson_id = l.id AND a.status = 'PRESENT') AS \"presentCount\", "
                     + "(SELECT COUNT(*) FROM lesson_attendance a WHERE a.lesson_id = l.id AND a.status = 'ABSENT') AS \"absentCount\", "
                     + "(SELECT COUNT(*) FROM lesson_attendance a WHERE a.lesson_id = l.id AND a.status = 'LEAVE') AS \"leaveCount\", "
@@ -57,10 +57,11 @@ public class LessonService {
     // ================= 教师 =================
 
     @Transactional
-    public Map<String, Object> start(Long teacherId, Long courseId, Long classId, Long groupModelId) {
-        courses.getReadable(teacherId, courseId);
+    public Map<String, Object> start(Long teacherId, Long courseId, Long classId, Long groupModelId,
+                                     Integer groupCount, Integer maxSize, Boolean joinOpen) {
+        Map<String, Object> course = courses.getReadable(teacherId, courseId);
         courses.requireOwner(teacherId, courseId);
-        if (Boolean.TRUE.equals(courses.get(courseId).get("archived"))) {
+        if (Boolean.TRUE.equals(course.get("archived"))) {
             throw new IllegalArgumentException("这门课程已归档，请先在“我的课程”里取消归档再开课");
         }
         if (!bindings.teacherCanUseClass(teacherId, classId)) {
@@ -73,10 +74,15 @@ public class LessonService {
             Map<String, Object> a = active.get(0);
             throw new IllegalArgumentException("该班级正在上课：" + a.get("teacher") + "《" + a.get("course") + "》，请先结束该课堂");
         }
+        int count = groupCount == null ? ((Number) course.get("defaultGroupCount")).intValue() : groupCount;
+        int size = maxSize == null ? ((Number) course.get("defaultGroupMaxSize")).intValue() : maxSize;
+        boolean open = joinOpen == null ? Boolean.TRUE.equals(course.get("defaultGroupJoinOpen")) : joinOpen;
+        CourseService.validateGroupSettings(count, size, open);
         Long id = jdbc.queryForObject(
-                "INSERT INTO lesson(course_id, teacher_id, class_id, term_id, group_model_id) "
-                        + "SELECT :c, :t, :k, COALESCE(c.term_id, :cur), :g FROM course c WHERE c.id = :c RETURNING id",
-                p("c", courseId, "t", teacherId, "k", classId, "cur", terms.currentTermId(), "g", groupModelId), Long.class);
+                "INSERT INTO lesson(course_id, teacher_id, class_id, term_id, group_model_id, group_count, group_max_size, group_join_open) "
+                        + "SELECT :c, :t, :k, COALESCE(c.term_id, :cur), :g, :count, :maxSize, :joinOpen FROM course c WHERE c.id = :c RETURNING id",
+                p("c", courseId, "t", teacherId, "k", classId, "cur", terms.currentTermId(), "g", groupModelId,
+                        "count", count, "maxSize", size, "joinOpen", open), Long.class);
         assignMqttProject(id, classId);
         return get(id);
     }
@@ -141,7 +147,9 @@ public class LessonService {
     public List<Map<String, Object>> lessonPages(Long lessonId) {
         return jdbc.queryForList(
                 "SELECT p.id, p.seq, p.title, p.page_type AS \"pageType\", p.score, p.ref_id AS \"refId\", "
-                        + "p.visible_roles AS \"visibleRoles\", COALESCE(s.is_open, p.student_visible) AS \"open\" "
+                        + "p.visible_roles AS \"visibleRoles\", COALESCE(s.is_open, p.student_visible) AS \"open\", "
+                        + "COALESCE(p.page_type IN ('TEXT', 'SURVEY') AND "
+                        + "(NULLIF(p.config, '')::jsonb -> 'sidebarOnly') = 'true'::jsonb, false) AS \"sidebarOnly\" "
                         + "FROM lesson l JOIN course_page p ON p.course_id = l.course_id "
                         + "LEFT JOIN lesson_page_state s ON s.lesson_id = l.id AND s.page_id = p.id "
                         + "WHERE l.id = :l ORDER BY p.seq, p.id", p("l", lessonId));
@@ -175,6 +183,24 @@ public class LessonService {
         }
         jdbc.update("UPDATE lesson SET disabled_features = :d WHERE id = :l", p("d", String.join(",", disabled), "l", lessonId));
         return get(lessonId);
+    }
+
+    /** 这堂课图形化编程的默认运行方式：HARDWARE（有实物）/ SIM（没有实物，模拟运行）/ null（跟系统设置）。 */
+    @Transactional
+    public Map<String, Object> setMpRunMode(Long teacherId, Long lessonId, String mode) {
+        requireTeacher(teacherId, lessonId);
+        String m = mode == null || mode.trim().isEmpty() ? null : mode.trim().toUpperCase(java.util.Locale.ROOT);
+        if (m != null && !"HARDWARE".equals(m) && !"SIM".equals(m)) throw new IllegalArgumentException("无效的运行方式：" + mode);
+        jdbc.update("UPDATE lesson SET mp_run_mode = CAST(:m AS VARCHAR) WHERE id = :l", p("m", m, "l", lessonId));
+        return get(lessonId);
+    }
+
+    /** 学生所在班级正在上的课设置的图形化编程运行方式（没有就 null）。 */
+    @Transactional(readOnly = true)
+    public String activeMpRunModeForStudent(Long studentId) {
+        List<String> l = jdbc.queryForList("SELECT l.mp_run_mode FROM lesson l JOIN users s ON s.class_id = l.class_id "
+                + "WHERE s.id = :s AND l.status = 'ACTIVE' AND l.mp_run_mode IS NOT NULL ORDER BY l.started_at DESC LIMIT 1", p("s", studentId), String.class);
+        return l.isEmpty() ? null : l.get(0);
     }
 
     /** 课堂已关闭该功能时抛出异常（msg 为给学生的提示）。 */
@@ -371,8 +397,10 @@ public class LessonService {
     public Map<String, Object> renderForStudent(Long lessonId, Long studentId, Map<String, Object> page, String serverHost) {
         Object c = page.get("content");
         Map<String, Object> pg = page;
+        Integer studentGroup = null;
         if (c instanceof String && ((String) c).contains("{{")) {
             int g = groupNoOf(lessonId, studentId);
+            studentGroup = g;
             Map<String, Object> e = g > 0 ? groupInfo(lessonId).get(g) : null;
             String label = e == null ? "（还没分组）" : (String) e.get("label");
             String role = e == null || e.get("role") == null ? "" : (String) e.get("role");
@@ -382,7 +410,7 @@ public class LessonService {
             pg = new HashMap<>(page);
             pg.put("content", content);
         }
-        return renderPage(lessonId, pg, serverHost);
+        return renderPage(lessonId, pg, serverHost, studentGroup);
     }
 
     /** 老师在课堂控制台看页面：和学生看到的一样替换占位符。 */
@@ -432,6 +460,10 @@ public class LessonService {
      * {{媒体:文件名}} 课程包 media/ 里的文件（操作视频等）的下载地址。
      */
     public Map<String, Object> renderPage(Long lessonId, Map<String, Object> page, String serverHost) {
+        return renderPage(lessonId, page, serverHost, null);
+    }
+
+    private Map<String, Object> renderPage(Long lessonId, Map<String, Object> page, String serverHost, Integer studentGroup) {
         Object c = page.get("content");
         if (!(c instanceof String) || !((String) c).contains("{{")) return page;
         Map<String, Object> l = get(lessonId);
@@ -448,6 +480,9 @@ public class LessonService {
         m.appendTail(sb);
         Map<String, Object> out = new HashMap<>(page);
         out.put("content", sb.toString());
+        if (studentGroup != null && content.contains("{{本组MQTT主题}}")) {
+            out.put("mqttGroupTopic", studentGroup > 0 && proj != null ? proj + "/" + mqttGroupDevice(studentGroup) : null);
+        }
         return out;
     }
 
@@ -565,10 +600,15 @@ public class LessonService {
         int g = groupNoOf(lessonId, studentId);
         Map<String, Object> e = g > 0 ? groupInfo(lessonId).get(g) : null;
         v.put("组号", String.valueOf(g));
+        v.put("本组设备", g > 0 ? mqttGroupDevice(g) : "");
         v.put("配对号", e != null && e.get("pairNo") != null ? String.valueOf(e.get("pairNo")) : String.valueOf(g));
         v.put("角色", e == null || e.get("role") == null ? "" : (String) e.get("role"));
         v.put("组名", e == null ? "" : (String) e.get("label"));
         return v;
+    }
+
+    public static String mqttGroupDevice(int groupNo) {
+        return String.format(java.util.Locale.ROOT, "G%02d", groupNo);
     }
 
     /** 页面是否属于该课堂的课程。 */

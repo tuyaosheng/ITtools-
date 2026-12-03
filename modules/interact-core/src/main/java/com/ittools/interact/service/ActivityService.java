@@ -126,6 +126,7 @@ public class ActivityService {
                 for (String x : opts) if (x.isEmpty() || x.length() > 100) throw new IllegalArgumentException("「" + stem + "」选项内容为 1~100 字");
             }
             String id = m.get("id") == null || String.valueOf(m.get("id")).isEmpty() ? UUID.randomUUID().toString().substring(0, 8) : String.valueOf(m.get("id"));
+            if (id.length() > 128) throw new IllegalArgumentException("任务单题目编号不能超过128个字符");
             if (!seen.add(id)) throw new IllegalArgumentException("题目编号重复");
             if (answered.contains(id)) {
                 Map<String, Object> prev = old.get(id);

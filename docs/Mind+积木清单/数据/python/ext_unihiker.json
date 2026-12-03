@@ -1,0 +1,3049 @@
+{
+ "name": "行空板M10",
+ "color": [
+  "#00C4DD",
+  null,
+  null
+ ],
+ "blocks": [
+  {
+   "id": "screenDisplay",
+   "blockType": "submenu",
+   "text": "屏幕显示"
+  },
+  {
+   "id": "mouseAndKeyboardEvent",
+   "blockType": "submenu",
+   "text": "鼠标键盘事件"
+  },
+  {
+   "id": "multithreading",
+   "blockType": "submenu",
+   "text": "多线程"
+  },
+  {
+   "id": "onboardBuzzer",
+   "blockType": "submenu",
+   "text": "板载蜂鸣器"
+  },
+  {
+   "id": "audio",
+   "blockType": "submenu",
+   "text": "音频录放"
+  },
+  {
+   "opcode": "showText",
+   "blockType": "command",
+   "text": "对象名[NAME]显示文字[TEXT]在X[X] Y[Y] 字号[FONTSIZE]颜色[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "TEXT": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "行空板M10"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "FONTSIZE": {
+     "type": "number",
+     "defaultValue": 20,
+     "inputParams": {}
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "u_gui.draw_text(text=行空板M10,x=0,y=0,font_size=20, color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "showTextWithDigitalTubeStyle",
+   "blockType": "command",
+   "text": "对象名[NAME]显示仿数码管字体[TEXT]在:X[X] Y[Y] 字号[FONTSIZE]颜色[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "TEXT": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "1234"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "FONTSIZE": {
+     "type": "number",
+     "defaultValue": 20,
+     "inputParams": {}
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "u_gui.draw_digit(text=1234,x=0,y=0,font_size=20, color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "showImage",
+   "blockType": "command",
+   "text": "对象名[NAME]显示图片[IMG]在X[X] Y[Y]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "IMG": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "img.png"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 0
+    }
+   },
+   "code": "u_gui.draw_image(image=get_asset_path_by_name(img.png),x=0,y=0)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "showInsetLiveExpression",
+   "blockType": "command",
+   "text": "对象名[NAME]显示内置动态表情[EXPRESSION]在X[X] Y[Y] 间隔[DURATION]秒",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "EXPRESSION": {
+     "type": "string",
+     "menu": "getExpressionMenu",
+     "defaultValue": "\"Smile\""
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "DURATION": {
+     "type": "number",
+     "defaultValue": 0.2
+    }
+   },
+   "code": "u_gui.draw_emoji(emoji=\"Smile\",x=0,y=0,duration=0.2)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "addButtonClickFun",
+   "blockType": "command",
+   "text": " 对象名[NAME]增加按钮[BUTTON]在X[X] Y[Y] 宽[WIDTH]高[HEIGHT] 点击回调函数[FUN]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "BUTTON": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "按钮"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "WIDTH": {
+     "type": "number",
+     "defaultValue": 40
+    },
+    "HEIGHT": {
+     "type": "number",
+     "defaultValue": 30
+    },
+    "FUN": {
+     "type": "string",
+     "defaultValue": "button_click1"
+    }
+   },
+   "code": "u_gui.add_button(text=按钮,x=0,y=0,w=40,h=30,onclick=button_click1)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "showClock",
+   "blockType": "command",
+   "text": "对象名[NAME]显示时钟在X[X] Y[Y] 半径[RADIUS] 颜色[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 120
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 100
+    },
+    "RADIUS": {
+     "type": "number",
+     "defaultValue": 50
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "u_gui.draw_clock(x=120,y=100,r=50,color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "showClockWithFillStyle",
+   "blockType": "command",
+   "text": "对象名[NAME]显示填充时钟在X[X] Y[Y] 半径[RADIUS]边框颜色[COLOR1]填充颜色[COLOR2]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 120
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 100
+    },
+    "RADIUS": {
+     "type": "number",
+     "defaultValue": 50
+    },
+    "COLOR1": {
+     "type": "colour_palette"
+    },
+    "COLOR2": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "u_gui.fill_clock(x=120,y=100,r=50,color=,fill=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "showQrCode",
+   "blockType": "command",
+   "text": "对象名[NAME]显示二维码 内容[VALUE]在X[X] Y[Y]边长[WIDTH]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "VALUE": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "https://unihiker.com"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 70
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 100
+    },
+    "WIDTH": {
+     "type": "number",
+     "defaultValue": 100
+    }
+   },
+   "code": "u_gui.draw_qr_code(text=https://unihiker.com,x=70,y=100,w=100)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "drawLine",
+   "blockType": "command",
+   "text": "对象名[NAME]显示线段 起点X[X1] Y[Y1] 终点X[X2] Y[Y2] 线宽[LINEWIDTH] 颜色[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "X1": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "Y1": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "X2": {
+     "type": "number",
+     "defaultValue": 240
+    },
+    "Y2": {
+     "type": "number",
+     "defaultValue": 320
+    },
+    "LINEWIDTH": {
+     "type": "number",
+     "defaultValue": 1,
+     "inputParams": {}
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "u_gui.draw_line(x0=0,y0=0,x1=240,y1=320,width=1,color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "drawRectangle",
+   "blockType": "command",
+   "text": "对象名[NAME]显示矩形 在X[X] Y[Y] 宽[WIDTH]高[HEIGHT]线宽[LINEWIDTH]边框颜色[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "WIDTH": {
+     "type": "number",
+     "defaultValue": 100
+    },
+    "HEIGHT": {
+     "type": "number",
+     "defaultValue": 200
+    },
+    "LINEWIDTH": {
+     "type": "number",
+     "defaultValue": 1
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "u_gui.draw_rect(x=0,y=0,w=100,h=200,width=1,color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "drawRectangleWithFillStyle",
+   "blockType": "command",
+   "text": "对象名[NAME]显示填充矩形 在X[X] Y[Y] 宽[WIDTH]高[HEIGHT]填充颜色[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "WIDTH": {
+     "type": "number",
+     "defaultValue": 100
+    },
+    "HEIGHT": {
+     "type": "number",
+     "defaultValue": 200
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "u_gui.fill_rect(x=0,y=0,w=100,h=200,color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "drawRoundRectangle",
+   "blockType": "command",
+   "text": "对象名[NAME]显示圆角矩形 在X[X] Y[Y] 宽[WIDTH]高[HEIGHT]圆角半径[RADIUS]线宽[LINEWIDTH]边框颜色[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "WIDTH": {
+     "type": "number",
+     "defaultValue": 100
+    },
+    "HEIGHT": {
+     "type": "number",
+     "defaultValue": 200
+    },
+    "RADIUS": {
+     "type": "number",
+     "defaultValue": 5,
+     "inputParams": {}
+    },
+    "LINEWIDTH": {
+     "type": "number",
+     "defaultValue": 1,
+     "inputParams": {}
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "u_gui.draw_round_rect(x=0,y=0,w=100,h=200,r=5,width=1,color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "drawRoundRectangleWithFillStyle",
+   "blockType": "command",
+   "text": "对象名[NAME]显示圆角填充矩形 在X[X] Y[Y] 宽[WIDTH]高[HEIGHT]圆角半径[RADIUS]填充颜色[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "WIDTH": {
+     "type": "number",
+     "defaultValue": 100
+    },
+    "HEIGHT": {
+     "type": "number",
+     "defaultValue": 200
+    },
+    "RADIUS": {
+     "type": "number",
+     "defaultValue": 5,
+     "inputParams": {}
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "u_gui.fill_round_rect(x=0,y=0,w=100,h=200,r=5,color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "drawCircle",
+   "blockType": "command",
+   "text": "对象名[NAME]显示圆形在X[X] Y[Y] 半径[RADIUS] 线宽[LINEWIDTH] 边框颜色[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 120
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 100
+    },
+    "RADIUS": {
+     "type": "number",
+     "defaultValue": 50
+    },
+    "LINEWIDTH": {
+     "type": "number",
+     "defaultValue": 1
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "u_gui.draw_circle(x=120,y=100,r=50,width=1,color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "drawCircleWithFillStyle",
+   "blockType": "command",
+   "text": "对象名[NAME]显示填充圆形在X[X] Y[Y] 半径[RADIUS] 填充颜色[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "X": {
+     "type": "number",
+     "defaultValue": 120
+    },
+    "Y": {
+     "type": "number",
+     "defaultValue": 100
+    },
+    "RADIUS": {
+     "type": "number",
+     "defaultValue": 50
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "u_gui.fill_circle(x=120,y=100,r=50,color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "updateObjectNumberParams",
+   "blockType": "command",
+   "text": "更新对象名[NAME]的数字参数[PARAMS]为[VALUE]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "PARAMS": {
+     "type": "string",
+     "menu": "getUpdateNumbersParamsMenu",
+     "defaultValue": "x"
+    },
+    "VALUE": {
+     "type": "number",
+     "defaultValue": 1
+    }
+   },
+   "code": ".config(x=1)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "updateObjectNumbersParams",
+   "blockType": "command",
+   "text": "更新对象名[NAME]的数字参数[PARAMS1]为[VALUE1] [PARAMS2]为[VALUE2]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "PARAMS1": {
+     "type": "string",
+     "menu": "getUpdateNumbersParamsMenu",
+     "defaultValue": "x"
+    },
+    "PARAMS2": {
+     "type": "string",
+     "menu": "getUpdateNumbersParamsMenu",
+     "defaultValue": "y"
+    },
+    "VALUE1": {
+     "type": "number",
+     "defaultValue": 1
+    },
+    "VALUE2": {
+     "type": "number",
+     "defaultValue": 1
+    }
+   },
+   "code": ".config(x=1,y=1)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "updateObjectStringParams",
+   "blockType": "command",
+   "text": "更新对象名[NAME]的文本内容参数为[VALUE]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "VALUE": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "你好"
+    }
+   },
+   "code": ".config(text=你好)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "updateObjectColorPalette",
+   "blockType": "command",
+   "text": "更新对象名[NAME]的颜色为[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": ".config(color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "updateObjectColorRGB",
+   "blockType": "command",
+   "text": "更新对象名[NAME]的颜色为 红[RED]绿[GREEN]蓝[BLUE]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "RED": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 255,
+      "rangeMin": 0
+     },
+     "defaultValue": 255
+    },
+    "GREEN": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 255,
+      "rangeMin": 0
+     },
+     "defaultValue": 255
+    },
+    "BLUE": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 255,
+      "rangeMin": 0
+     },
+     "defaultValue": 255
+    }
+   },
+   "code": ".config(color=(255,255,255))",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "updateObjectColorName",
+   "blockType": "command",
+   "text": "更新对象名[NAME]的颜色为[COLOR]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "COLOR": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "blue"
+    }
+   },
+   "code": ".config(color=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "formatColor({\"code\":\"blue\",\"value\":\"blue\"})"
+    ]
+   }
+  },
+  {
+   "opcode": "updateObjectStandardPoint",
+   "blockType": "command",
+   "text": "更新对象名[NAME]的基准点为[POSITION]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "POSITION": {
+     "type": "string",
+     "menu": "getStandardPointMenu"
+    }
+   },
+   "code": ".config(origin=\"center\")",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "updateTimeObjectValue",
+   "blockType": "command",
+   "text": "更新时钟对象[NAME]的时间为[HOUR]时[MINUTE]分[SECOND]秒",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "HOUR": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 11,
+      "rangeMin": 0
+     },
+     "defaultValue": 10
+    },
+    "MINUTE": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 59,
+      "rangeMin": 0
+     },
+     "defaultValue": 0
+    },
+    "SECOND": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 59,
+      "rangeMin": 0
+     },
+     "defaultValue": 0
+    }
+   },
+   "code": ".config(h=10,m=0,s=0)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "setObjClickFun",
+   "blockType": "command",
+   "text": "对象名[NAME]的点击回调函数为[FUNCTIONNAME]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "FUNCTIONNAME": {
+     "type": "string",
+     "defaultValue": "button_click1"
+    }
+   },
+   "code": ".config(onclick=button_click1)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "whenClickTriggerFun",
+   "blockType": "hat",
+   "text": "当点击回调函数[FUNCTIONNAME]被触发",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "FUNCTIONNAME": {
+     "type": "string",
+     "defaultValue": "button_click1"
+    }
+   },
+   "code": "def button_click1():",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "updateImgObjSrc",
+   "blockType": "command",
+   "text": "更新图片对象[IMG]图片源为[SRC]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "IMG": {
+     "type": "string"
+    },
+    "SRC": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "img2.png"
+    }
+   },
+   "code": ".config(image=get_asset_path_by_name(img2.png))",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "updateExpressionObjSrc",
+   "blockType": "command",
+   "text": "更新表情对象[NAME]表情源为[EXPRESSION]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "NAME": {
+     "type": "string"
+    },
+    "EXPRESSION": {
+     "type": "string",
+     "menu": "getExpressionMenu",
+     "defaultValue": "\"Sleep\""
+    }
+   },
+   "code": ".config(emoji=\"Sleep\")",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "updateButtonStatus",
+   "blockType": "command",
+   "text": "更新按钮对象[BUTTON]为[STATUS]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "BUTTON": {
+     "type": "string"
+    },
+    "STATUS": {
+     "type": "string",
+     "menu": "getButtonStatusMenu",
+     "defaultValue": "normal"
+    }
+   },
+   "code": ".config(state=\"normal\")",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "updateObjectParamWithInput",
+   "blockType": "command",
+   "text": "更新对象[OBJECT]的参数[KEY]为[VALUE]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "OBJECT": {
+     "type": "string"
+    },
+    "KEY": {
+     "type": "string"
+    },
+    "VALUE": {
+     "type": "string"
+    }
+   },
+   "code": ".config(=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "updateObjectParamsWithInput",
+   "blockType": "command",
+   "text": "更新对象[OBJECT]的参数1[KEY1]为[VALUE1] 参数2[KEY2]为[VALUE2]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "OBJECT": {
+     "type": "string"
+    },
+    "KEY1": {
+     "type": "string"
+    },
+    "VALUE1": {
+     "type": "string"
+    },
+    "KEY2": {
+     "type": "string"
+    },
+    "VALUE2": {
+     "type": "string"
+    }
+   },
+   "code": ".config(=,=)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "removeObject",
+   "blockType": "command",
+   "text": "删除对象[OBJECT]",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "OBJECT": {
+     "type": "string"
+    }
+   },
+   "code": ".remove()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "removeAllObject",
+   "blockType": "command",
+   "text": "删除所有对象",
+   "submenu": "screenDisplay",
+   "arguments": {
+    "OBJECT": {
+     "type": "string"
+    }
+   },
+   "code": "u_gui.clear()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "whenMouseMove",
+   "blockType": "hat",
+   "text": "当接收到鼠标移动事件 返回坐标[X] [Y]",
+   "submenu": "mouseAndKeyboardEvent",
+   "arguments": {
+    "X": {
+     "name": "X",
+     "type": "specialBlock_eventHead_origin",
+     "inputParams": {
+      "parent": "whenMouseMove",
+      "block": "whenMouseMove_X_eventHeadInner_"
+     }
+    },
+    "Y": {
+     "name": "Y",
+     "type": "specialBlock_eventHead_origin",
+     "inputParams": {
+      "parent": "whenMouseMove",
+      "block": "whenMouseMove_Y_eventHeadInner_"
+     }
+    }
+   },
+   "code": "def mouse_move(x,y):",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "addInit(whenMouseMove, u_gui.on_mouse_move(mouse_move))"
+    ]
+   }
+  },
+  {
+   "opcode": "whenMouseMove_X_eventHeadInner_",
+   "blockType": "reporter",
+   "text": " X",
+   "submenu": "mouseAndKeyboardEvent",
+   "code": "x",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "whenMouseMove_Y_eventHeadInner_",
+   "blockType": "reporter",
+   "text": " Y",
+   "submenu": "mouseAndKeyboardEvent",
+   "code": "y",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "whenButtonABPress",
+   "blockType": "hat",
+   "text": "当行空板按键[BUTTONAB]被按下",
+   "submenu": "mouseAndKeyboardEvent",
+   "arguments": {
+    "BUTTONAB": {
+     "type": "string",
+     "menu": "getButtonABMenu",
+     "defaultValue": "a"
+    }
+   },
+   "code": "def on_buttona_click_callback():",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)",
+     "addInit(unihiker_whenButtonABPress_a, u_gui.on_a_click(on_buttona_click_callback))"
+    ]
+   }
+  },
+  {
+   "opcode": "whenKeyboardPress",
+   "blockType": "hat",
+   "text": "当键盘按键[KEYBOARD]被按下",
+   "submenu": "mouseAndKeyboardEvent",
+   "arguments": {
+    "KEYBOARD": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "a"
+    }
+   },
+   "codeErr": "Cannot read properties of undefined (reading 'blockDB_')",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "numberKeyboard",
+   "blockType": "reporter",
+   "text": "数字及字母键[KEYBOARD]",
+   "submenu": "mouseAndKeyboardEvent",
+   "arguments": {
+    "KEYBOARD": {
+     "type": "string",
+     "menu": "getKeyboardMenu",
+     "defaultValue": "a"
+    }
+   },
+   "code": [
+    "\"a\"",
+    null
+   ],
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "otherKeyboard",
+   "blockType": "reporter",
+   "text": "其他键盘[KEYBOARD]",
+   "submenu": "mouseAndKeyboardEvent",
+   "arguments": {
+    "KEYBOARD": {
+     "type": "string",
+     "menu": "getOtherKeyboardMenu"
+    }
+   },
+   "code": [
+    "\"<F1>\"",
+    null
+   ],
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "waitForWhenButtonABPress",
+   "blockType": "command",
+   "text": "等待直到行空板按键[BUTTONAB]被按下",
+   "submenu": "mouseAndKeyboardEvent",
+   "arguments": {
+    "BUTTONAB": {
+     "type": "string",
+     "menu": "getButtonABMenu",
+     "defaultValue": "a"
+    }
+   },
+   "code": "u_gui.wait_a_click()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "startThread",
+   "blockType": "command",
+   "text": "线程对象[THREAD]启动",
+   "submenu": "multithreading",
+   "arguments": {
+    "THREAD": {
+     "type": "string",
+     "defaultValue": "thread1"
+    }
+   },
+   "code": "thread1=u_gui.start_thread(u_thread1_function)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "quitThread",
+   "blockType": "command",
+   "text": "线程对象[THREAD]停止",
+   "submenu": "multithreading",
+   "arguments": {
+    "THREAD": {
+     "type": "string",
+     "defaultValue": "thread1"
+    }
+   },
+   "code": "u_gui.stop_thread(thread1)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import GUI)",
+     "addInit(initUnihiker, u_gui=GUI(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "whenThreadStart",
+   "blockType": "hat",
+   "text": "当线程对象[THREAD]启动后执行",
+   "submenu": "multithreading",
+   "arguments": {
+    "THREAD": {
+     "type": "string",
+     "defaultValue": "thread1"
+    }
+   },
+   "code": "def u_thread1_function():",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "isButtonABPressed",
+   "blockType": "Boolean",
+   "text": "按钮[BUTTONAB]被按下？",
+   "arguments": {
+    "BUTTONAB": {
+     "type": "string",
+     "menu": "getButtonABMenu",
+     "defaultValue": "a"
+    }
+   },
+   "code": [
+    "(button_a.is_pressed()==True)",
+    null
+   ],
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "readAmbientLight",
+   "blockType": "reporter",
+   "text": "读取环境光强度",
+   "code": [
+    "light.read()",
+    null
+   ],
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "readMicrophoneSound",
+   "blockType": "reporter",
+   "text": "读取麦克风声音强度",
+   "code": [
+    "u_audio.sound_level()",
+    null
+   ],
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import Audio)",
+     "addInit(init_audio, u_audio = Audio(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "readXYZSAcceleratedSpeed",
+   "blockType": "reporter",
+   "text": "读取加速度的值[XYZS]",
+   "arguments": {
+    "XYZS": {
+     "type": "string",
+     "menu": "getXyzsMenu"
+    }
+   },
+   "code": [
+    "accelerometer.get_x()",
+    null
+   ],
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "readGyroscopeXYZ",
+   "blockType": "reporter",
+   "text": "读取陀螺仪的值[XYZ]",
+   "arguments": {
+    "XYZ": {
+     "type": "string",
+     "menu": "getXyzMenu"
+    }
+   },
+   "code": [
+    "gyroscope.get_x()",
+    null
+   ],
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "playMusic",
+   "blockType": "command",
+   "text": "播放音乐[MUSIC]重复[REPEAT]",
+   "submenu": "onboardBuzzer",
+   "arguments": {
+    "MUSIC": {
+     "type": "string",
+     "menu": "getAudioMenu",
+     "defaultValue": "DADADADUM"
+    },
+    "REPEAT": {
+     "type": "string",
+     "menu": "getRepeatTypeMenu"
+    }
+   },
+   "code": "buzzer.play(buzzer.DADADADUM,buzzer.Once)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "musicSetTempo",
+   "blockType": "command",
+   "text": "设置每拍等同[TICKS]分音符， 每分钟节拍数[TEMPO]",
+   "submenu": "onboardBuzzer",
+   "arguments": {
+    "TICKS": {
+     "type": "number",
+     "defaultValue": 4
+    },
+    "TEMPO": {
+     "type": "number",
+     "defaultValue": 60
+    }
+   },
+   "code": "buzzer.set_tempo(4,60)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "setBuzzerFreq",
+   "blockType": "command",
+   "text": "播放音符[NOTE] [BEAT]拍",
+   "submenu": "onboardBuzzer",
+   "arguments": {
+    "NOTE": {
+     "type": "piano",
+     "defaultValue": 131
+    },
+    "BEAT": {
+     "type": "string",
+     "menu": "getBeatMenu",
+     "defaultValue": "1"
+    }
+   },
+   "code": "buzzer.pitch(131,4)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "backgroundSetBuzzerFreq",
+   "blockType": "command",
+   "text": "后台播放音符[NOTE]",
+   "submenu": "onboardBuzzer",
+   "arguments": {
+    "NOTE": {
+     "type": "piano",
+     "defaultValue": 131
+    }
+   },
+   "code": "buzzer.pitch(131)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "buzzerSwitch",
+   "blockType": "command",
+   "text": "停止后台播放",
+   "submenu": "onboardBuzzer",
+   "code": "buzzer.stop()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "buzzerRedirect",
+   "blockType": "command",
+   "text": "蜂鸣器重定向到引脚[PIN]",
+   "submenu": "onboardBuzzer",
+   "arguments": {
+    "PIN": {
+     "type": "string",
+     "menu": "getUnihikerBuzzerRedirect_Menu",
+     "defaultValue": "P0"
+    }
+   },
+   "code": "buzzer.redirect(P0)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "unihikerPin",
+   "blockType": "reporter",
+   "text": "行空板引脚[PIN]",
+   "arguments": {
+    "PIN": {
+     "type": "string",
+     "menu": "getUnihikerPinMenu",
+     "defaultValue": "P21"
+    }
+   },
+   "code": [
+    "Pin((P21))",
+    null
+   ],
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)"
+    ]
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "digitalRead",
+   "blockType": "Boolean",
+   "text": "读取数字引脚 [PIN]",
+   "arguments": {
+    "PIN": {
+     "type": "string",
+     "menu": "getUnihikerDigitalPinRead_Menu",
+     "defaultValue": "P21"
+    }
+   },
+   "code": [
+    "(p_p21_in.read_digital()==True)",
+    null
+   ],
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)",
+     "addInit(digitalReadP21, p_p21_in=Pin(P21, Pin.IN))"
+    ]
+   }
+  },
+  {
+   "opcode": "analogRead",
+   "blockType": "reporter",
+   "text": "读取模拟引脚(ADC 0-4095)[PIN]",
+   "arguments": {
+    "PIN": {
+     "type": "string",
+     "menu": "getUnihikerReadPinAdc_Menu",
+     "defaultValue": "P21"
+    }
+   },
+   "code": [
+    "p_p21_analog.read_analog()",
+    null
+   ],
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)",
+     "addInit(analogReadP21, p_p21_analog=Pin(P21, Pin.ANALOG))"
+    ]
+   }
+  },
+  {
+   "opcode": "digitalWrite",
+   "blockType": "command",
+   "text": "设置数字引脚[PIN]输出[VALUE]",
+   "arguments": {
+    "PIN": {
+     "type": "string",
+     "menu": "getUnihikerDigitalPinWrite_Menu",
+     "defaultValue": "P25"
+    },
+    "VALUE": {
+     "type": "string",
+     "menu": "getLevelMenu"
+    }
+   },
+   "code": "p_p25_out.write_digital(0)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)",
+     "addInit(digitalWriteP25, p_p25_out=Pin(P25, Pin.OUT))"
+    ]
+   }
+  },
+  {
+   "opcode": "analogWrite",
+   "blockType": "command",
+   "text": "设置模拟引脚[PIN] 输出(PWM)[VALUE]",
+   "arguments": {
+    "PIN": {
+     "type": "string",
+     "menu": "getUnihikerAnalogPinWrite_Menu",
+     "defaultValue": "P21"
+    },
+    "VALUE": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 1023,
+      "rangeMin": 0
+     },
+     "defaultValue": 512
+    }
+   },
+   "code": "p_p21_pwm.write_analog(512)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board,Pin)",
+     "addImport(from pinpong.extension.unihiker import *)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 9)",
+     "addInit(analogWriteP21, p_p21_pwm=Pin(P21, Pin.PWM))"
+    ]
+   }
+  },
+  {
+   "opcode": "getRecord",
+   "blockType": "command",
+   "text": "录音[TIME]秒直到结束，文件名[NAME]",
+   "submenu": "audio",
+   "arguments": {
+    "TIME": {
+     "type": "number",
+     "defaultValue": 10
+    },
+    "NAME": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "record.wav"
+    }
+   },
+   "code": "u_audio.record(get_asset_path_by_name(record.wav),10)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import Audio)",
+     "addInit(init_audio, u_audio = Audio(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "getRecordBackground",
+   "blockType": "command",
+   "text": "开始后台录音，文件名[NAME]",
+   "submenu": "audio",
+   "arguments": {
+    "NAME": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "record.wav"
+    }
+   },
+   "code": "u_audio.start_record(get_asset_path_by_name(record.wav))",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import Audio)",
+     "addInit(init_audio, u_audio = Audio(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "stopRecordBackground",
+   "blockType": "command",
+   "text": "结束后台录音",
+   "submenu": "audio",
+   "code": "u_audio.stop_record()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import Audio)",
+     "addInit(init_audio, u_audio = Audio(), 9)"
+    ]
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "playAudio",
+   "blockType": "command",
+   "text": "播放音频文件[NAME]直到结束",
+   "submenu": "audio",
+   "arguments": {
+    "NAME": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "record.wav"
+    }
+   },
+   "code": "u_audio.play(get_asset_path_by_name(record.wav))",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import Audio)",
+     "addInit(init_audio, u_audio = Audio(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "startPlayAudioBackground",
+   "blockType": "command",
+   "text": "开始后台播放音频文件[NAME]",
+   "submenu": "audio",
+   "arguments": {
+    "NAME": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "record.wav"
+    }
+   },
+   "code": "u_audio.start_play(get_asset_path_by_name(record.wav))",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import Audio)",
+     "addInit(init_audio, u_audio = Audio(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "getBgAudioRemainingDuration",
+   "blockType": "reporter",
+   "text": "获取后台播放音频的剩余时长(秒)",
+   "submenu": "audio",
+   "code": [
+    "u_audio.play_time_remain()",
+    null
+   ],
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import Audio)",
+     "addInit(init_audio, u_audio = Audio(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "pauseBgAudio",
+   "blockType": "command",
+   "text": "暂停后台播放",
+   "submenu": "audio",
+   "code": "u_audio.pause_play()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import Audio)",
+     "addInit(init_audio, u_audio = Audio(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "continueBgAudio",
+   "blockType": "command",
+   "text": "重新开始后台播放",
+   "submenu": "audio",
+   "code": "u_audio.resume_play()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import Audio)",
+     "addInit(init_audio, u_audio = Audio(), 9)"
+    ]
+   }
+  },
+  {
+   "opcode": "stopBgAudio",
+   "blockType": "command",
+   "text": "结束后台播放",
+   "submenu": "audio",
+   "code": "u_audio.stop_play()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from unihiker import Audio)",
+     "addInit(init_audio, u_audio = Audio(), 9)"
+    ]
+   }
+  }
+ ],
+ "menus": {
+  "getUpdateNumbersParamsMenu": [
+   {
+    "text": "x",
+    "value": "x"
+   },
+   {
+    "text": "y",
+    "value": "y"
+   },
+   {
+    "text": "宽",
+    "value": "w"
+   },
+   {
+    "text": "高",
+    "value": "h"
+   },
+   {
+    "text": "半径",
+    "value": "r"
+   },
+   {
+    "text": "线宽",
+    "value": "width"
+   },
+   {
+    "text": "起始点x",
+    "value": "x0"
+   },
+   {
+    "text": "起始点y",
+    "value": "y0"
+   },
+   {
+    "text": "终止点x",
+    "value": "x1"
+   },
+   {
+    "text": "终止点y",
+    "value": "y1"
+   },
+   {
+    "text": "字体大小",
+    "value": "font_size"
+   }
+  ],
+  "getStandardPointMenu": [
+   {
+    "text": "中心",
+    "value": "center"
+   },
+   {
+    "text": "上",
+    "value": "top"
+   },
+   {
+    "text": "下",
+    "value": "bottom"
+   },
+   {
+    "text": "左",
+    "value": "left"
+   },
+   {
+    "text": "右",
+    "value": "right"
+   },
+   {
+    "text": "左上角",
+    "value": "top_left"
+   },
+   {
+    "text": "右上角",
+    "value": "top_right"
+   },
+   {
+    "text": "左下角",
+    "value": "bottom_left"
+   },
+   {
+    "text": "右下角",
+    "value": "bottom_right"
+   }
+  ],
+  "getKeyboardMenu": [
+   {
+    "text": "0",
+    "value": "0"
+   },
+   {
+    "text": "1",
+    "value": "1"
+   },
+   {
+    "text": "2",
+    "value": "2"
+   },
+   {
+    "text": "3",
+    "value": "3"
+   },
+   {
+    "text": "4",
+    "value": "4"
+   },
+   {
+    "text": "5",
+    "value": "5"
+   },
+   {
+    "text": "6",
+    "value": "6"
+   },
+   {
+    "text": "7",
+    "value": "7"
+   },
+   {
+    "text": "8",
+    "value": "8"
+   },
+   {
+    "text": "9",
+    "value": "9"
+   },
+   {
+    "text": "a",
+    "value": "a"
+   },
+   {
+    "text": "b",
+    "value": "b"
+   },
+   {
+    "text": "c",
+    "value": "c"
+   },
+   {
+    "text": "d",
+    "value": "d"
+   },
+   {
+    "text": "e",
+    "value": "e"
+   },
+   {
+    "text": "f",
+    "value": "f"
+   },
+   {
+    "text": "g",
+    "value": "g"
+   },
+   {
+    "text": "h",
+    "value": "h"
+   },
+   {
+    "text": "i",
+    "value": "i"
+   },
+   {
+    "text": "j",
+    "value": "j"
+   },
+   {
+    "text": "k",
+    "value": "k"
+   },
+   {
+    "text": "l",
+    "value": "l"
+   },
+   {
+    "text": "m",
+    "value": "m"
+   },
+   {
+    "text": "n",
+    "value": "n"
+   },
+   {
+    "text": "o",
+    "value": "o"
+   },
+   {
+    "text": "p",
+    "value": "p"
+   },
+   {
+    "text": "q",
+    "value": "q"
+   },
+   {
+    "text": "r",
+    "value": "r"
+   },
+   {
+    "text": "s",
+    "value": "s"
+   },
+   {
+    "text": "t",
+    "value": "t"
+   },
+   {
+    "text": "u",
+    "value": "u"
+   },
+   {
+    "text": "v",
+    "value": "v"
+   },
+   {
+    "text": "w",
+    "value": "w"
+   },
+   {
+    "text": "x",
+    "value": "x"
+   },
+   {
+    "text": "y",
+    "value": "y"
+   },
+   {
+    "text": "z",
+    "value": "z"
+   },
+   {
+    "text": "A",
+    "value": "A"
+   },
+   {
+    "text": "B",
+    "value": "B"
+   },
+   {
+    "text": "C",
+    "value": "C"
+   },
+   {
+    "text": "D",
+    "value": "D"
+   },
+   {
+    "text": "E",
+    "value": "E"
+   },
+   {
+    "text": "F",
+    "value": "F"
+   },
+   {
+    "text": "G",
+    "value": "G"
+   },
+   {
+    "text": "H",
+    "value": "H"
+   },
+   {
+    "text": "I",
+    "value": "I"
+   },
+   {
+    "text": "J",
+    "value": "J"
+   },
+   {
+    "text": "K",
+    "value": "K"
+   },
+   {
+    "text": "L",
+    "value": "L"
+   },
+   {
+    "text": "M",
+    "value": "M"
+   },
+   {
+    "text": "N",
+    "value": "N"
+   },
+   {
+    "text": "O",
+    "value": "O"
+   },
+   {
+    "text": "P",
+    "value": "P"
+   },
+   {
+    "text": "Q",
+    "value": "Q"
+   },
+   {
+    "text": "R",
+    "value": "R"
+   },
+   {
+    "text": "S",
+    "value": "S"
+   },
+   {
+    "text": "T",
+    "value": "T"
+   },
+   {
+    "text": "U",
+    "value": "U"
+   },
+   {
+    "text": "V",
+    "value": "V"
+   },
+   {
+    "text": "W",
+    "value": "W"
+   },
+   {
+    "text": "X",
+    "value": "X"
+   },
+   {
+    "text": "Y",
+    "value": "Y"
+   },
+   {
+    "text": "Z",
+    "value": "Z"
+   },
+   {
+    "text": "↑",
+    "value": "<Up>"
+   },
+   {
+    "text": "↓",
+    "value": "<Down>"
+   },
+   {
+    "text": "→",
+    "value": "<Right>"
+   },
+   {
+    "text": "←",
+    "value": "<Left>"
+   }
+  ],
+  "getOtherKeyboardMenu": [
+   {
+    "text": "F1",
+    "value": "<F1>"
+   },
+   {
+    "text": "F2",
+    "value": "<F2>"
+   },
+   {
+    "text": "F3",
+    "value": "<F3>"
+   },
+   {
+    "text": "F4",
+    "value": "<F4>"
+   },
+   {
+    "text": "F5",
+    "value": "<F5>"
+   },
+   {
+    "text": "F6",
+    "value": "<F6>"
+   },
+   {
+    "text": "F7",
+    "value": "<F7>"
+   },
+   {
+    "text": "F8",
+    "value": "<F8>"
+   },
+   {
+    "text": "F9",
+    "value": "<F9>"
+   },
+   {
+    "text": "F10",
+    "value": "<F10>"
+   },
+   {
+    "text": "F11",
+    "value": "<F11>"
+   },
+   {
+    "text": "F12",
+    "value": "<F12>"
+   },
+   {
+    "text": "删除",
+    "value": "<Delete>"
+   },
+   {
+    "text": "回格",
+    "value": "<BackSpace>"
+   },
+   {
+    "text": "制表",
+    "value": "<Tab>"
+   },
+   {
+    "text": "回车",
+    "value": "<Return>"
+   },
+   {
+    "text": "暂停",
+    "value": "<Pause>"
+   },
+   {
+    "text": "ESC",
+    "value": "<Escape>"
+   },
+   {
+    "text": "空格",
+    "value": "<space>"
+   },
+   {
+    "text": "插入",
+    "value": "<Insert>"
+   },
+   {
+    "text": "起始",
+    "value": "<Home>"
+   },
+   {
+    "text": "结束",
+    "value": "<End>"
+   },
+   {
+    "text": "上一页",
+    "value": "<Prior>"
+   },
+   {
+    "text": "下一页",
+    "value": "<Next>"
+   },
+   {
+    "text": "数字键盘锁定",
+    "value": "<Num_Lock>"
+   },
+   {
+    "text": "大写锁定",
+    "value": "<Caps_Lock>"
+   },
+   {
+    "text": "右Shift",
+    "value": "<Shift_R>"
+   },
+   {
+    "text": "左Shift",
+    "value": "<Shift_L>"
+   },
+   {
+    "text": "右Control",
+    "value": "<Control_R>"
+   },
+   {
+    "text": "左Control",
+    "value": "<Control_L>"
+   },
+   {
+    "text": "右Alt",
+    "value": "<Alt_R>"
+   },
+   {
+    "text": "左Alt",
+    "value": "<Alt_L>"
+   }
+  ],
+  "getButtonABMenu": [
+   {
+    "text": "A",
+    "value": "a"
+   },
+   {
+    "text": "B",
+    "value": "b"
+   }
+  ],
+  "getXyzsMenu": [
+   {
+    "text": "x",
+    "value": "x"
+   },
+   {
+    "text": "y",
+    "value": "y"
+   },
+   {
+    "text": "z",
+    "value": "z"
+   },
+   {
+    "text": "强度",
+    "value": "strength"
+   }
+  ],
+  "getXyzMenu": [
+   {
+    "text": "x",
+    "value": "x"
+   },
+   {
+    "text": "y",
+    "value": "y"
+   },
+   {
+    "text": "z",
+    "value": "z"
+   }
+  ],
+  "getAudioMenu": [
+   "DADADADUM",
+   "ENTERTAINER",
+   "PRELUDE",
+   "ODE",
+   "NYAN",
+   "RINGTONE",
+   "FUNK",
+   "BLUES",
+   "BIRTHDAY",
+   "WEDDING",
+   "FUNERAL",
+   "PUNCHLINE",
+   "BADDY",
+   "CHASE",
+   "BA_DING",
+   "WAWAWAWAA",
+   "JUMP_UP",
+   "JUMP_DOWN",
+   "POWER_UP",
+   "POWER_DOWN"
+  ],
+  "getUnihikerPinMenu": [
+   {
+    "text": "P25(L)",
+    "value": "P25"
+   },
+   {
+    "text": "P21(~A)",
+    "value": "P21"
+   },
+   {
+    "text": "P22(~A)",
+    "value": "P22"
+   },
+   {
+    "text": "P23(~)",
+    "value": "P23"
+   },
+   {
+    "text": "P24",
+    "value": "P24"
+   },
+   {
+    "text": "P26(Buzzer)",
+    "value": "P26"
+   },
+   {
+    "text": "P27(A键)",
+    "value": "P27"
+   },
+   {
+    "text": "P28(B键)",
+    "value": "P28"
+   },
+   {
+    "text": "P0(~A)",
+    "value": "P0"
+   },
+   {
+    "text": "P1(A)",
+    "value": "P1"
+   },
+   {
+    "text": "P2(~A)",
+    "value": "P2"
+   },
+   {
+    "text": "P3(~A)",
+    "value": "P3"
+   },
+   {
+    "text": "P4(A)",
+    "value": "P4"
+   },
+   {
+    "text": "P5",
+    "value": "P5"
+   },
+   {
+    "text": "P6",
+    "value": "P6"
+   },
+   {
+    "text": "P7",
+    "value": "P7"
+   },
+   {
+    "text": "P8(~)",
+    "value": "P8"
+   },
+   {
+    "text": "P9(~)",
+    "value": "P9"
+   },
+   {
+    "text": "P10(~A)",
+    "value": "P10"
+   },
+   {
+    "text": "P11",
+    "value": "P11"
+   },
+   {
+    "text": "P12",
+    "value": "P12"
+   },
+   {
+    "text": "P13",
+    "value": "P13"
+   },
+   {
+    "text": "P14",
+    "value": "P14"
+   },
+   {
+    "text": "P15",
+    "value": "P15"
+   },
+   {
+    "text": "P16(~)",
+    "value": "P16"
+   },
+   {
+    "text": "P19(SCL)",
+    "value": "P19"
+   },
+   {
+    "text": "P20(SDA)",
+    "value": "P20"
+   }
+  ],
+  "getUnihikerDigitalPinRead_Menu": [
+   {
+    "text": "P21(~A)",
+    "value": "P21"
+   },
+   {
+    "text": "P22(~A)",
+    "value": "P22"
+   },
+   {
+    "text": "P23(~)",
+    "value": "P23"
+   },
+   {
+    "text": "P24",
+    "value": "P24"
+   },
+   {
+    "text": "P0(~A)",
+    "value": "P0"
+   },
+   {
+    "text": "P1(A)",
+    "value": "P1"
+   },
+   {
+    "text": "P2(~A)",
+    "value": "P2"
+   },
+   {
+    "text": "P3(~A)",
+    "value": "P3"
+   },
+   {
+    "text": "P4(A)",
+    "value": "P4"
+   },
+   {
+    "text": "P5",
+    "value": "P5"
+   },
+   {
+    "text": "P6",
+    "value": "P6"
+   },
+   {
+    "text": "P7",
+    "value": "P7"
+   },
+   {
+    "text": "P8(~)",
+    "value": "P8"
+   },
+   {
+    "text": "P9(~)",
+    "value": "P9"
+   },
+   {
+    "text": "P10(~A)",
+    "value": "P10"
+   },
+   {
+    "text": "P11",
+    "value": "P11"
+   },
+   {
+    "text": "P12",
+    "value": "P12"
+   },
+   {
+    "text": "P13",
+    "value": "P13"
+   },
+   {
+    "text": "P14",
+    "value": "P14"
+   },
+   {
+    "text": "P15",
+    "value": "P15"
+   },
+   {
+    "text": "P16(~)",
+    "value": "P16"
+   }
+  ],
+  "getUnihikerDigitalPinWrite_Menu": [
+   {
+    "text": "P25(L)",
+    "value": "P25"
+   },
+   {
+    "text": "P21(~A)",
+    "value": "P21"
+   },
+   {
+    "text": "P22(~A)",
+    "value": "P22"
+   },
+   {
+    "text": "P23(~)",
+    "value": "P23"
+   },
+   {
+    "text": "P24",
+    "value": "P24"
+   },
+   {
+    "text": "P0(~A)",
+    "value": "P0"
+   },
+   {
+    "text": "P1(A)",
+    "value": "P1"
+   },
+   {
+    "text": "P2(~A)",
+    "value": "P2"
+   },
+   {
+    "text": "P3(~A)",
+    "value": "P3"
+   },
+   {
+    "text": "P4(A)",
+    "value": "P4"
+   },
+   {
+    "text": "P5",
+    "value": "P5"
+   },
+   {
+    "text": "P6",
+    "value": "P6"
+   },
+   {
+    "text": "P7",
+    "value": "P7"
+   },
+   {
+    "text": "P8(~)",
+    "value": "P8"
+   },
+   {
+    "text": "P9(~)",
+    "value": "P9"
+   },
+   {
+    "text": "P10(~A)",
+    "value": "P10"
+   },
+   {
+    "text": "P11",
+    "value": "P11"
+   },
+   {
+    "text": "P12",
+    "value": "P12"
+   },
+   {
+    "text": "P13",
+    "value": "P13"
+   },
+   {
+    "text": "P14",
+    "value": "P14"
+   },
+   {
+    "text": "P15",
+    "value": "P15"
+   },
+   {
+    "text": "P16(~)",
+    "value": "P16"
+   }
+  ],
+  "getUnihikerBuzzerRedirect_Menu": [
+   {
+    "text": "P21(~A)",
+    "value": "P21"
+   },
+   {
+    "text": "P22(~A)",
+    "value": "P22"
+   },
+   {
+    "text": "P23(~)",
+    "value": "P23"
+   },
+   {
+    "text": "P0(~A)",
+    "value": "P0"
+   },
+   {
+    "text": "P2(~A)",
+    "value": "P2"
+   },
+   {
+    "text": "P3(~A)",
+    "value": "P3"
+   },
+   {
+    "text": "P8(~)",
+    "value": "P8"
+   },
+   {
+    "text": "P9(~)",
+    "value": "P9"
+   },
+   {
+    "text": "P10(~A)",
+    "value": "P10"
+   }
+  ],
+  "getUnihikerAnalogPinWrite_Menu": [
+   {
+    "text": "P21(~A)",
+    "value": "P21"
+   },
+   {
+    "text": "P22(~A)",
+    "value": "P22"
+   },
+   {
+    "text": "P23(~)",
+    "value": "P23"
+   },
+   {
+    "text": "P0(~A)",
+    "value": "P0"
+   },
+   {
+    "text": "P2(~A)",
+    "value": "P2"
+   },
+   {
+    "text": "P3(~A)",
+    "value": "P3"
+   },
+   {
+    "text": "P8(~)",
+    "value": "P8"
+   },
+   {
+    "text": "P9(~)",
+    "value": "P9"
+   },
+   {
+    "text": "P10(~A)",
+    "value": "P10"
+   },
+   {
+    "text": "P16(~)",
+    "value": "P16"
+   }
+  ],
+  "getUnihikerReadPinAdc_Menu": [
+   {
+    "text": "P21(~A)",
+    "value": "P21"
+   },
+   {
+    "text": "P22(~A)",
+    "value": "P22"
+   },
+   {
+    "text": "P0(~A)",
+    "value": "P0"
+   },
+   {
+    "text": "P1(A)",
+    "value": "P1"
+   },
+   {
+    "text": "P2(~A)",
+    "value": "P2"
+   },
+   {
+    "text": "P3(~A)",
+    "value": "P3"
+   },
+   {
+    "text": "P4(A)",
+    "value": "P4"
+   },
+   {
+    "text": "P10(~A)",
+    "value": "P10"
+   }
+  ],
+  "getRepeatTypeMenu": [
+   {
+    "text": "播放一次",
+    "value": "Once"
+   },
+   {
+    "text": "无限循环",
+    "value": "Forever"
+   },
+   {
+    "text": "在后台播放一次",
+    "value": "OnceInBackground"
+   },
+   {
+    "text": "在后台无限循环",
+    "value": "ForeverInBackground"
+   }
+  ],
+  "getBeatMenu": [
+   {
+    "text": "1/4",
+    "value": "1/4"
+   },
+   {
+    "text": "1/2",
+    "value": "1/2"
+   },
+   {
+    "text": "3/4",
+    "value": "3/4"
+   },
+   {
+    "text": "1",
+    "value": "1"
+   },
+   {
+    "text": "3/2",
+    "value": "3/2"
+   },
+   {
+    "text": "2",
+    "value": "2"
+   },
+   {
+    "text": "3",
+    "value": "3"
+   },
+   {
+    "text": "4",
+    "value": "4"
+   }
+  ],
+  "getLevelMenu": [
+   {
+    "text": "低电平",
+    "value": "0"
+   },
+   {
+    "text": "高电平",
+    "value": "1"
+   }
+  ],
+  "getExpressionMenu": [
+   {
+    "text": "愤怒",
+    "value": "\"Angry\""
+   },
+   {
+    "text": "紧张",
+    "value": "\"Nerve\""
+   },
+   {
+    "text": "平静",
+    "value": "\"Peace\""
+   },
+   {
+    "text": "惊讶",
+    "value": "\"Shock\""
+   },
+   {
+    "text": "睡觉",
+    "value": "\"Sleep\""
+   },
+   {
+    "text": "微笑",
+    "value": "\"Smile\""
+   },
+   {
+    "text": "冒汗",
+    "value": "\"Sweat\""
+   },
+   {
+    "text": "思考",
+    "value": "\"Think\""
+   },
+   {
+    "text": "眨眼",
+    "value": "\"Wink\""
+   }
+  ],
+  "getButtonStatusMenu": [
+   {
+    "text": "启用",
+    "value": "normal"
+   },
+   {
+    "text": "禁用",
+    "value": "disable"
+   }
+  ]
+ },
+ "extraPrims": []
+}

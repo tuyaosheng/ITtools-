@@ -9,3 +9,8 @@ const dest = resolve(root, 'public/pyrunner')
 mkdirSync(dest, { recursive: true })
 for (const f of ['brython.min.js', 'brython_stdlib.js']) copyFileSync(resolve(src, f), resolve(dest, f))
 console.log('[copy-brython] runtime copied to public/pyrunner')
+
+// 独立积木编辑器通过普通 script 加载浏览器版 MQTT.js。
+const vendor = resolve(root, 'public/mpblocks/vendor/mqtt')
+mkdirSync(vendor, { recursive: true })
+copyFileSync(resolve(root, 'node_modules/mqtt/dist/mqtt.min.js'), resolve(vendor, 'mqtt.min.js'))

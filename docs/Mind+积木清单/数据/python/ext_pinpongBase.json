@@ -1,0 +1,286 @@
+{
+ "name": "pinpong",
+ "color": [
+  "#FF6680",
+  "#FF4D6A",
+  "#FF3355"
+ ],
+ "blocks": [
+  {
+   "opcode": "pinpongInit",
+   "blockType": "command",
+   "text": "pinpong初始化 板型[Board]端口[Port]",
+   "arguments": {
+    "Board": {
+     "type": "string",
+     "menu": "boardsInOrderMenu",
+     "defaultValue": "auto"
+    },
+    "Port": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "auto"
+    }
+   },
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 2)"
+    ]
+   }
+  },
+  {
+   "opcode": "pinpongUpdateFirmware",
+   "blockType": "command",
+   "text": "pinpong更新固件 板型[Board]端口[Port]",
+   "arguments": {
+    "Board": {
+     "type": "string",
+     "menu": "boardsInOrderMenu",
+     "defaultValue": "auto"
+    },
+    "Port": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "auto"
+    }
+   },
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board)",
+     "addInit(defaultBoardSensorImport, Board().begin(True), 2)"
+    ]
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "pinInit",
+   "blockType": "command",
+   "text": "[Instance]pin初始化 引脚号[Pin] 模式[Mod]",
+   "arguments": {
+    "Instance": {
+     "type": "string",
+     "defaultValue": "pin1"
+    },
+    "Pin": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "D13"
+    },
+    "Mod": {
+     "type": "string",
+     "menu": "modsInOrderMenu",
+     "defaultValue": "NULL"
+    }
+   },
+   "code": "pin1 = Pin(Pin.D13)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Pin)"
+    ]
+   }
+  },
+  {
+   "opcode": "readPinValue",
+   "blockType": "reporter",
+   "text": "[Instance]读数字值",
+   "arguments": {
+    "Instance": {
+     "type": "string",
+     "defaultValue": "pin1"
+    }
+   },
+   "code": "pin1.read_digital()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "setPinValue",
+   "blockType": "command",
+   "text": "[Instance]设置数字输出 值[Value]",
+   "arguments": {
+    "Instance": {
+     "type": "string",
+     "defaultValue": "pin1"
+    },
+    "Value": {
+     "type": "number",
+     "defaultValue": 1
+    }
+   },
+   "code": "pin1.write_digital(1)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "readAnalogValue",
+   "blockType": "reporter",
+   "text": "[Instance]读模拟值",
+   "arguments": {
+    "Instance": {
+     "type": "string",
+     "defaultValue": "pin1"
+    }
+   },
+   "code": "pin1.read_analog()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "setAnalogValue",
+   "blockType": "command",
+   "text": "[Instance]设置模拟输出(PWM) 值[Value]",
+   "arguments": {
+    "Instance": {
+     "type": "string",
+     "defaultValue": "pin1"
+    },
+    "Value": {
+     "type": "number",
+     "defaultValue": 255
+    }
+   },
+   "code": "pin1.write_analog(255)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  }
+ ],
+ "menus": {
+  "boardsInOrderMenu": [
+   {
+    "text": "自动识别",
+    "value": "auto"
+   },
+   {
+    "text": "行空板",
+    "value": "unihiker"
+   },
+   {
+    "text": "Arduino UNO",
+    "value": "uno"
+   },
+   {
+    "text": "Arduino Leonardo",
+    "value": "leonardo"
+   },
+   {
+    "text": "Arduino Nano",
+    "value": "nano"
+   },
+   {
+    "text": "Arduino Mega1280",
+    "value": "mega1280"
+   },
+   {
+    "text": "Arduino Mega2560",
+    "value": "mega2560"
+   },
+   {
+    "text": "micro:bit",
+    "value": "microbit"
+   },
+   {
+    "text": "掌控板",
+    "value": "handpy"
+   },
+   {
+    "text": "虚谷号",
+    "value": "xugu"
+   },
+   {
+    "text": "树莓派",
+    "value": "rpi"
+   },
+   {
+    "text": "Firebeetle ESP32",
+    "value": "firebeetle_esp32"
+   },
+   {
+    "text": "Firebeetle ESP8266",
+    "value": "firebeetle_esp8266"
+   },
+   {
+    "text": "LattePanda",
+    "value": "lp"
+   },
+   {
+    "text": "ESP32",
+    "value": "esp32"
+   },
+   {
+    "text": "ESP8266",
+    "value": "esp8266"
+   },
+   {
+    "text": "哪吒板",
+    "value": "nezha"
+   },
+   {
+    "text": "JH7100",
+    "value": "JH7100"
+   },
+   {
+    "text": "win",
+    "value": "win"
+   }
+  ],
+  "modsInOrderMenu": [
+   {
+    "text": "数字输出",
+    "value": "OUT"
+   },
+   {
+    "text": "数字输入",
+    "value": "IN"
+   },
+   {
+    "text": "模拟输入",
+    "value": "ANALOG"
+   },
+   {
+    "text": "模拟输出",
+    "value": "PWM"
+   },
+   {
+    "text": "无",
+    "value": "NULL"
+   }
+  ]
+ },
+ "extraPrims": [
+  "runtime"
+ ]
+}

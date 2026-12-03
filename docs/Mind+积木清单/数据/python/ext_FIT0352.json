@@ -1,0 +1,341 @@
+{
+ "name": "灯带",
+ "color": [
+  "#9F32F1",
+  null,
+  null
+ ],
+ "blocks": [
+  {
+   "opcode": "neopixelInit",
+   "blockType": "command",
+   "text": "初始化 RGB灯[Np] 引脚[Pin]灯数[Num]",
+   "arguments": {
+    "Np": {
+     "type": "string",
+     "defaultValue": "np1"
+    },
+    "Pin": {
+     "type": "string",
+     "defaultValue": "pin1"
+    },
+    "Num": {
+     "type": "number",
+     "defaultValue": 7
+    }
+   },
+   "code": "np1 = NeoPixel(pin1, 7)\nnp1.brightness(128)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import NeoPixel)",
+     "addImport(from pinpong.board import Board)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 2)"
+    ]
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "setNeopixel",
+   "blockType": "command",
+   "text": "[Np]设置第[No]个灯的颜色[Color]",
+   "arguments": {
+    "Np": {
+     "type": "string",
+     "defaultValue": "np1"
+    },
+    "No": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "Color": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "np1[0] = ",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "showColorFromWith",
+   "blockType": "command",
+   "text": "RGB灯[Np] 灯号 [NUM1] 到 [NUM2] 显示颜色 [COLOR]",
+   "arguments": {
+    "Np": {
+     "type": "string",
+     "defaultValue": "np1"
+    },
+    "NUM1": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "NUM2": {
+     "type": "number",
+     "defaultValue": 4
+    },
+    "COLOR": {
+     "type": "colour_palette"
+    }
+   },
+   "code": "np1.range_color(0,4,)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "showGradientColor",
+   "blockType": "command",
+   "text": "RGB灯[Np] 灯号 [NUM1] 到 [NUM2] 显示渐变颜色 色调从 [COLOR1] 到 [COLOR2]",
+   "arguments": {
+    "Np": {
+     "type": "string",
+     "defaultValue": "np1"
+    },
+    "NUM1": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "NUM2": {
+     "type": "number",
+     "defaultValue": 4
+    },
+    "COLOR1": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 360,
+      "rangeMin": 1
+     },
+     "defaultValue": 1
+    },
+    "COLOR2": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 360,
+      "rangeMin": 1
+     },
+     "defaultValue": 360
+    }
+   },
+   "code": "np1.rainbow(0,4,1,360)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "color",
+   "blockType": "reporter",
+   "text": "红[Red]绿[Green]蓝[Blue]",
+   "arguments": {
+    "Red": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 255,
+      "rangeMin": 0
+     },
+     "defaultValue": 255
+    },
+    "Green": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 255,
+      "rangeMin": 0
+     },
+     "defaultValue": 255
+    },
+    "Blue": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 255,
+      "rangeMin": 0
+     },
+     "defaultValue": 255
+    }
+   },
+   "code": "(255,255,255)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "brightness",
+   "blockType": "command",
+   "text": "RGB灯[Np] 设置亮度[BRIGHTNESS]",
+   "arguments": {
+    "Np": {
+     "type": "string",
+     "defaultValue": "np1"
+    },
+    "BRIGHTNESS": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 255,
+      "rangeMin": 0
+     },
+     "defaultValue": 255
+    }
+   },
+   "code": "np1.brightness(255)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "neopixelClearSingle",
+   "blockType": "command",
+   "text": "RGB灯[Np] 熄灭第[No]个灯",
+   "arguments": {
+    "Np": {
+     "type": "string",
+     "defaultValue": "np1"
+    },
+    "No": {
+     "type": "number",
+     "defaultValue": 0
+    }
+   },
+   "code": "np1[0] = (0,0,0)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "neopixelClearMultiple",
+   "blockType": "command",
+   "text": "RGB灯[Np] 熄灭灯号 [NUM1] 到 [NUM2]",
+   "arguments": {
+    "Np": {
+     "type": "string",
+     "defaultValue": "np1"
+    },
+    "NUM1": {
+     "type": "number",
+     "defaultValue": 0
+    },
+    "NUM2": {
+     "type": "number",
+     "defaultValue": 4
+    }
+   },
+   "code": "np1.range_color(0,4,0x000000)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "neopixelClear",
+   "blockType": "command",
+   "text": "RGB灯[Np] 全部熄灭",
+   "arguments": {
+    "Np": {
+     "type": "string",
+     "defaultValue": "np1"
+    }
+   },
+   "code": "np1.clear()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "shiftPixelsToShow",
+   "blockType": "command",
+   "text": "RGB灯[Np] 移动 [NUM] 单位",
+   "arguments": {
+    "Np": {
+     "type": "string",
+     "defaultValue": "np1"
+    },
+    "NUM": {
+     "type": "number",
+     "defaultValue": 0
+    }
+   },
+   "code": "np1.shift(0)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "rotatePixelsToShow",
+   "blockType": "command",
+   "text": "RGB灯[Np] 循环移动 [NUM] 单位",
+   "arguments": {
+    "Np": {
+     "type": "string",
+     "defaultValue": "np1"
+    },
+    "NUM": {
+     "type": "number",
+     "defaultValue": 0
+    }
+   },
+   "code": "np1.rotate(0)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  }
+ ],
+ "menus": {},
+ "extraPrims": [
+  "runtime"
+ ]
+}

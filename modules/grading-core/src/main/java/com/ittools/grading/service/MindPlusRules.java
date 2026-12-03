@@ -26,6 +26,9 @@ final class MindPlusRules {
         c.put("MP_HAS_BLOCK", new String[]{"Mind+ 使用了积木", "积木名称（可写中文别名或 opcode 片段，多个用 | 分隔，全部用到才得分，如 getSoundIntensity|displayInLine）", "每个积木最少个数（默认 1）", "", "mp,mpcode"});
         c.put("MP_BLOCK_IN", new String[]{"Mind+ 积木放在指定积木里面", "里面的积木（如 getSoundIntensity）", "外层积木（如 control_loop、control_if）", "", "mp,mpcode"});
         c.put("MP_COMPARE_FILLED", new String[]{"Mind+ 比较积木已填入数值", "比较积木（默认 大于|小于）", "至少几个比较积木填了数值（默认 1）", "不算填写的默认值（如 50，Mind+ 2 的比较积木默认就是 50）", "mp,mpcode"});
+        c.put("MP_INPUT", new String[]{"Mind+ 指定积木的输入",
+                "积木的 opcode 或扩展 opcode 后缀", "输入名或路径，例如 CONDITION:operator_equals.OPERAND2",
+                "预期值（区分大小写），或 @ 后接所需积木 opcode 后缀", "mp,mpcode"});
         c.put("MP_VALUE", new String[]{"Mind+ 填写了数值或文字", "须出现的数值或文字（多个用 | 分隔，全部出现才得分，如 2000|警报）", "", "", "mp,mpcode"});
         c.put("MP_MQTT", new String[]{"Mind+ MQTT 设置正确（平台、服务器、主题）",
                 "主题（可用 {{MQTT项目}} {{配对号}} {{组号}} {{角色}}，如 {{MQTT项目}}/Bell{{配对号}}；多个用 | 分隔，全部设置了才得分；留空不查主题）",
@@ -151,6 +154,28 @@ final class MindPlusRules {
         return false;
     }
 
+    private static boolean exactOpcode(String actual, String expected) {
+        return actual.equals(expected) || actual.endsWith("_" + expected);
+    }
+
+    private static boolean hasInput(Program program, JsonNode block, String route, String expected) {
+        String[] segments = route.split("\\.");
+        for (int i = 0; i < segments.length; i++) {
+            String[] segment = segments[i].split(":", 2);
+            // Scratch inputs 中第 1 项是当前连接，第 2 项可能是被覆盖的默认值。
+            JsonNode value = "next".equals(segment[0]) ? block.path("next") : block.path("inputs").path(segment[0]).path(1);
+            if (i == segments.length - 1) {
+                if (expected.startsWith("@")) return value.isTextual()
+                        && exactOpcode(program.opcode(value.asText()), expected.substring(1));
+                return value.isArray() && value.path(0).asInt(-1) >= 4
+                        && value.path(0).asInt(-1) <= 10 && expected.equals(value.path(1).asText());
+            }
+            block = program.blocks.get(value.asText());
+            if (block == null || (segment.length == 2 && !exactOpcode(block.path("opcode").asText(), segment[1]))) return false;
+        }
+        return false;
+    }
+
     static GradingEngine.Check check(Program p, GradingEngine.Rule r) {
         switch (r.type) {
             case "MP_HAS_BLOCK": {
@@ -196,6 +221,14 @@ final class MindPlusRules {
                     }
                 }
                 return new GradingEngine.Check(filled >= min, total == 0 ? "没有用到比较积木" : "共 " + total + " 个比较积木，" + filled + " 个填了数值");
+            }
+            case "MP_INPUT": {
+                if (r.p1 == null || r.p2 == null || r.p3 == null) {
+                    return new GradingEngine.Check(false, "请设置积木、输入位置和预期值");
+                }
+                boolean ok = p.blocks.values().stream().anyMatch(block ->
+                        exactOpcode(block.path("opcode").asText(), r.p1) && hasInput(p, block, r.p2, r.p3));
+                return new GradingEngine.Check(ok, ok ? "输入位置与内容正确" : "请核对任务单要求的积木位置和输入内容");
             }
             case "MP_VALUE": {
                 List<String> missing = new ArrayList<>();

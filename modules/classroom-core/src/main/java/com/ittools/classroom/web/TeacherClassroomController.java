@@ -62,6 +62,18 @@ public class TeacherClassroomController {
         return ApiResponse.ok(terms.list());
     }
 
+    @GetMapping("/courses/{id}/videos")
+    public ApiResponse<List<Map<String, Object>>> courseVideos(@PathVariable Long id) {
+        return ApiResponse.ok(courses.courseVideos(CurrentUser.id(), id));
+    }
+
+    @PostMapping("/courses/{id}/videos/replace")
+    public ApiResponse<Void> replaceCourseVideo(@PathVariable Long id, @RequestParam String name,
+                                               @RequestParam MultipartFile file) {
+        courses.replaceCourseVideo(CurrentUser.id(), id, name, file);
+        return ApiResponse.ok(null);
+    }
+
     /** 学生登入记录（原 stulog）：from/to 为 yyyy-MM-dd，含首尾两天。 */
     @GetMapping("/login-logs")
     public ApiResponse<java.util.List<Map<String, Object>>> loginLogs(@RequestParam Long classId, @RequestParam String from, @RequestParam String to) {
@@ -123,6 +135,13 @@ public class TeacherClassroomController {
         return ApiResponse.ok(null);
     }
 
+    @PutMapping("/courses/{id}/group-defaults")
+    public ApiResponse<Map<String, Object>> updateGroupDefaults(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Body b = Body.of(body);
+        return ApiResponse.ok(courses.updateGroupDefaults(CurrentUser.id(), id,
+                b.intv("groupCount", 0), b.intv("maxSize", 0), b.bool("joinOpen", false)));
+    }
+
     @PostMapping("/courses/{id}/copy")
     public ApiResponse<Map<String, Object>> copyCourse(@PathVariable Long id, @RequestParam(required = false) Long termId) {
         return ApiResponse.ok(courses.copy(CurrentUser.id(), id, termId));
@@ -159,7 +178,8 @@ public class TeacherClassroomController {
     public ApiResponse<Map<String, Object>> start(@RequestBody Map<String, Object> body) {
         Body b = Body.of(body);
         return ApiResponse.ok(lessons.start(CurrentUser.id(), b.reqLng("courseId", "课程"), b.reqLng("classId", "班级"),
-                b.lng("groupModelId")));
+                b.lng("groupModelId"), b.intv("groupCount"), b.intv("maxSize"),
+                b.has("joinOpen") ? b.bool("joinOpen", false) : null));
     }
 
     @GetMapping("/lessons")
@@ -198,6 +218,13 @@ public class TeacherClassroomController {
         Map<String, Boolean> enabled = new HashMap<>();
         for (Map.Entry<String, Object> e : body.entrySet()) enabled.put(e.getKey(), Boolean.valueOf(String.valueOf(e.getValue())));
         return ApiResponse.ok(lessons.setFeatures(CurrentUser.id(), id, enabled));
+    }
+
+    /** 这堂课图形化编程默认运行方式：body {"mode": "HARDWARE" | "SIM" | ""}，空 = 跟系统设置。 */
+    @PutMapping("/lessons/{id}/mp-run-mode")
+    public ApiResponse<Map<String, Object>> setMpRunMode(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Object m = body.get("mode");
+        return ApiResponse.ok(lessons.setMpRunMode(CurrentUser.id(), id, m == null ? null : String.valueOf(m)));
     }
 
     /** 撤销课堂（原 coursemanage“撤销”）：清除本堂课全部学习记录。 */

@@ -470,6 +470,141 @@
       '        from machine import Timer\n' +
       '        Timer(1).init(period=50, mode=Timer.PERIODIC, callback=lambda t: _bg_once())'
   };
+  // 模拟运行（浏览器里的虚拟掌控板，js/sim/）用的辅助函数：要等待的地方改成 await，后台任务改成协程，
+  // 不连真的网络和串口。其余辅助函数和上传到板子的完全一样（mpython 等库由模拟器提供）。
+  var SIM_HELPERS = {
+    tone:
+      '_bpm = 120\n' +
+      '_beat_ticks = 4\n' +
+      '_buzz_pin = None\n' +
+      'def _music_kw():\n' +
+      '    return {}\n' +
+      'async def _tone(freq, beat):\n' +
+      '    ms = int(_num(beat) * 60000 / _bpm)\n' +
+      '    music.pitch(int(_num(freq)), ms)\n' +
+      '    await _sleep(ms / 1000)\n' +
+      'def _tone_bg(freq):\n' +
+      '    music.pitch(int(_num(freq)), -1)\n' +
+      'async def _mplay(m, wait, loop):\n' +
+      '    await music.play_async(m, wait, loop)',
+    serial:
+      '_uarts = {}\n' +
+      'def _ser_ready(port):\n' +
+      '    return _sim_ser_ready()\n' +
+      'def _ser_read(port):\n' +
+      '    return _sim_ser_read1()\n' +
+      'async def _ser_readline(port):\n' +
+      '    return (await _sim_ser_line()).strip()\n' +
+      'async def _ser_parse(port, kind):\n' +
+      '    s = await _ser_readline(port)\n' +
+      '    if kind == "string":\n' +
+      '        return s\n' +
+      '    try:\n' +
+      '        return int(float(s)) if kind == "int" else float(s)\n' +
+      '    except Exception:\n' +
+      '        return 0\n' +
+      'def _ser_send(port, way, v, nl):\n' +
+      '    if way == "HEX output":\n' +
+      '        try:\n' +
+      '            s = hex(int(_num(v)))[2:].upper()\n' +
+      '        except Exception:\n' +
+      '            s = _str(v)\n' +
+      '    else:\n' +
+      '        s = _str(v)\n' +
+      '    if port in _uarts:\n' +
+      '        s = "[" + port + "] " + s\n' +
+      '    print(s, end="\\n" if nl else "")\n' +
+      'def _ser_map(port, rx, tx, baud):\n' +
+      '    _uarts[port] = True\n' +
+      '    print("[模拟] " + port + " 接到引脚 RX=" + str(rx) + " TX=" + str(tx) + "，发出的内容显示在这里")',
+    wifi:
+      'import network\n' +
+      '_wlan = network.WLAN(network.STA_IF)\n' +
+      '_wifi_dbg = []\n' +
+      'def _wifi_debug(msg, code):\n' +
+      '    for f in _wifi_dbg:\n' +
+      '        _spawn(f, msg, code)\n' +
+      'async def _wifi_connect(ssid, pwd):\n' +
+      '    _wlan.active(True)\n' +
+      '    _wifi_debug("Wi-Fi 开始连接 " + _str(ssid), 0)\n' +
+      '    _wlan.connect(_str(ssid), _str(pwd))\n' +
+      '    while not _wlan.isconnected():\n' +
+      '        await _sleep(0.2)\n' +
+      '    _wifi_debug("Wi-Fi 已连接 " + _wlan.ifconfig()[0], 0)\n' +
+      'def _wifi_ip(k):\n' +
+      '    c = _wlan.ifconfig()\n' +
+      '    return {"getWiFiLocalIP": c[0], "getWiFiNetmask": c[1], "getGateway": c[2], "getDNS": c[3]}.get(k, c[0])\n' +
+      '_ap = None\n' +
+      'def _wifi_ap(ssid, pwd):\n' +
+      '    global _ap\n' +
+      '    _ap = network.WLAN(network.AP_IF)\n' +
+      '    _ap.active(True)\n' +
+      '    _ap.config(essid=_str(ssid), password=_str(pwd))\n' +
+      'def _wifi_ap_ip():\n' +
+      '    return _ap.ifconfig()[0] if _ap else "0.0.0.0"',
+    mqtt:
+      'import json as ujson\n' +
+      'class _MQ:\n' +
+      '    def __init__(self):\n' +
+      '        self.ok = False\n' +
+      '        self.cfg = None\n' +
+      '        self.topics = ["", "", "", "", ""]\n' +
+      '        self.subs = []\n' +
+      '        self.handlers = []\n' +
+      '    def init(self, settings):\n' +
+      '        s = ujson.loads(settings)\n' +
+      '        p = s.get("params", {})\n' +
+      '        self.cfg = p.get("siotwww") or p.get("server") or "127.0.0.1"\n' +
+      '        self.topics = [p.get("topic", ""), p.get("topic_1", ""), p.get("topic_2", ""), p.get("topic_3", ""), p.get("topic_4", "")]\n' +
+      '    def topic(self, k):\n' +
+      '        if isinstance(k, str) and k.startswith("Topic_"):\n' +
+      '            return self.topics[int(k[6:])]\n' +
+      '        return _str(k)\n' +
+      '    def _cb(self, t, m):\n' +
+      '        for topic, want, f in self.handlers:\n' +
+      '            if self.topic(topic) == t and (want is None or _str(want) == m):\n' +
+      '                _spawn(f, m)\n' +
+      '    def connect(self):\n' +
+      '        if not self.cfg:\n' +
+      '            print("先用“MQTT 初始化参数”设置服务器")\n' +
+      '            return\n' +
+      '        self.ok = _sim_mqtt_connect(self.cfg, [x for x in self.topics if x] + self.subs, self._cb)\n' +
+      '    def disconnect(self):\n' +
+      '        self.ok = False\n' +
+      '    def publish(self, topic, msg):\n' +
+      '        if not self.ok:\n' +
+      '            print("MQTT 还没连接，消息没发出去")\n' +
+      '            return\n' +
+      '        _sim_mqtt_publish(self.topic(topic), _str(msg))\n' +
+      '    def subscribe(self, topic):\n' +
+      '        t = self.topic(topic)\n' +
+      '        if t not in self.subs:\n' +
+      '            self.subs.append(t)\n' +
+      '        if self.ok:\n' +
+      '            _sim_mqtt_subscribe(t)\n' +
+      '    def on(self, topic, want, f):\n' +
+      '        self.handlers.append((topic, want, f))\n' +
+      '_mq = _MQ()',
+    bg:
+      '_bg_tasks = []\n' +
+      '_bg_on = False\n' +
+      'def _bg_once():\n' +
+      '    for f in _bg_tasks:\n' +
+      '        try:\n' +
+      '            f()\n' +
+      '        except Exception as e:\n' +
+      '            print("后台出错：", e)\n' +
+      'async def _bg_run():\n' +
+      '    while True:\n' +
+      '        _bg_once()\n' +
+      '        await _sleep(0.02)\n' +
+      'def _bg_need():\n' +
+      '    global _bg_on\n' +
+      '    if _bg_on:\n' +
+      '        return\n' +
+      '    _bg_on = True\n' +
+      '    _spawn(_bg_run)'
+  };
   // 辅助函数之间的依赖
   var NEEDS = {
     num: [], cmp: [], str: [], map: ['num'], substr: ['str', 'num'], find: ['str'], listfind: ['str'],
@@ -480,8 +615,9 @@
   var ORDER = ['mpython', 'machine', 'time', 'math', 'random', 'music', 'num', 'cmp', 'str', 'map', 'substr', 'find', 'listfind', 'pins',
     'screen', 'rgb', 'tone', 'touch', 'accel', 'gesture', 'btn', 'serial', 'bg', 'wifi', 'mqtt'];
 
-  function Gen(ws) {
+  function Gen(ws, opts) {
     this.ws = ws;
+    this.sim = !!(opts && opts.sim);
     this.use_ = {};
     this.varNames = {};
     this.procs = {};
@@ -665,7 +801,9 @@
       case 'esp32_getBrightness': this.use('rgb'); return ['_rgb_b', 'num'];
       case 'esp32_havenumberread': this.use('serial'); return ['_ser_ready(' + pyStr(f('SERIAL')) + ')', 'bool'];
       case 'esp32_readserialdata': this.use('serial'); return ['_ser_read(' + pyStr(f('SERIAL')) + ')', 'str'];
-      case 'esp32_readserialIntfloat': this.use('serial'); return ['_ser_parse(' + pyStr(f('SERIAL')) + ', ' + pyStr(f('READTYPE')) + ')', 'any'];
+      case 'esp32_readserialIntfloat':
+        this.use('serial');
+        return [(this.sim ? '(await ' : '') + '_ser_parse(' + pyStr(f('SERIAL')) + ', ' + pyStr(f('READTYPE')) + ')' + (this.sim ? ')' : ''), 'any'];
       case 'esp32_getNumOfFloat': this.use('num'); return ['round(float(_num(' + this.v(block, 'TARGET') + ')), int(_num(' + this.v(block, 'NNUMS') + ')))', 'num'];
       case 'esp32_digitalRead': return [this.pinRead(f('PIN'), 'digital'), 'num'];
       case 'esp32_analogRead': return [this.pinRead(f('PIN'), 'analog'), 'num'];
@@ -710,14 +848,23 @@
     var code = t ? this.stack(t) : '';
     return indent(code || 'pass\n');
   };
+  // 循环体：模拟运行时每圈先让一下（虚拟板子才能响应按键、刷新屏幕，“停止”也停得下来）
+  Gen.prototype.loop = function (block, name) {
+    if (!this.sim) return this.sub(block, name);
+    var t = block.getInputTargetBlock(name);
+    return indent('await _tick()\n' + (t ? this.stack(t) : ''));
+  };
 
   Gen.prototype.stmt = function (block) {
     var t = block.type, s = short(t), self = this;
     var f = function (n) { return block.getFieldValue(n); };
+    var aw = this.sim ? 'await ' : '';
     switch (t) {
-      case 'control_wait': this.use('time'); return 'time.sleep(' + this.n(block, 'DURATION') + ')\n';
-      case 'control_repeat': return 'for _i in range(int(' + this.n(block, 'TIMES') + ')):\n' + this.sub(block, 'SUBSTACK');
-      case 'control_forever': return 'while True:\n' + this.sub(block, 'SUBSTACK');
+      case 'control_wait':
+        if (this.sim) return 'await _sleep(' + this.n(block, 'DURATION') + ')\n';
+        this.use('time'); return 'time.sleep(' + this.n(block, 'DURATION') + ')\n';
+      case 'control_repeat': return 'for _i in range(int(' + this.n(block, 'TIMES') + ')):\n' + this.loop(block, 'SUBSTACK');
+      case 'control_forever': return 'while True:\n' + this.loop(block, 'SUBSTACK');
       case 'control_if': return 'if ' + this.b(block, 'CONDITION') + ':\n' + this.sub(block, 'SUBSTACK');
       case 'control_if_else':
         return 'if ' + this.b(block, 'CONDITION') + ':\n' + this.sub(block, 'SUBSTACK') + 'else:\n' + this.sub(block, 'SUBSTACK2');
@@ -727,8 +874,10 @@
         if (block.getInput('ELSE')) code += 'else:\n' + this.sub(block, 'ELSE');
         return code;
       }
-      case 'control_wait_until': this.use('time'); return 'while not ' + this.b(block, 'CONDITION') + ':\n' + IND + 'time.sleep_ms(10)\n';
-      case 'control_repeat_until': return 'while not ' + this.b(block, 'CONDITION') + ':\n' + this.sub(block, 'SUBSTACK');
+      case 'control_wait_until':
+        if (this.sim) return 'while not ' + this.b(block, 'CONDITION') + ':\n' + IND + 'await _sleep(0.01)\n';
+        this.use('time'); return 'while not ' + this.b(block, 'CONDITION') + ':\n' + IND + 'time.sleep_ms(10)\n';
+      case 'control_repeat_until': return 'while not ' + this.b(block, 'CONDITION') + ':\n' + this.loop(block, 'SUBSTACK');
       case 'data_setvariableto': return this.fieldVar(block, 'VARIABLE', 'number') + ' = ' + this.n(block, 'VALUE') + '\n';
       case 'data_changevariableby': {
         var vn = this.fieldVar(block, 'VARIABLE', 'number');
@@ -751,7 +900,7 @@
         if (!p) return '';
         var ids = block.argumentIds_ || [];
         var args = ids.map(function (id) { return self.value(block, id, ['0', 'num'])[0]; });
-        return p.name + '(' + args.join(', ') + ')\n';
+        return aw + p.name + '(' + args.join(', ') + ')\n';
       }
     }
     switch (s) {
@@ -798,6 +947,7 @@
         var rep = f('REPEAT');
         var wait = rep === 'Once' || rep === 'Forever' ? 'True' : 'False';
         var loop = rep === 'Forever' || rep === 'ForeverInBackground' ? 'True' : 'False';
+        if (this.sim) return 'await _mplay(music.' + f('MUSIC') + ', ' + wait + ', ' + loop + ')\n';
         return 'music.play(music.' + f('MUSIC') + ', wait=' + wait + ', loop=' + loop + ', **_music_kw())\n';
       }
       case 'esp32_musicSetTempo':
@@ -808,7 +958,7 @@
         var beat = block.getInputTargetBlock('BEAT');
         var bv = beat && /_menu_/.test(beat.type) ? String(beat.getFieldValue('beatMenu')) : null;
         var beatCode = bv ? (bv.indexOf('/') > 0 ? '(' + bv.replace('/', ' / ') + ')' : bv) : this.n(block, 'BEAT');
-        return '_tone(' + this.v(block, 'NOTE') + ', ' + beatCode + ')\n';
+        return aw + '_tone(' + this.v(block, 'NOTE') + ', ' + beatCode + ')\n';
       }
       case 'esp32_backgroundSetBuzzerFreq': this.use('tone'); return '_tone_bg(' + this.v(block, 'NOTE') + ')\n';
       case 'esp32_buzzerSwitch': this.use('tone'); return 'music.stop(**_music_kw())\n';
@@ -851,7 +1001,7 @@
         return '_pin(' + ap + ', PinMode.PWM).write_analog(' + av + ')\n';
       }
       // Wi-Fi
-      case 'wifiConnectByPwd': this.use('wifi'); return '_wifi_connect(' + this.v(block, 'ACCOUNT') + ', ' + this.v(block, 'PASSWORD') + ')\n';
+      case 'wifiConnectByPwd': this.use('wifi'); return aw + '_wifi_connect(' + this.v(block, 'ACCOUNT') + ', ' + this.v(block, 'PASSWORD') + ')\n';
       case 'wifiDisConnected': this.use('wifi'); return '_wlan.disconnect()\n';
       case 'wifiSetSoftAP': this.use('wifi'); return '_wifi_ap(' + this.v(block, 'ACCOUNT2') + ', ' + this.v(block, 'PASSWORD2') + ')\n';
       // MQTT
@@ -893,6 +1043,7 @@
     var s = short(block.type), f = function (k) { return block.getFieldValue(k); };
     var body = this.stack(block.getNextBlock());
     var fn = '_on_' + n;
+    var call = this.sim ? '_spawn(' + fn + ')' : fn + '()';
     var reg = '';
     var params = '';
     switch (s) {
@@ -904,7 +1055,7 @@
           var key = '_ab_' + n;
           reg = key + ' = [False]\n' +
             'def ' + key + '_chk():\n' + IND + 'now = _btn("AB", True)\n' + IND + 'if now != ' + key + '[0]:\n' + IND + IND + key + '[0] = now\n' +
-            IND + IND + 'if now == ' + (evt === 'pressed' ? 'True' : 'False') + ':\n' + IND + IND + IND + fn + '()\n' +
+            IND + IND + 'if now == ' + (evt === 'pressed' ? 'True' : 'False') + ':\n' + IND + IND + IND + call + '\n' +
             '_bg_tasks.append(' + key + '_chk)\n_bg_need()\n';
         } else {
           this.use('mpython');
@@ -922,7 +1073,7 @@
         this.use('gesture'); this.use('bg');
         var gk = '_g_' + n;
         reg = gk + ' = [False]\n' +
-          'def ' + gk + '_chk():\n' + IND + 'now = _gesture(' + pyStr(f('GESTURE')) + ')\n' + IND + 'if now and not ' + gk + '[0]:\n' + IND + IND + fn + '()\n' + IND + gk + '[0] = now\n' +
+          'def ' + gk + '_chk():\n' + IND + 'now = _gesture(' + pyStr(f('GESTURE')) + ')\n' + IND + 'if now and not ' + gk + '[0]:\n' + IND + IND + call + '\n' + IND + gk + '[0] = now\n' +
           '_bg_tasks.append(' + gk + '_chk)\n_bg_need()\n';
         break;
       }
@@ -944,7 +1095,7 @@
       default:
         return null;
     }
-    return { def: 'def ' + fn + '(' + params + '):\n' + '@@GLOBALS@@' + indent(body || 'pass\n'), reg: reg };
+    return { def: (this.sim ? 'async ' : '') + 'def ' + fn + '(' + params + '):\n' + '@@GLOBALS@@' + indent(body || 'pass\n'), reg: reg };
   };
 
   // ---------------- 函数（自定义模块）----------------
@@ -966,13 +1117,14 @@
     this.argNames = argMap;
     var body = this.stack(p.def.getNextBlock());
     this.argNames = null;
-    return 'def ' + p.name + '(' + params.join(', ') + '):  # ' + p.proto.getProcCode().replace(/%[sbn]/g, '()') + '\n@@GLOBALS@@' + indent(body || 'pass\n');
+    return (this.sim ? 'async ' : '') + 'def ' + p.name + '(' + params.join(', ') + '):  # ' + p.proto.getProcCode().replace(/%[sbn]/g, '()') + '\n@@GLOBALS@@' + indent(body || 'pass\n');
   };
 
   // ---------------- 整个程序 ----------------
   window.MPCodegen = {
-    generate: function (ws) {
-      var g = new Gen(ws);
+    // opts.sim：生成给模拟器跑的版本（等待改成 await，主程序包成协程）；代码区和上传用的都是普通版本
+    generate: function (ws, opts) {
+      var g = new Gen(ws, opts);
       var tops = ws.getTopBlocks(true);
       g.collectProcs(tops);
       var procDefs = [], hats = [], main = '', hasMain = false, n = 0;
@@ -998,12 +1150,16 @@
       });
       var globals = g.globalsLine();
       var head = [];
-      ORDER.forEach(function (k) { if (g.use_[k]) head.push(HELPERS[k]); });
+      ORDER.forEach(function (k) { if (g.use_[k]) head.push(g.sim && SIM_HELPERS[k] ? SIM_HELPERS[k] : HELPERS[k]); });
       var parts = [head.join('\n')];
       if (varLines.length) parts.push(varLines.join('\n'));
       procDefs.forEach(function (d) { parts.push(d.replace('@@GLOBALS@@', globals)); });
       hats.forEach(function (h) { parts.push(h.def.replace('@@GLOBALS@@', globals) + h.reg); });
-      if (main) parts.push(main.trim());
+      if (g.sim) {
+        // 主程序放进协程里跑：变量和主程序里会改的辅助变量都要声明成全局
+        var gl = Object.keys(g.varNames).map(function (k) { return g.varNames[k]; }).concat(['_lw', '_bpm', '_beat_ticks', '_buzz_pin']);
+        parts.push('async def _main():\n' + IND + 'global ' + gl.join(', ') + '\n' + indent(main.trim() ? main : 'pass\n') + '\n_run(_main)');
+      } else if (main) parts.push(main.trim());
       // 生成的代码里不留注释（只删整行注释，字符串里的内容不受影响）
       var code = parts.filter(function (x) { return x; }).join('\n\n').split('\n')
         .filter(function (l) { return !/^\s*#/.test(l); }).join('\n');

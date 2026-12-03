@@ -12,16 +12,28 @@ import org.springframework.http.*;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
+import javax.websocket.ClientEndpointConfig;
+import javax.websocket.ContainerProvider;
+import javax.websocket.Endpoint;
+import javax.websocket.EndpointConfig;
+import javax.websocket.MessageHandler;
+import javax.websocket.Session;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
+import java.net.URI;
+import java.nio.ByteBuffer;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -105,8 +117,7 @@ class MqttBrokerIT extends AbstractPostgresIT {
         return body;
     }
 
-    /** 连接，返回 CONNACK 返回码（0 = 接受） */
-    private static int connect(Socket s, String clientId, String user, String pass) throws Exception {
+    private static byte[] connectPacket(String clientId, String user, String pass) {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         str(b, "MQTT");
         b.write(4);            // 3.1.1
@@ -116,7 +127,12 @@ class MqttBrokerIT extends AbstractPostgresIT {
         str(b, clientId);
         str(b, user);
         str(b, pass);
-        s.getOutputStream().write(packet(0x10, b));
+        return packet(0x10, b);
+    }
+
+    /** 连接，返回 CONNACK 返回码（0 = 接受） */
+    private static int connect(Socket s, String clientId, String user, String pass) throws Exception {
+        s.getOutputStream().write(connectPacket(clientId, user, pass));
         byte[] ack = read(s.getInputStream());
         assertThat(ack[0] & 0xF0).isEqualTo(0x20);
         return ack[2];
@@ -131,13 +147,17 @@ class MqttBrokerIT extends AbstractPostgresIT {
         s.getOutputStream().flush();
     }
 
-    private static void subscribe(Socket s, String filter) throws Exception {
+    private static byte[] subscribePacket(String filter) {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         b.write(0);
         b.write(1);            // packet id
         str(b, filter);
         b.write(0);            // QoS 0
-        s.getOutputStream().write(packet(0x82, b));
+        return packet(0x82, b);
+    }
+
+    private static void subscribe(Socket s, String filter) throws Exception {
+        s.getOutputStream().write(subscribePacket(filter));
         byte[] ack = read(s.getInputStream());
         assertThat(ack[0] & 0xF0).isEqualTo(0x90);
     }
@@ -233,8 +253,33 @@ class MqttBrokerIT extends AbstractPostgresIT {
         assertThat(sv.get("devices").size()).isEqualTo(2);
         assertThat(sv.get("username").asText()).isEqualTo("siot");
 
-        // 老师从网页发一条
-        call(t, HttpMethod.POST, "/api/teacher/lessons/" + lid + "/mqtt/publish", map("device", "G02", "payload", "网页发的"));
+        LinkedBlockingQueue<byte[]> packets = new LinkedBlockingQueue<>();
+        ClientEndpointConfig wsConfig = ClientEndpointConfig.Builder.create()
+                .preferredSubprotocols(Collections.singletonList("mqtt")).build();
+        Endpoint endpoint = new Endpoint() {
+            @Override
+            public void onOpen(Session session, EndpointConfig config) {
+                session.addMessageHandler(ByteBuffer.class, (MessageHandler.Whole<ByteBuffer>) buffer -> {
+                    byte[] frame = new byte[buffer.remaining()];
+                    buffer.get(frame);
+                    packets.add(frame);
+                });
+            }
+        };
+        try (Session ws = ContainerProvider.getWebSocketContainer().connectToServer(endpoint, wsConfig,
+                new URI("ws://127.0.0.1:" + port + "/mqtt"))) {
+            assertThat(ws.getNegotiatedSubprotocol()).isEqualTo("mqtt");
+            ws.getBasicRemote().sendBinary(ByteBuffer.wrap(connectPacket("virtual-board", "siot", "dfrobot")));
+            assertThat(packets.poll(5, TimeUnit.SECONDS)).containsExactly(0x20, 0x02, 0x00, 0x00);
+            ws.getBasicRemote().sendBinary(ByteBuffer.wrap(subscribePacket(project + "/G02")));
+            assertThat(packets.poll(5, TimeUnit.SECONDS)).containsExactly(0x90, 0x03, 0x00, 0x01, 0x00);
+            call(t, HttpMethod.POST, "/api/teacher/lessons/" + lid + "/mqtt/publish", map("device", "G02", "payload", "网页发的"));
+            byte[] frame = packets.poll(5, TimeUnit.SECONDS);
+            assertThat(frame).isNotNull();
+            byte[] received = read(new ByteArrayInputStream(frame));
+            assertThat(received[0] & 0xF0).isEqualTo(0x30);
+            assertThat(new String(received, StandardCharsets.UTF_8)).contains(project + "/G02").endsWith("网页发的");
+        }
         assertThat(device(call(t, HttpMethod.GET, "/api/teacher/lessons/" + lid + "/mqtt", null), "G02")).isNotNull();
         assertThat(call(t, HttpMethod.DELETE, "/api/teacher/lessons/" + lid + "/mqtt", null).asInt()).isEqualTo(3);
         assertThat(call(t, HttpMethod.GET, "/api/teacher/lessons/" + lid + "/mqtt", null).get("devices").size()).isEqualTo(0);

@@ -5,6 +5,7 @@
   var BACKDROP = { name: '背景', dataFormat: 'svg', assetId: 'cd21514d0531fdffb22204e0ec5ed84a', md5ext: 'cd21514d0531fdffb22204e0ec5ed84a.svg', rotationCenterX: 240, rotationCenterY: 180 };
   var BACKDROP_SVG = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /static/sprite/cd21514d0531fdffb22204e0ec5ed84a.svg</pre>\n</body>\n</html>\n';
   var MP_CONFIG = '{"appInfo":{"id":"upload","version":"0.1.0"}}';
+  var MP_CONFIG_PY = '{"appInfo":{"id":"python-block","version":"0.1.0"}}';
 
   'use strict';
   var H = 'dev-DFRobot-handpyEsp32@0.0.6';
@@ -26,7 +27,7 @@
     b.inputList.forEach(function (inp) {
       inp.fieldRow.forEach(function (f) {
         if (!f.name || f.SERIALIZABLE === false) return;
-        if (f instanceof Blockly.FieldVariable) {
+        if (f instanceof Blockly.FieldVariable || (Blockly.FieldVariableGetter && f instanceof Blockly.FieldVariableGetter)) {
           var v = b.workspace.getVariableById(f.getValue());
           j.fields[f.name] = [v ? v.name : f.getText(), f.getValue()];
           if (v && v.type) j.fields[f.name].push(v.type);
@@ -75,6 +76,15 @@
   }
 
   function extensionsOf(blocks) {
+    if (window.MP_IS_PY) {
+      // Python 积木模式没有“设备”，扩展就是积木名前面那一段（如 ext-DFRobot-unihiker@0.0.3）
+      var set = {};
+      Object.keys(blocks).forEach(function (k) {
+        var m = /^((?:ext|dev)-[^_]+@[\d.]+)_/.exec(blocks[k].opcode || '');
+        if (m) set[m[1]] = true;
+      });
+      return Object.keys(set);
+    }
     var ext = [H];
     var all = JSON.stringify(Object.keys(blocks).map(function (k) { return blocks[k].opcode; }));
     if (/ext-DFRobot-WIFI@0\.0\.5/.test(all)) ext.push('ext-DFRobot-WIFI@0.0.5');
@@ -89,7 +99,7 @@
     ws.getAllVariables().forEach(function (v) {
       if (v.type === 'list') lists[v.getId()] = [v.name, []];
       else if (v.type === 'string') strings[v.getId()] = [v.name, ''];
-      else if (v.type === '') variables[v.getId()] = [v.name, 0];
+      else if (v.type === '' || v.type === 'mcnumber') variables[v.getId()] = [v.name, 0];
     });
     var p = {
       targets: [{
@@ -131,6 +141,7 @@
     var code = prim[0], val = prim[1];
     var type;
     if (sp) type = sp.type === 'text' && sp.quote !== false ? 'mp_text_q' : sp.type;
+    else if (code === 10 && opcode === 'data_textsrobotone') type = 'mp_text_q';
     else type = code === 10 ? 'text' : code === 9 ? 'colour_picker' : 'math_number';
     if (type === 'colour_palette') return '<shadow type="colour_palette"><field name="COLOUR">' + esc(val) + '</field></shadow>';
     var field = type === 'text' || type === 'mp_text_q' ? 'TEXT' : type === 'piano' ? 'PIANO' : 'NUM';
@@ -153,8 +164,10 @@
     }
     Object.keys(b.fields || {}).forEach(function (k) {
       var f = b.fields[k];
-      if (f[1] && /^(VARIABLE|LIST\d?|STRING)$/.test(k)) {
-        var vtype = f[2] || (k.indexOf('LIST') === 0 ? 'list' : k === 'STRING' ? 'string' : '');
+      // 平台以前存的变量圆角积木只存了变量编号（[编号, null]）：按编号找回变量名
+      if (!f[1] && /^(VARIABLE|LIST\d?|STRING|MCNUMBER)$/.test(k) && LOAD_VARS[f[0]]) f = [LOAD_VARS[f[0]], f[0]];
+      if (f[1] && /^(VARIABLE|LIST\d?|STRING|MCNUMBER)$/.test(k)) {
+        var vtype = k === 'MCNUMBER' ? 'mcnumber' : f[2] || (k.indexOf('LIST') === 0 ? 'list' : k === 'STRING' ? 'string' : '');
         x += '<field name="' + k + '" id="' + esc(f[1]) + '" variabletype="' + esc(vtype) + '">' + esc(f[0]) + '</field>';
       } else {
         x += '<field name="' + esc(k) + '">' + esc(f[0]) + '</field>';
@@ -183,6 +196,7 @@
     return x;
   }
 
+  var LOAD_VARS = {};
   function chainXml(id, blocks) {
     var b = blocks[id];
     if (!b) return '';
@@ -196,8 +210,12 @@
     // Mind+ 1.x：{page0: {targets}}
     if (!targets.length) Object.keys(project).forEach(function (k) { if (project[k] && project[k].targets) targets = targets.concat(project[k].targets); });
     var xml = '<xml xmlns="http://www.w3.org/1999/xhtml"><variables>';
+    LOAD_VARS = {};
     targets.forEach(function (t) {
-      Object.keys(t.variables || {}).forEach(function (id) { xml += '<variable type="" id="' + esc(id) + '">' + esc(t.variables[id][0]) + '</variable>'; });
+      ['variables', 'strings', 'lists'].forEach(function (g) { Object.keys(t[g] || {}).forEach(function (id) { LOAD_VARS[id] = t[g][id][0]; }); });
+    });
+    targets.forEach(function (t) {
+      Object.keys(t.variables || {}).forEach(function (id) { xml += '<variable type="' + (window.MP_IS_PY ? 'mcnumber' : '') + '" id="' + esc(id) + '">' + esc(t.variables[id][0]) + '</variable>'; });
       Object.keys(t.strings || {}).forEach(function (id) { xml += '<variable type="string" id="' + esc(id) + '">' + esc(t.strings[id][0]) + '</variable>'; });
       Object.keys(t.lists || {}).forEach(function (id) { xml += '<variable type="list" id="' + esc(id) + '">' + esc(t.lists[id][0]) + '</variable>'; });
     });
@@ -289,8 +307,25 @@
     toMpcode: function (ws, code) {
       var p = toProject(ws, { code: code, savedAt: new Date().toISOString() });
       // 和 Mind+ 存的文件一样带上舞台背景和 config.json，否则 Mind+ 打不开（它要求至少有一个造型）
-      return makeZip([{ name: 'project.json', data: JSON.stringify(p) }, { name: 'config.json', data: MP_CONFIG },
+      return makeZip([{ name: 'project.json', data: JSON.stringify(p) }, { name: 'config.json', data: window.MP_IS_PY ? MP_CONFIG_PY : MP_CONFIG },
         { name: BACKDROP.md5ext, data: BACKDROP_SVG }]);
+    },
+    // 程序是哪块板子的：Python 积木模式（行空板）有“Python主程序开始”或 Python 模式的积木；否则当掌控板（上传模式）
+    boardOf: function (project) {
+      if (!project) return null;
+      var targets = project.targets || [];
+      if (!targets.length) Object.keys(project).forEach(function (k) { if (project[k] && project[k].targets) targets = targets.concat(project[k].targets); });
+      var py = false, up = false;
+      targets.forEach(function (t) {
+        Object.keys(t.blocks || {}).forEach(function (id) {
+          var op = (t.blocks[id] && t.blocks[id].opcode) || '';
+          if (op === 'start' || /^ext-DFRobot-(unihiker|pinpongBase|pyMqtt)@/.test(op) || /^(pythonBase_|data_stringmc|data_setStringtomc|ittools_rfid_|ittools_wifi_)/.test(op)) py = true;
+          if (/^dev-DFRobot-handpy/.test(op) || /^ext-DFRobot-(WIFI|MQTT)@/.test(op)) up = true;
+        });
+      });
+      if (py && !up) return 'unihiker';
+      if (up) return 'handpy';
+      return null;
     },
     fromFile: async function (file) {
       var buf = await file.arrayBuffer();

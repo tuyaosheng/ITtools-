@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ittools.platform.storage.FileStorageService;
 import com.ittools.platform.storage.StoredFile;
+import com.ittools.platform.web.Body;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,6 +81,9 @@ public class CoursePackService {
         course.put("name", c.get("name"));
         course.put("category", c.get("category"));
         course.put("description", c.get("description"));
+        course.put("defaultGroupCount", c.get("defaultGroupCount"));
+        course.put("defaultGroupMaxSize", c.get("defaultGroupMaxSize"));
+        course.put("defaultGroupJoinOpen", c.get("defaultGroupJoinOpen"));
         manifest.put("course", course);
         List<Map<String, Object>> outPages = new ArrayList<>();
         List<String[]> files = new ArrayList<>();          // [zip 路径, 存储相对路径]
@@ -207,6 +211,11 @@ public class CoursePackService {
                 Long courseId = jdbc.queryForObject("INSERT INTO course(teacher_id, term_id, name, category, description, shared) "
                         + "VALUES (:t, :term, :n, :c, :d, FALSE) RETURNING id",
                         p("t", teacherId, "term", tid, "n", cname.trim(), "c", str(course.get("category"), 50), "d", str(course.get("description"), 2000)), Long.class);
+                Body defaults = Body.of(course);
+                if (defaults.has("defaultGroupCount") || defaults.has("defaultGroupMaxSize") || defaults.has("defaultGroupJoinOpen")) {
+                    courses.updateGroupDefaults(teacherId, courseId, defaults.intv("defaultGroupCount", 0),
+                            defaults.intv("defaultGroupMaxSize", 0), defaults.bool("defaultGroupJoinOpen", false));
+                }
                 List<String> warnings = new ArrayList<>();
                 Map<String, String> pkgMap = new LinkedHashMap<>();
                 List<Object> pages = manifest.get("pages") instanceof List ? (List<Object>) manifest.get("pages") : new ArrayList<>();

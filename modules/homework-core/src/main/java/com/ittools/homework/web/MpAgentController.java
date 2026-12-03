@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
  * <ul>
  *   <li>/api/mpagent/agent/**：学生机上的助手调用，不登录，按来访 IP 认电脑；</li>
  *   <li>/api/mpagent/mindplus/{name}.js：编辑器取 Mind+ 的积木代码生成文件；</li>
- *   <li>/api/mpagent/client/**：编辑器（已登录的学生或老师）查助手状态、发编译上传任务、看进度。</li>
+ *   <li>/api/mpagent/client/**：编辑器（已登录的学生或老师）查助手状态、发编译上传任务（或行空板运行任务）、看进度、停止。</li>
  * </ul>
  */
 @RestController
@@ -41,15 +41,15 @@ public class MpAgentController {
                                                  @RequestParam(defaultValue = "false") boolean mindplus,
                                                  @RequestParam(required = false) String port,
                                                  @RequestParam(required = false) String note,
+                                                 @RequestParam(required = false) String unihiker,
                                                  @RequestParam(defaultValue = "20") int wait,
                                                  HttpServletRequest req) throws InterruptedException {
-        return ApiResponse.ok(svc.poll(ClientIp.of(req), version, mindplus, port, note, wait));
+        return ApiResponse.ok(svc.poll(ClientIp.of(req), version, mindplus, port, note, unihiker, wait));
     }
 
     @PostMapping("/api/mpagent/agent/jobs/{id}")
-    public ApiResponse<Void> progress(@PathVariable String id, @RequestBody Map<String, Object> body, HttpServletRequest req) {
-        svc.progress(ClientIp.of(req), id, str(body.get("status")), str(body.get("log")), str(body.get("message")));
-        return ApiResponse.ok(null);
+    public ApiResponse<Map<String, Object>> progress(@PathVariable String id, @RequestBody Map<String, Object> body, HttpServletRequest req) {
+        return ApiResponse.ok(svc.progress(ClientIp.of(req), id, str(body.get("status")), str(body.get("log")), str(body.get("message"))));
     }
 
     @PutMapping(value = "/api/mpagent/agent/mindplus/{name:.+}", consumes = MediaType.ALL_VALUE)
@@ -74,7 +74,12 @@ public class MpAgentController {
 
     @PostMapping("/api/mpagent/client/jobs")
     public ApiResponse<Map<String, Object>> submit(@RequestBody Map<String, Object> body, HttpServletRequest req) {
-        return ApiResponse.ok(svc.submit(ClientIp.of(req), CurrentUser.id(), str(body.get("code"))));
+        return ApiResponse.ok(svc.submit(ClientIp.of(req), CurrentUser.id(), str(body.get("code")), str(body.get("kind"))));
+    }
+
+    @PostMapping("/api/mpagent/client/jobs/{id}/stop")
+    public ApiResponse<Map<String, Object>> stop(@PathVariable String id, HttpServletRequest req) {
+        return ApiResponse.ok(svc.stop(ClientIp.of(req), CurrentUser.id(), id));
     }
 
     @GetMapping("/api/mpagent/client/jobs/{id}")
