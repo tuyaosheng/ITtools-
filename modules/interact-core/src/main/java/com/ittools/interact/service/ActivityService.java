@@ -194,7 +194,7 @@ public class ActivityService {
         out.put("answers", mine);
         out.put("submitted", !mine.isEmpty());
         boolean show = !mine.isEmpty() && !Boolean.FALSE.equals(cfg.get("showResult"));
-        out.put("results", show ? results(Arrays.asList(lessonId), pageId, cfg, "ALL".equals(cfg.get("nameMode"))) : null);
+        out.put("results", show ? results(Arrays.asList(lessonId), pageId, cfg, "ALL".equals(cfg.get("nameMode")), false) : null);
         return out;
     }
 
@@ -254,9 +254,9 @@ public class ActivityService {
     }
 
     /** 统计：判断/单选/多选按选项计数，填空列出内容（按设置附带学生名）。 */
-    private Map<String, Object> results(List<Long> lessonIds, Long pageId, Map<String, Object> cfg, boolean withNames) {
+    private Map<String, Object> results(List<Long> lessonIds, Long pageId, Map<String, Object> cfg, boolean withNames, boolean withWall) {
         List<Map<String, Object>> rows = lessonIds.isEmpty() ? new ArrayList<>() : jdbc.queryForList(
-                "SELECT a.item_id, a.answer, a.student_id, u.name FROM survey_answer a JOIN users u ON u.id = a.student_id "
+                "SELECT a.item_id, a.answer, a.student_id, a.wall_id, a.wall_hidden, u.name FROM survey_answer a JOIN users u ON u.id = a.student_id "
                         + "WHERE a.page_id = :p AND a.lesson_id IN (:ls) ORDER BY u.student_no NULLS LAST, u.name", p("p", pageId, "ls", lessonIds));
         Set<Object> respondents = new HashSet<>();
         Map<String, List<Map<String, Object>>> byItem = new HashMap<>();
@@ -277,6 +277,10 @@ public class ActivityService {
                     Map<String, Object> t = new LinkedHashMap<>();
                     t.put("text", parse((String) a.get("answer")));
                     if (withNames) t.put("name", a.get("name"));
+                    if (withWall && !Boolean.TRUE.equals(it.get("numeric"))) {
+                        t.put("wallId", a.get("wall_id").toString());
+                        t.put("wallHidden", a.get("wall_hidden"));
+                    }
                     texts.add(t);
                 }
                 st.put("texts", texts);
@@ -317,10 +321,31 @@ public class ActivityService {
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("config", cfg);
-        out.put("results", results(ids, pageId, cfg, !"NONE".equals(cfg.get("nameMode")) && !"GRADE".equals(scope)));
+        boolean anonymous = "NONE".equals(cfg.get("nameMode"));
+        boolean classOnly = !"GRADE".equals(scope);
+        out.put("results", results(ids, pageId, cfg, !anonymous && classOnly, anonymous && classOnly));
         out.put("classSize", jdbc.queryForObject("SELECT COUNT(*) FROM lesson_attendance WHERE lesson_id = :l AND status = 'PRESENT'", p("l", lessonId), Long.class));
         if ("GRADE".equals(scope)) out.put("lessons", ids.size());
         return out;
+    }
+
+    @Transactional
+    public void setSurveyWallHidden(Long teacherId, Long lessonId, Long pageId, Long wallId, boolean hidden) {
+        lessons.requireTeacher(teacherId, lessonId);
+        lessons.requirePageOfLesson(lessonId, pageId);
+        Map<String, Object> cfg = config(pageId);
+        if (!"NONE".equals(cfg.get("nameMode"))) throw new IllegalArgumentException("只有匿名调查支持弹幕管理");
+        List<String> textItems = new ArrayList<>();
+        for (Map<String, Object> item : items(cfg)) {
+            if ("FILL".equals(item.get("qtype")) && !Boolean.TRUE.equals(item.get("numeric"))) {
+                textItems.add(String.valueOf(item.get("id")));
+            }
+        }
+        if (textItems.isEmpty() || jdbc.update(
+                "UPDATE survey_answer SET wall_hidden = :h WHERE lesson_id = :l AND page_id = :p AND wall_id = :w AND item_id IN (:items)",
+                p("h", hidden, "l", lessonId, "p", pageId, "w", wallId, "items", textItems)) == 0) {
+            throw new IllegalArgumentException("弹幕不存在");
+        }
     }
 
     // ================= 随机抽题 =================

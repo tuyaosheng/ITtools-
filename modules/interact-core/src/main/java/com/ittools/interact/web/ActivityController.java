@@ -46,6 +46,15 @@ public class ActivityController {
         return ApiResponse.ok(svc.teacherSurvey(CurrentUser.id(), lessonId, pageId, scope));
     }
 
+    @PutMapping("/api/teacher/activity/lessons/{lessonId}/pages/{pageId}/survey/wall/{wallId}")
+    public ApiResponse<Map<String, Object>> setSurveyWallHidden(@PathVariable Long lessonId, @PathVariable Long pageId,
+                                                                @PathVariable Long wallId, @RequestBody Map<String, Object> body) {
+        Object hidden = body.get("hidden");
+        if (!(hidden instanceof Boolean)) throw new IllegalArgumentException("缺少弹幕显示状态");
+        svc.setSurveyWallHidden(CurrentUser.id(), lessonId, pageId, wallId, (Boolean) hidden);
+        return ApiResponse.ok(svc.teacherSurvey(CurrentUser.id(), lessonId, pageId, "CLASS"));
+    }
+
     @GetMapping("/api/teacher/activity/lessons/{lessonId}/pages/{pageId}/take")
     public ApiResponse<Map<String, Object>> teacherTake(@PathVariable Long lessonId, @PathVariable Long pageId) {
         return ApiResponse.ok(svc.teacherTake(CurrentUser.id(), lessonId, pageId));
