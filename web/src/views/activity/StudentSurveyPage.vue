@@ -7,6 +7,7 @@
       </el-alert>
       <el-form v-if="!data.submitted || editing" label-position="top" class="form">
         <el-form-item v-for="(it, i) in data.items" :key="it.id" :label="`${i + 1}. ${it.stem}`" required>
+          <p v-if="promptFor(it)" class="survey-prompt" aria-live="polite">{{ promptFor(it) }}</p>
           <el-radio-group v-if="it.qtype === 'JUDGE'" v-model="answers[it.id]">
             <el-radio value="T">对 / 是</el-radio><el-radio value="F">错 / 否</el-radio>
           </el-radio-group>
@@ -46,6 +47,11 @@ const sending = ref(false)
 const active = computed(() => props.lesson?.status !== 'ENDED')
 const letter = (j: number) => String.fromCharCode(65 + j)
 const url = () => `/student/activity/lessons/${props.lessonId}/pages/${props.page.id}/survey`
+function promptFor(item: { prompts?: { when: Record<string, string>; text: string }[] }) {
+  if (!Array.isArray(item.prompts)) return ''
+  return item.prompts.find(prompt => prompt?.when && Object.entries(prompt.when)
+    .every(([question, expected]) => answers[question] === expected))?.text || ''
+}
 // 只留数字和一个小数点
 const onlyNumber = (v: string) => v.replace(/[^\d.]/g, '').replace(/\./, '#').replace(/\./g, '').replace('#', '.')
 
@@ -78,6 +84,7 @@ onMounted(load)
 
 <style scoped>
 .form { max-width: 720px; }
+.survey-prompt { flex-basis: 100%; margin: 0 0 8px; padding: 8px 12px; line-height: 1.6; background: var(--el-fill-color-light); border-left: 3px solid var(--el-color-primary); }
 .num { width: 180px; }
 .col { display: flex; flex-direction: column; align-items: flex-start; }
 .mb { margin-bottom: 12px; }

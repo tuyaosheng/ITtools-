@@ -140,6 +140,22 @@ public class ActivityService {
             item.put("stem", stem);
             if (!opts.isEmpty()) item.put("options", opts);
             if ("FILL".equals(qtype) && Boolean.TRUE.equals(m.get("numeric"))) item.put("numeric", true);
+            Object prompts = m.get("prompts");
+            if (prompts instanceof List) {
+                List<?> variants = (List<?>) prompts;
+                if (variants.size() > 12) throw new IllegalArgumentException("每题最多设置 12 条提示");
+                for (Object v : variants) {
+                    if (!(v instanceof Map)) throw new IllegalArgumentException("题目提示格式错误");
+                    Map<?, ?> variant = (Map<?, ?>) v;
+                    Object text = variant.get("text"), when = variant.get("when");
+                    if (!(text instanceof String) || ((String) text).trim().isEmpty() || ((String) text).length() > 500
+                            || !(when instanceof Map) || ((Map<?, ?>) when).isEmpty()
+                            || ((Map<?, ?>) when).values().stream().anyMatch(value -> !(value instanceof String))) {
+                        throw new IllegalArgumentException("题目提示须包含选项条件及不超过 500 字的文字");
+                    }
+                }
+                item.put("prompts", variants);
+            }
             out.add(item);
         }
         for (String a : answered) if (!seen.contains(a)) throw new IllegalArgumentException("已有学生作答的题目不能删除");

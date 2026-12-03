@@ -92,7 +92,7 @@ async function save() {
     await api.put(`/teacher/activity/pages/${props.page.id}/survey`, {
       nameMode: nameMode.value,
       showResult: showResult.value,
-      items: items.value.map(x => ({ id: x.id, qtype: x.qtype, stem: x.stem, options: x.qtype === 'SINGLE' || x.qtype === 'MULTI' ? x.options : undefined, numeric: x.qtype === 'FILL' ? !!x.numeric : undefined }))
+      items: items.value.map(x => ({ id: x.id, qtype: x.qtype, stem: x.stem, options: x.qtype === 'SINGLE' || x.qtype === 'MULTI' ? x.options : undefined, numeric: x.qtype === 'FILL' ? !!x.numeric : undefined, prompts: x.prompts }))
     })
     ElMessage.success('调查题目已保存')
     await load()
