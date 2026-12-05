@@ -1,13 +1,17 @@
 <template>
   <el-alert v-if="error" :title="error" type="warning" :closable="false" show-icon />
   <div v-else-if="!view" v-loading="true" class="loading" />
-  <PythonWorkbench v-else :view="view" :base-path="base" @update="v => (view = v)" />
+  <template v-else>
+    <StudentAiFeedback v-if="view.submission?.id" kind="python" :submission-id="view.submission.id" :revision="view.submission.gradedAt" />
+    <PythonWorkbench :view="view" :base-path="base" @update="v => (view = v)" />
+  </template>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { api, errMsg } from '../../api/client'
 import PythonWorkbench from './PythonWorkbench.vue'
+import StudentAiFeedback from '../../components/StudentAiFeedback.vue'
 
 const props = defineProps<{ lessonId: number; page: any }>()
 const view = ref<any>(null)

@@ -25,6 +25,7 @@ const menu = computed(() => ([
   { path: '/teacher/courses', label: '我的课程' },
   { path: '/teacher/lessons', label: '上课记录' },
   { path: '/teacher/homework', label: '作品批阅' },
+  { path: '/teacher/ai-settings', label: '我的 AI 设置' },
   { path: '/teacher/quiz', label: '题库与试卷' },
   { path: '/teacher/tests', label: '作业与测验' },
   { path: '/teacher/python', label: 'Python 题库' },

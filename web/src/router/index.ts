@@ -46,6 +46,7 @@ const router = createRouter({
         { path: 'classes', component: () => import('../views/teacher/MyClasses.vue') },
         { path: 'timetable', meta: { feature: 'timetable' }, component: () => import('../views/teacher/Timetable.vue') },
         { path: 'homework', meta: { feature: 'homework' }, component: () => import('../views/homework/TeacherHomeworkIndex.vue') },
+        { path: 'ai-settings', component: () => import('../views/teacher/TeacherAiSettings.vue') },
         { path: 'quiz', meta: { feature: 'quiz' }, component: () => import('../views/quiz/QuizBankView.vue') },
         { path: 'tests', meta: { feature: 'tests' }, component: () => import('../views/quiz/TestManageView.vue') },
         { path: 'rubrics', meta: { feature: 'rubrics' }, component: () => import('../views/teacher/RubricView.vue') },

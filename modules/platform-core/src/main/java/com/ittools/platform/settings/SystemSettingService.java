@@ -37,6 +37,8 @@ public class SystemSettingService {
     public static final String STUDENT_AVATAR = "student.allowAvatarChange";
     /** 学生按“班级 + 姓名”登录时不用输密码（机房快速登录） */
     public static final String STUDENT_NO_PASSWORD = "login.studentNoPassword";
+    public static final String AI_ENABLED = "ai.enabled";
+    public static final String AI_MODEL = "ai.model";
     /** 第三方程序登录（原 weblogin.aspx）：开关与签名密钥 */
     public static final String SSO_ENABLED = "sso.enabled";
     public static final String SSO_SECRET = "sso.secret";
@@ -73,6 +75,8 @@ public class SystemSettingService {
         DEFAULTS.put(STUDENT_PASSWORD, "true");
         DEFAULTS.put(STUDENT_AVATAR, "false");
         DEFAULTS.put(STUDENT_NO_PASSWORD, "false");
+        DEFAULTS.put(AI_ENABLED, "");
+        DEFAULTS.put(AI_MODEL, "");
         DEFAULTS.put(SSO_ENABLED, "false");
         DEFAULTS.put(SSO_SECRET, "");
         DEFAULTS.put(SITE_MAX_MB, "20");
@@ -132,6 +136,12 @@ public class SystemSettingService {
             String v = e.getValue() == null ? "" : e.getValue().trim();
             if (LOGIN_MODE.equals(e.getKey()) && !LOGIN_MODES.contains(v)) {
                 throw new IllegalArgumentException("无效的工作模式：" + v);
+            }
+            if (AI_ENABLED.equals(e.getKey()) && !v.isEmpty() && !"true".equals(v) && !"false".equals(v)) {
+                throw new IllegalArgumentException("无效的 AI 教学开关");
+            }
+            if (AI_MODEL.equals(e.getKey()) && (v.length() > 200 || v.matches("(?s).*[\\p{Cntrl}].*"))) {
+                throw new IllegalArgumentException("AI 模型 ID 最多 200 字，不支持控制字符");
             }
             if (SINGLE_LOGIN_MODE.equals(e.getKey()) && !SINGLE_LOGIN_MODES.contains(v)) {
                 throw new IllegalArgumentException("无效的单处登录方式：" + v);

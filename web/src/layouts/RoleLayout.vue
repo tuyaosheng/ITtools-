@@ -49,7 +49,7 @@
           <span class="name">{{ auth.user?.displayName || auth.user?.name }}</span>
           <span v-if="extraInfo" class="extra">{{ extraInfo }}</span>
           <el-button link @click="profileVisible = true">个人资料</el-button>
-          <el-button link @click="pwdVisible = true">修改密码</el-button>
+          <el-button v-if="canChangePassword" link @click="pwdVisible = true">修改密码</el-button>
           <el-button link @click="logout">退出</el-button>
         </div>
         <el-dropdown v-else trigger="click" @command="onUserCmd">
@@ -58,7 +58,7 @@
             <el-dropdown-menu>
               <el-dropdown-item disabled>{{ auth.user?.displayName || auth.user?.name }}{{ extraInfo ? ' · ' + extraInfo : '' }}</el-dropdown-item>
               <el-dropdown-item command="profile" divided>个人资料</el-dropdown-item>
-              <el-dropdown-item command="pwd">修改密码</el-dropdown-item>
+              <el-dropdown-item v-if="canChangePassword" command="pwd">修改密码</el-dropdown-item>
               <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -68,7 +68,7 @@
         <router-view />
       </el-main>
     </el-container>
-    <ChangePasswordDialog v-model="pwdVisible" />
+    <ChangePasswordDialog v-if="canChangePassword" v-model="pwdVisible" />
     <ProfileDialog v-model="profileVisible" />
   </el-container>
 </template>
@@ -91,6 +91,10 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const pwdVisible = ref(false)
+const studentAllowPasswordChange = ref(false)
+const canChangePassword = computed(() =>
+  auth.user?.role === 'TEACHER' || (auth.user?.role === 'STUDENT' && studentAllowPasswordChange.value)
+)
 const schoolName = ref('')
 const isMobile = useIsMobile()
 const drawer = ref(false)
@@ -109,13 +113,15 @@ async function logout() {
 
 function onUserCmd(c: string) {
   if (c === 'profile') profileVisible.value = true
-  else if (c === 'pwd') pwdVisible.value = true
+  else if (c === 'pwd' && canChangePassword.value) pwdVisible.value = true
   else if (c === 'logout') logout()
 }
 
 onMounted(async () => {
   try {
-    schoolName.value = (await api.get('/public/settings')).schoolName
+    const settings = await api.get<{ schoolName: string; studentAllowPasswordChange: string }>('/public/settings')
+    schoolName.value = settings.schoolName
+    studentAllowPasswordChange.value = settings.studentAllowPasswordChange === 'true'
     if (schoolName.value) document.title = schoolName.value
   } catch {
     /* ignore */

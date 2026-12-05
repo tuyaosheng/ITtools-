@@ -148,11 +148,13 @@ class UserAdminIT extends AbstractPostgresIT {
         assertThat(imp.get("unmatched").toString()).contains("UAS999.png");
         call(admin, HttpMethod.PUT, "/api/admin/settings", map("student.allowAvatarChange", "true", "student.allowPasswordChange", "false"));
         try {
+            assertThat(call(a, HttpMethod.GET, "/api/public/settings", null).path("studentAllowPasswordChange").asText()).isEqualTo("false");
             assertThat(upload(a, "/api/account/avatar", png(100, 100), "me.png").getStatusCode()).isEqualTo(HttpStatus.OK);
             fails(a, HttpMethod.POST, "/api/account/password", map("oldPassword", "msg-pass-1", "newPassword", "abcd1234"));
         } finally {
             call(admin, HttpMethod.PUT, "/api/admin/settings", map("student.allowAvatarChange", "false", "student.allowPasswordChange", "true"));
         }
+        assertThat(call(a, HttpMethod.GET, "/api/public/settings", null).path("studentAllowPasswordChange").asText()).isEqualTo("true");
 
         // ---- 表格批量修改：改名、改学号、换班、互换学籍号、改入学年份 ----
         ResponseEntity<byte[]> ex = rest.exchange("/api/admin/batch-edit/students/export?yearId=" + yearId, HttpMethod.GET, new HttpEntity<>(admin), byte[].class);

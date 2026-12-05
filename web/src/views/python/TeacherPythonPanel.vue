@@ -14,6 +14,7 @@
           <template #reference><el-button size="small" :loading="regrading">重新评测</el-button></template>
         </el-popconfirm>
         <el-button size="small" @click="load">刷新</el-button>
+        <el-button size="small" :disabled="!selected.length" @click="openAi(selected)">AI 批阅所选代码</el-button>
       </div>
     </div>
     <div class="stats">
@@ -22,7 +23,8 @@
       <el-tag type="info">平均分 {{ avg }}</el-tag>
       <el-tag v-if="staleCount" type="warning">{{ staleCount }} 人成绩基于旧版题目，需重新评测</el-tag>
     </div>
-    <el-table :data="data.rows" size="small" stripe max-height="520">
+    <el-table :data="data.rows" row-key="studentId" size="small" stripe max-height="520" @selection-change="(v: any[]) => (selected = v)">
+      <el-table-column type="selection" width="36" :selectable="supportsAi" reserve-selection />
       <el-table-column prop="studentNo" label="班内学号" width="84" />
       <el-table-column prop="name" label="姓名" width="100" />
       <el-table-column label="得分" width="100" sortable :sort-method="(a: any, b: any) => Number(a.score ?? -1) - Number(b.score ?? -1)">
@@ -42,12 +44,14 @@
       <el-table-column label="最近评测" width="140">
         <template #default="{ row }">{{ fmtTime(row.gradedAt) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="90">
+      <el-table-column label="操作" width="148">
         <template #default="{ row }">
           <el-button v-if="row.submissionId" link type="primary" @click="viewCode(row)">查看代码</el-button>
+          <el-button v-if="supportsAi(row)" link type="primary" @click="openAi([row])">AI 批阅</el-button>
         </template>
       </el-table-column>
     </el-table>
+    <TeacherAiReviews :key="`${lessonId}:${page.id}`" v-model="aiVisible" kind="python" :entries="aiEntries" />
 
     <el-dialog v-model="codeVisible" :title="`${current?.studentName} 的代码`" width="760px" append-to-body>
       <el-tabs v-if="current" v-model="codeTab">
@@ -73,6 +77,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import PyEditor from '../../components/PyEditor.vue'
+import TeacherAiReviews from '../../components/TeacherAiReviews.vue'
 import { api, errMsg } from '../../api/client'
 import { fmtTime } from '../../utils/format'
 
@@ -84,6 +89,9 @@ const regrading = ref(false)
 const codeVisible = ref(false)
 const current = ref<any>(null)
 const codeTab = ref('graded')
+const selected = ref<any[]>([])
+const aiVisible = ref(false)
+const aiEntries = ref<{ id: number; name: string; version: string }[]>([])
 let timer: number | undefined
 
 const base = computed(() => `/teacher/python/lessons/${props.lessonId}/pages/${props.page.id}`)
@@ -93,6 +101,14 @@ const fullCount = computed(() => graded.value.filter((r: any) => Number(r.score)
 const avg = computed(() => (graded.value.length ? (graded.value.reduce((s: number, r: any) => s + Number(r.score), 0) / graded.value.length).toFixed(1) : '-'))
 const staleCount = computed(() => (data.value?.rows || []).filter((r: any) => r.stale).length)
 const firstError = computed(() => current.value?.detail?.find((d: any) => d.stderr)?.stderr || '')
+
+function supportsAi(row: any) { return !!row.submissionId && row.score != null && !row.stale }
+function openAi(works: any[]) {
+  const ids = new Set(works.map(row => row.submissionId))
+  aiEntries.value = (data.value?.rows || []).filter((row: any) => ids.has(row.submissionId) && supportsAi(row))
+    .map((row: any) => ({ id: row.submissionId, name: row.name, version: String(row.gradedAt) }))
+  aiVisible.value = true
+}
 
 async function load() {
   try {
