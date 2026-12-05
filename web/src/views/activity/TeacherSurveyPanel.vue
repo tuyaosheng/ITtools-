@@ -5,12 +5,60 @@
         <el-radio-button value="CLASS">本班结果</el-radio-button>
         <el-radio-button value="GRADE">年级段结果</el-radio-button>
       </el-radio-group>
+      <el-radio-group v-if="scope === 'CLASS'" v-model="viewMode" size="small">
+        <el-radio-button value="DETAIL">学生作答明细</el-radio-button>
+        <el-radio-button value="SUMMARY">汇总统计</el-radio-button>
+      </el-radio-group>
+      <el-radio-group v-if="scope === 'CLASS' && viewMode === 'DETAIL'" v-model="filterMode" size="small">
+        <el-radio-button value="ALL">全部（{{ students.length }}）</el-radio-button>
+        <el-radio-button value="UNSUBMITTED">未交（{{ unsubmittedCount }}）</el-radio-button>
+        <el-radio-button v-if="hasGraded" value="WRONG">有错题（{{ wrongCount }}）</el-radio-button>
+      </el-radio-group>
       <span v-if="scope === 'GRADE'" class="muted">同年级 {{ data.lessons }} 个课堂的汇总，不显示学生名字</span>
       <el-button size="small" @click="load">刷新</el-button>
       <el-button v-if="wallItems.length && scope === 'CLASS'" size="small" type="primary" @click="openWall">弹幕投屏</el-button>
     </div>
-    <el-empty v-if="!items.length" description="还没有设置调查题目" />
-    <SurveyResults v-else :items="items" :results="data.results" :total="scope === 'CLASS' ? data.classSize : undefined" />
+    <el-empty v-if="!items.length" description="还没有设置题目" />
+    <template v-else>
+      <div v-if="scope === 'CLASS' && viewMode === 'DETAIL'">
+        <div class="muted mb8">
+          已提交 {{ submittedCount }} / {{ students.length }} 人
+          <template v-if="hasGraded"> · 全部答对 {{ allRightCount }} 人 · 共 {{ gradedTotal }} 道自动判分题</template>
+        </div>
+        <el-table :data="filteredStudents" size="small" border max-height="520">
+          <el-table-column prop="studentNo" label="号" width="54" align="center" />
+          <el-table-column prop="name" label="姓名" width="90" fixed />
+          <el-table-column label="组别" width="84">
+            <template #default="{ row }">{{ row.groupLabel || '—' }}</template>
+          </el-table-column>
+          <el-table-column label="状态" width="110" align="center">
+            <template #default="{ row }">
+              <el-tag v-if="!row.submitted" size="small" type="info">未提交</el-tag>
+              <el-tag v-else-if="row.gradedCount > 0" size="small" :type="row.correctCount === row.gradedCount ? 'success' : 'warning'" effect="dark">
+                对 {{ row.correctCount }}/{{ row.gradedCount }}
+              </el-tag>
+              <el-tag v-else size="small" type="success">已提交</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column v-for="(it, idx) in items" :key="it.id" :label="`第${idx + 1}题`" min-width="110">
+            <template #header>
+              <el-tooltip :content="it.stem + (it.answer ? `（答案：${it.answer}）` : '')" placement="top">
+                <span>第{{ idx + 1 }}题{{ it.answer ? '✓' : '' }}</span>
+              </el-tooltip>
+            </template>
+            <template #default="{ row }">
+              <span v-if="!row.submitted" class="muted">—</span>
+              <span v-else class="cell-ans" :class="cellJudgeClass(row, it.id)">
+                <span v-if="row.judgements?.[it.id] === true" class="mark ok">✓</span>
+                <span v-else-if="row.judgements?.[it.id] === false" class="mark bad">✗</span>
+                {{ fmtCell(it, row.answers?.[it.id]) }}
+              </span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+      <SurveyResults v-else :items="items" :results="data.results" :total="scope === 'CLASS' ? data.classSize : undefined" />
+    </template>
     <el-dialog v-model="wallOpen" title="本班匿名弹幕" fullscreen append-to-body destroy-on-close>
       <div class="wall-controls">
         <el-select v-if="wallItems.length > 1" v-model="wallItemId" aria-label="选择投屏题目">
@@ -55,7 +103,33 @@ import SurveyResults from './SurveyResults.vue'
 const props = defineProps<{ lessonId: number; page: any; lesson?: any }>()
 const data = ref<any>(null)
 const scope = ref('CLASS')
+const viewMode = ref<'DETAIL' | 'SUMMARY'>('DETAIL')
+const filterMode = ref<'ALL' | 'UNSUBMITTED' | 'WRONG'>('ALL')
 const items = computed(() => data.value?.config?.items || [])
+const students = computed<any[]>(() => data.value?.students || [])
+const gradedTotal = computed(() => items.value.filter((x: any) => x.answer && String(x.answer).trim()).length)
+const hasGraded = computed(() => gradedTotal.value > 0)
+const submittedCount = computed(() => students.value.filter(s => s.submitted).length)
+const unsubmittedCount = computed(() => students.value.filter(s => !s.submitted).length)
+const allRightCount = computed(() => students.value.filter(s => s.submitted && s.gradedCount > 0 && s.correctCount === s.gradedCount).length)
+const wrongCount = computed(() => students.value.filter(s => s.submitted && s.gradedCount > 0 && s.correctCount < s.gradedCount).length)
+const filteredStudents = computed(() => {
+  if (filterMode.value === 'UNSUBMITTED') return students.value.filter(s => !s.submitted)
+  if (filterMode.value === 'WRONG') return students.value.filter(s => s.submitted && s.gradedCount > 0 && s.correctCount < s.gradedCount)
+  return students.value
+})
+function cellJudgeClass(row: any, id: string) {
+  if (row.judgements?.[id] === true) return 'is-ok'
+  if (row.judgements?.[id] === false) return 'is-bad'
+  return ''
+}
+function fmtCell(it: any, v: any) {
+  if (v == null || v === '') return '—'
+  if (it.qtype === 'JUDGE') return v === 'T' ? '对' : '错'
+  if (Array.isArray(v)) return v.join('')
+  return String(v)
+}
+
 const wallOpen = ref(false)
 const paused = ref(false)
 const managing = ref(false)
@@ -110,7 +184,7 @@ onMounted(() => {
   load()
   if (props.lesson?.status === 'ACTIVE') timer = window.setInterval(() => scope.value === 'CLASS' && load(), 5000)
 })
-watch(surveyUrl, () => { ++request; wallOpen.value = false; data.value = null; load() })
+watch(surveyUrl, () => { ++request; wallOpen.value = false; data.value = null; filterMode.value = 'ALL'; load() })
 watch(wallItems, allowed => {
   if (wallOpen.value && !allowed.some(item => item.id === wallItemId.value)) wallOpen.value = false
 })
@@ -118,28 +192,20 @@ onBeforeUnmount(() => { ++request; window.clearInterval(timer) })
 </script>
 
 <style scoped>
-.bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.mb8 { margin-bottom: 8px; }
 .muted { color: var(--el-text-color-secondary); font-size: 12px; }
-.wall-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.wall-controls .el-select { width: min(380px, 100%); }
-.comment-wall {
-  display: grid; gap: 12px; padding: 16px 0; border-radius: 12px;
-  background: #f8f3e8; overflow: hidden;
-}
-.wall-lane { overflow: hidden; }
-.wall-track { display: flex; width: max-content; gap: 24px; padding-left: 100%; animation: wall-scroll var(--duration) linear infinite; }
-.wall-comment {
-  display: block; max-width: min(540px, 72vw); padding: 9px 16px; border-radius: 16px;
-  color: #3d2f25; background: #fffdf7; border: 1px solid #d6c7a8;
-  font-size: clamp(17px, 2vw, 26px); overflow-wrap: anywhere;
-}
-.comment-wall.paused .wall-track { animation: none; padding: 4px 12px; width: auto; flex-wrap: wrap; }
-.wall-manage-list { padding: 0; margin: 0; max-height: 65vh; overflow: auto; }
-.wall-manage-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px; border-bottom: 1px solid var(--el-border-color-lighter); }
-.wall-manage-list span { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
-.wall-manage-list .el-button { flex-shrink: 0; }
-@keyframes wall-scroll { to { transform: translateX(-100%); } }
-@media (prefers-reduced-motion: reduce) {
-  .wall-track { animation: none; padding: 4px 12px; width: auto; flex-wrap: wrap; }
-}
+.cell-ans { display: inline-flex; align-items: center; gap: 4px; word-break: break-all; }
+.cell-ans.is-ok { color: var(--el-color-success-dark-2); }
+.cell-ans.is-bad { color: var(--el-color-danger); font-weight: 600; }
+.mark { font-weight: 700; }
+.wall-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.wall-manage-list { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.wall-manage-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--el-border-color-lighter); border-radius: 6px; }
+.comment-wall { position: relative; overflow: hidden; min-height: 60vh; display: flex; flex-direction: column; justify-content: space-evenly; gap: 16px; background: #0f172a; border-radius: 12px; padding: 24px 0; }
+.wall-lane { overflow: hidden; white-space: nowrap; }
+.wall-track { display: inline-flex; gap: 28px; padding-left: 100%; animation: wall-scroll var(--duration, 24s) linear infinite; }
+.comment-wall.paused .wall-track { animation-play-state: paused; }
+.wall-comment { display: inline-block; padding: 10px 20px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #f8fafc; font-size: 20px; line-height: 1.4; }
+@keyframes wall-scroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 </style>

@@ -1,6 +1,6 @@
 <template>
   <div>
-    <el-divider content-position="left">课件包</el-divider>
+    <el-divider content-position="left">课件包 / 互动网页</el-divider>
     <el-form-item label="上传课件包">
       <div class="col">
         <div class="row">
@@ -16,6 +16,21 @@
       <el-select :model-value="entry" filterable class="w300" @change="setEntry">
         <el-option v-for="f in info.htmlFiles" :key="f" :label="f" :value="f" />
       </el-select>
+    </el-form-item>
+    <el-form-item label="右侧做题栏">
+      <div class="col">
+        <div class="row">
+          <el-select v-model="sidePageTitle" clearable filterable placeholder="不显示（仅显示互动网页）" class="w300">
+            <el-option v-for="p in sidePages" :key="p.id" :label="`${p.title}（${typeName(p.pageType)}）`" :value="p.title" />
+          </el-select>
+          <el-button size="small" type="primary" plain :loading="savingSide" @click="saveSidePage">保存右侧栏</el-button>
+        </div>
+        <el-checkbox v-if="sidePageTitle" v-model="hideSideInNav">仅在右侧栏显示（不在学生左侧“学习环节”重复列出）</el-checkbox>
+        <div class="muted">学生在左边操作互动网页，右边同步做题（支持带图文的“课堂调查/任务单”实时判对错，或“课堂测验”）。</div>
+        <div v-if="sidePageTitle && !sidePages.some(p => p.title === sidePageTitle)" class="warn">
+          课程里找不到标题为“{{ sidePageTitle }}”的页面，如改过标题请重新选择
+        </div>
+      </div>
     </el-form-item>
     <el-form-item v-if="info.url" label="兼容模式">
       <el-switch :model-value="info.compat" @change="setCompat" />
@@ -37,11 +52,31 @@ import CoursewareFrame from './CoursewareFrame.vue'
 
 const props = defineProps<{ page: any }>()
 const info = ref<any>({})
+const sidePages = ref<any[]>([])
+const sidePageTitle = ref<string | null>(null)
+const hideSideInNav = ref(true)
 const uploading = ref(false)
+const savingSide = ref(false)
 const preview = ref(false)
 const entry = computed(() => (info.value.url ? decodeURIComponent(String(info.value.url).split('/').slice(3).join('/')) : ''))
+const typeName = (t: string) => ({ SURVEY: '任务单/调查', QUIZ: '课堂测验', TEXT: '图文说明' }[t] || t)
 
-async function load() { info.value = await api.get(`/teacher/courseware/pages/${props.page.id}`) }
+async function loadSidePages() {
+  if (!props.page?.courseId) return
+  try {
+    const c = await api.get(`/teacher/courses/${props.page.courseId}`)
+    sidePages.value = (c.pages || []).filter((p: any) => ['SURVEY', 'QUIZ', 'TEXT'].includes(p.pageType) && p.id !== props.page.id)
+  } catch {
+    sidePages.value = []
+  }
+}
+
+async function load() {
+  loadSidePages()
+  info.value = await api.get(`/teacher/courseware/pages/${props.page.id}`)
+  sidePageTitle.value = info.value.sidePageTitle || null
+  hideSideInNav.value = info.value.hideSideInNav !== false
+}
 
 async function upload(o: UploadRequestOptions) {
   uploading.value = true
@@ -52,6 +87,21 @@ async function upload(o: UploadRequestOptions) {
     ElMessage.error(errMsg(err))
   } finally {
     uploading.value = false
+  }
+}
+
+async function saveSidePage() {
+  savingSide.value = true
+  try {
+    info.value = await api.put(`/teacher/courseware/pages/${props.page.id}/side-page`, {
+      sidePageTitle: sidePageTitle.value || null,
+      hideSideInNav: hideSideInNav.value
+    })
+    ElMessage.success('右侧做题栏设置已保存')
+  } catch (err) {
+    ElMessage.error(errMsg(err))
+  } finally {
+    savingSide.value = false
   }
 }
 
@@ -76,10 +126,10 @@ watch(() => props.page.id, load)
 </script>
 
 <style scoped>
-.col { display: flex; flex-direction: column; gap: 4px; }
-.row { display: flex; align-items: center; gap: 8px; }
+.col { display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .muted { color: var(--el-text-color-secondary); font-size: 12px; line-height: 1.6; }
+.warn { color: var(--el-color-danger); font-size: 12px; }
 .w300 { width: 300px; }
-.ml { margin-left: 8px; }
 .pv { margin: 0 0 12px 90px; }
 </style>

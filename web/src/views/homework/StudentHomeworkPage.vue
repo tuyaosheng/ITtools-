@@ -36,6 +36,7 @@
             <template v-else-if="taskPage">
               <PageContent :page="taskPage" />
               <StudentSurveyPage v-if="taskPage.pageType === 'SURVEY'" :lesson-id="lessonId" :page="taskPage" :lesson="lesson" />
+              <StudentQuizPage v-else-if="taskPage.pageType === 'QUIZ'" :lesson-id="lessonId" :page="taskPage" />
             </template>
           </div>
         </aside>
@@ -80,6 +81,7 @@
         <div v-if="data.config.peerReview" class="score-box"><span>同学互评</span><b>{{ sub.peerAvg ?? '—' }}</b><small>{{ sub.peerCount }} 人评</small></div>
       </div>
       <div v-if="sub.teacherComment" class="comment"><b>老师评语：</b>{{ sub.teacherComment }}</div>
+      <StudentAiFeedback v-if="/\.(mpcode|mp)$/i.test(sub.fileName || '')" kind="mindplus" :submission-id="sub.id" :revision="sub.submittedAt" />
       <div v-if="rubricRows.length" class="rubric">
         <div v-for="r in rubricRows" :key="r.id" class="rubric-row"><span>{{ r.name }}</span><b>{{ r.score ?? '-' }}/{{ r.maxScore }}</b></div>
       </div>
@@ -132,6 +134,7 @@
 </template>
 
 <script setup lang="ts">
+import StudentAiFeedback from '../../components/StudentAiFeedback.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
@@ -139,6 +142,7 @@ import { fmtSize, fmtTime } from '../../utils/format'
 import AutoDetail from './AutoDetail.vue'
 import PageContent from '../../components/PageContent.vue'
 import StudentSurveyPage from '../activity/StudentSurveyPage.vue'
+import StudentQuizPage from '../quiz/StudentQuizPage.vue'
 
 const props = defineProps<{ lessonId: number; page: any; lesson?: any }>()
 const data = ref<any>(null)

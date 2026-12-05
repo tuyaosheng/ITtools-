@@ -1,10 +1,34 @@
 <template>
   <div v-if="data">
-    <el-empty v-if="!data.items.length" description="教师还没有设置调查题目" />
+    <el-empty v-if="!data.items.length" description="教师还没有设置题目" />
     <template v-else>
-      <el-alert v-if="data.submitted && !editing" type="success" :closable="false" show-icon title="你已提交调查，谢谢参与！" class="mb">
-        <el-button v-if="active" size="small" link type="primary" @click="editing = true">修改我的回答</el-button>
+      <el-alert v-if="data.submitted && !editing" :type="summaryType" :closable="false" show-icon :title="summaryTitle" class="mb">
+        <el-button v-if="active" size="small" link type="primary" @click="editing = true">
+          {{ hasWrong ? '修改错题并重新提交' : '修改我的回答' }}
+        </el-button>
       </el-alert>
+
+      <div v-if="data.submitted && !editing && data.feedback" class="review-list">
+        <div v-for="(it, i) in data.items" :key="it.id" class="review-item" :class="itemClass(it.id)">
+          <div class="review-head">
+            <span class="review-stem">{{ i + 1 }}. {{ it.stem }}</span>
+            <el-tag v-if="fbOf(it.id)" size="small" :type="fbOf(it.id).correct ? 'success' : 'danger'" effect="dark">
+              {{ fbOf(it.id).correct ? '✓ 正确' : '✗ 有误' }}
+            </el-tag>
+            <el-tag v-else size="small" type="info">已记录</el-tag>
+          </div>
+          <div class="review-line">
+            <span class="label">我的作答：</span><span>{{ formatMine(it) }}</span>
+          </div>
+          <div v-if="fbOf(it.id)?.answer && !fbOf(it.id).correct" class="review-line ok-ans">
+            <span class="label">参考答案：</span><span>{{ formatExpected(it, fbOf(it.id).answer) }}</span>
+          </div>
+          <div v-if="fbOf(it.id)?.analysis" class="review-line analysis">
+            <span class="label">解析：</span><span>{{ fbOf(it.id).analysis }}</span>
+          </div>
+        </div>
+      </div>
+
       <el-form v-if="!data.submitted || editing" label-position="top" class="form">
         <el-form-item v-for="(it, i) in data.items" :key="it.id" :label="`${i + 1}. ${it.stem}`" required>
           <p v-if="promptFor(it)" class="survey-prompt" aria-live="polite">{{ promptFor(it) }}</p>
@@ -21,12 +45,12 @@
             @input="(v: string) => (answers[it.id] = onlyNumber(v))" />
           <el-input v-else v-model="answers[it.id]" type="textarea" :rows="2" maxlength="500" show-word-limit />
         </el-form-item>
-        <el-button type="primary" :loading="sending" :disabled="!active" @click="submit">{{ data.submitted ? '保存修改' : '提交调查' }}</el-button>
+        <el-button type="primary" :loading="sending" :disabled="!active" @click="submit">{{ data.submitted ? '保存并重新检验' : '提交并检验' }}</el-button>
         <el-button v-if="editing" @click="editing = false">取消</el-button>
         <span v-if="!active" class="muted ml">课堂已结束，不能再提交</span>
       </el-form>
       <template v-if="data.results && !editing">
-        <el-divider content-position="left">全班调查结果</el-divider>
+        <el-divider content-position="left">全班结果</el-divider>
         <SurveyResults :items="data.items" :results="data.results" />
       </template>
     </template>
@@ -47,6 +71,49 @@ const sending = ref(false)
 const active = computed(() => props.lesson?.status !== 'ENDED')
 const letter = (j: number) => String.fromCharCode(65 + j)
 const url = () => `/student/activity/lessons/${props.lessonId}/pages/${props.page.id}/survey`
+
+const fbOf = (id: string) => data.value?.feedback?.items?.[id]
+const hasWrong = computed(() => {
+  const fb = data.value?.feedback
+  return !!fb && fb.correctCount < fb.gradedCount
+})
+const summaryType = computed(() => {
+  const fb = data.value?.feedback
+  if (!fb) return 'success'
+  return fb.correctCount === fb.gradedCount ? 'success' : 'warning'
+})
+const summaryTitle = computed(() => {
+  const fb = data.value?.feedback
+  if (!fb) return '你已提交，谢谢参与！'
+  if (fb.correctCount === fb.gradedCount) return `太棒了！已提交，全部 ${fb.gradedCount} 道检验题均答对！`
+  return `已提交：答对 ${fb.correctCount} / ${fb.gradedCount} 题，还有 ${fb.gradedCount - fb.correctCount} 题可订正。`
+})
+const itemClass = (id: string) => {
+  const fb = fbOf(id)
+  if (!fb) return ''
+  return fb.correct ? 'is-ok' : 'is-bad'
+}
+
+function formatAnswerValue(it: any, v: any): string {
+  if (v == null || v === '') return '—'
+  if (it.qtype === 'JUDGE') return v === 'T' ? '对 / 是' : '错 / 否'
+  if (it.qtype === 'SINGLE') {
+    const idx = String(v).charCodeAt(0) - 65
+    return it.options?.[idx] ? `${v}. ${it.options[idx]}` : String(v)
+  }
+  if (it.qtype === 'MULTI') {
+    const arr = Array.isArray(v) ? v : String(v).split('')
+    return arr.map((c: string) => {
+      const idx = c.charCodeAt(0) - 65
+      return it.options?.[idx] ? `${c}. ${it.options[idx]}` : c
+    }).join('；')
+  }
+  return String(v)
+}
+
+const formatMine = (it: any) => formatAnswerValue(it, data.value?.answers?.[it.id])
+const formatExpected = (it: any, ans: string) => it.qtype === 'FILL' ? ans.split('|').join(' 或 ') : formatAnswerValue(it, ans)
+
 function promptFor(item: { prompts?: { when: Record<string, string>; text: string }[] }) {
   if (!Array.isArray(item.prompts)) return ''
   return item.prompts.find(prompt => prompt?.when && Object.entries(prompt.when)
@@ -65,7 +132,12 @@ async function submit() {
   try {
     fill(await api.put(url(), { answers }))
     editing.value = false
-    ElMessage.success('已提交')
+    const fb = data.value?.feedback
+    if (fb) {
+      ElMessage[fb.correctCount === fb.gradedCount ? 'success' : 'warning'](`已提交：答对 ${fb.correctCount} / ${fb.gradedCount} 题`)
+    } else {
+      ElMessage.success('已提交')
+    }
   } catch (err) {
     ElMessage.error(errMsg(err))
   } finally {
@@ -90,4 +162,14 @@ onMounted(load)
 .mb { margin-bottom: 12px; }
 .muted { color: var(--el-text-color-secondary); font-size: 12px; }
 .ml { margin-left: 8px; }
+.review-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.review-item { border: 1px solid var(--el-border-color-lighter); border-radius: 8px; padding: 10px 12px; background: var(--el-bg-color); }
+.review-item.is-ok { border-left: 4px solid var(--el-color-success); }
+.review-item.is-bad { border-left: 4px solid var(--el-color-danger); background: var(--el-color-danger-light-9); }
+.review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+.review-stem { font-weight: 600; font-size: 14px; line-height: 1.5; }
+.review-line { font-size: 13px; line-height: 1.6; margin-top: 2px; }
+.review-line .label { color: var(--el-text-color-secondary); }
+.review-line.ok-ans { color: var(--el-color-success-dark-2); font-weight: 500; }
+.review-line.analysis { color: var(--el-text-color-regular); background: var(--el-fill-color-lighter); padding: 4px 8px; border-radius: 4px; margin-top: 4px; }
 </style>

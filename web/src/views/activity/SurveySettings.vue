@@ -1,12 +1,12 @@
 <template>
   <div>
-    <el-divider content-position="left">调查题目</el-divider>
+    <el-divider content-position="left">任务单 / 调查题目</el-divider>
     <el-alert v-if="hasAnswers" type="info" :closable="false" show-icon class="mb"
-      title="已有学生作答，题目只能改文字" />
+      title="已有学生作答，题目只能改文字、参考答案和解析" />
     <div v-for="(it, i) in items" :key="it.id || it.key" class="item">
       <div class="item-head">
         <span class="no">{{ i + 1 }}</span>
-        <el-select v-model="it.qtype" size="small" class="w100" :disabled="locked(it)">
+        <el-select v-model="it.qtype" size="small" class="w100" :disabled="locked(it)" @change="onTypeChange(it)">
           <el-option v-for="(l, k) in typeLabel" :key="k" :label="l" :value="k" />
         </el-select>
         <el-input v-model="it.stem" size="small" placeholder="题目内容" maxlength="500" class="stem" />
@@ -25,10 +25,28 @@
         </div>
         <el-button size="small" link type="primary" :disabled="locked(it) || it.options.length >= 8" @click="it.options.push('')">+ 添加选项</el-button>
       </div>
+      <div class="grade-row">
+        <span class="grade-label">参考答案（可选）：</span>
+        <el-radio-group v-if="it.qtype === 'JUDGE'" v-model="it.answer" size="small">
+          <el-radio-button value="">不判对错</el-radio-button>
+          <el-radio-button value="T">对 / 是</el-radio-button>
+          <el-radio-button value="F">错 / 否</el-radio-button>
+        </el-radio-group>
+        <el-select v-else-if="it.qtype === 'SINGLE'" v-model="it.answer" size="small" clearable placeholder="不判对错" class="w130">
+          <el-option v-for="(_, j) in it.options" :key="j" :label="letter(j)" :value="letter(j)" />
+        </el-select>
+        <el-checkbox-group v-else-if="it.qtype === 'MULTI'" v-model="it.answerList" size="small">
+          <el-checkbox v-for="(_, j) in it.options" :key="j" :value="letter(j)">{{ letter(j) }}</el-checkbox>
+        </el-checkbox-group>
+        <el-input v-else v-model="it.answer" size="small" clearable maxlength="300" class="ans-input"
+          placeholder="留空不判对错；多个可接受答案用 | 隔开" />
+        <el-input v-model="it.analysis" size="small" clearable maxlength="500" class="ana-input"
+          placeholder="解析/提示（可选，提交后展示）" />
+      </div>
     </div>
     <el-form-item>
       <el-dropdown @command="add">
-        <el-button size="small">+ 添加调查题目</el-button>
+        <el-button size="small">+ 添加题目</el-button>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item v-for="(l, k) in typeLabel" :key="k" :command="k">{{ l }}</el-dropdown-item>
@@ -42,13 +60,22 @@
         <el-radio value="TEACHER">仅教师端显示</el-radio>
         <el-radio value="ALL">全部显示</el-radio>
       </el-radio-group>
-      <Hint>只针对填空题：学生填写的每条回答旁是否显示作答者姓名。“不显示”为匿名；“仅教师端显示”教师能看到是谁写的，学生看结果时仍匿名；“全部显示”学生看结果时也能看到名字。</Hint>
+      <Hint>只针对填空题汇总与弹幕：学生填写的每条回答旁是否显示作答者姓名。教师端“学生作答明细”始终可按学生查看对错与提交情况。</Hint>
     </el-form-item>
     <el-form-item label="学生看结果">
       <el-switch v-model="showResult" />
+      <span class="muted ml">开启后学生提交完可看全班统计分布</span>
+    </el-form-item>
+    <el-form-item label="显示正确答案">
+      <el-switch v-model="showAnswer" />
+      <span class="muted ml">对设置了参考答案的题目：开启则交后同时给出正确答案；关闭则只提示对/错，让学生自己修改订正</span>
+    </el-form-item>
+    <el-form-item label="仅侧栏显示">
+      <el-switch v-model="sidebarOnly" />
+      <span class="muted ml">挂在互动网页或模拟实验右侧时开启，学生左侧“学习环节”不再单独重复显示这一页</span>
     </el-form-item>
     <el-form-item>
-      <el-button size="small" type="primary" @click="save">保存调查题目</el-button>
+      <el-button size="small" type="primary" @click="save">保存任务单题目</el-button>
     </el-form-item>
   </div>
 </template>
@@ -60,26 +87,59 @@ import { api, errMsg } from '../../api/client'
 
 const props = defineProps<{ page: any }>()
 const typeLabel: Record<string, string> = { JUDGE: '判断题', SINGLE: '单选题', MULTI: '多选题', FILL: '填空题' }
+const letter = (j: number) => String.fromCharCode(65 + j)
 const items = ref<any[]>([])
 const nameMode = ref('NONE')
 const showResult = ref(true)
+const showAnswer = ref(true)
+const sidebarOnly = ref(false)
 const hasAnswers = ref(false)
 const answered = ref<string[]>([])
 let seq = 0
 
 const locked = (it: any) => !!it.id && answered.value.includes(it.id)
 
+function toMultiList(ans: any): string[] {
+  if (Array.isArray(ans)) return ans.map(String)
+  if (typeof ans === 'string') return ans.toUpperCase().replace(/[^A-Z]/g, '').split('')
+  return []
+}
+
 async function load() {
   const c = await api.get(`/teacher/activity/pages/${props.page.id}/config`)
-  items.value = (c.items || []).map((x: any) => ({ ...x, options: x.options ? [...x.options] : [] }))
+  items.value = (c.items || []).map((x: any) => ({
+    ...x,
+    options: x.options ? [...x.options] : [],
+    answer: x.answer || '',
+    answerList: x.qtype === 'MULTI' ? toMultiList(x.answer) : [],
+    analysis: x.analysis || ''
+  }))
   nameMode.value = c.nameMode || 'NONE'
   showResult.value = c.showResult !== false
+  showAnswer.value = c.showAnswer !== false
+  sidebarOnly.value = !!c.sidebarOnly
   hasAnswers.value = c.hasAnswers
   answered.value = c.answeredItems || []
 }
 
 function add(qtype: string) {
-  items.value.push({ key: `n${++seq}`, qtype, stem: '', options: qtype === 'SINGLE' || qtype === 'MULTI' ? ['', '', ''] : [] })
+  items.value.push({
+    key: `n${++seq}`,
+    qtype,
+    stem: '',
+    options: qtype === 'SINGLE' || qtype === 'MULTI' ? ['', '', ''] : [],
+    answer: '',
+    answerList: [],
+    analysis: ''
+  })
+}
+
+function onTypeChange(it: any) {
+  it.answer = ''
+  it.answerList = []
+  if ((it.qtype === 'SINGLE' || it.qtype === 'MULTI') && (!it.options || it.options.length < 2)) {
+    it.options = ['', '', '']
+  }
 }
 
 function move(i: number, d: number) {
@@ -92,9 +152,20 @@ async function save() {
     await api.put(`/teacher/activity/pages/${props.page.id}/survey`, {
       nameMode: nameMode.value,
       showResult: showResult.value,
-      items: items.value.map(x => ({ id: x.id, qtype: x.qtype, stem: x.stem, options: x.qtype === 'SINGLE' || x.qtype === 'MULTI' ? x.options : undefined, numeric: x.qtype === 'FILL' ? !!x.numeric : undefined, prompts: x.prompts }))
+      showAnswer: showAnswer.value,
+      sidebarOnly: sidebarOnly.value,
+      items: items.value.map(x => ({
+        id: x.id,
+        qtype: x.qtype,
+        stem: x.stem,
+        options: x.qtype === 'SINGLE' || x.qtype === 'MULTI' ? x.options : undefined,
+        numeric: x.qtype === 'FILL' ? !!x.numeric : undefined,
+        answer: x.qtype === 'MULTI' ? (x.answerList || []).join('') : (x.answer || undefined),
+        analysis: x.analysis || undefined,
+        prompts: x.prompts
+      }))
     })
-    ElMessage.success('调查题目已保存')
+    ElMessage.success('任务单题目已保存')
     await load()
   } catch (err) {
     ElMessage.error(errMsg(err))
@@ -113,9 +184,13 @@ watch(() => props.page.id, load)
 .opts { margin: 6px 0 0 28px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .opt { display: flex; align-items: center; gap: 4px; width: 100%; max-width: 420px; }
 .letter { width: 18px; color: var(--el-text-color-secondary); }
+.grade-row { margin: 8px 0 0 28px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 6px; border-top: 1px dashed var(--el-border-color-lighter); }
+.grade-label { font-size: 12px; color: var(--el-text-color-secondary); }
 .w100 { width: 100px; }
+.w130 { width: 130px; }
+.ans-input { width: 240px; }
+.ana-input { flex: 1; min-width: 200px; }
 .mb { margin: 0 0 8px 90px; width: auto; }
 .muted { color: var(--el-text-color-secondary); font-size: 12px; }
-.full { width: 100%; }
 .ml { margin-left: 8px; }
 </style>

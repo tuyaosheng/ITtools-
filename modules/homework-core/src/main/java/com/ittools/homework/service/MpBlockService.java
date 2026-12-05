@@ -243,7 +243,7 @@ public class MpBlockService {
         Map<String, Object> out = new LinkedHashMap<>();
         if (title == null || String.valueOf(title).isEmpty()) return out;
         List<Map<String, Object>> found = jdbc.queryForList("SELECT id, title, page_type AS \"pageType\" FROM course_page "
-                        + "WHERE course_id = :c AND title = :t AND page_type IN ('SURVEY', 'TEXT') ORDER BY seq, id LIMIT 1",
+                        + "WHERE course_id = :c AND title = :t AND page_type IN ('SURVEY', 'QUIZ', 'TEXT') ORDER BY seq, id LIMIT 1",
                 p("c", pg.get("courseId"), "t", String.valueOf(title)));
         out.put("title", String.valueOf(title));
         if (found.isEmpty()) {

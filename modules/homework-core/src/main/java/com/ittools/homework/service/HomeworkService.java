@@ -61,7 +61,11 @@ public class HomeworkService {
                         + "auto_visibility AS \"autoVisibility\", practice, block_editor AS \"blockEditor\", task_page_title AS \"taskPageTitle\", allow_history AS \"allowHistory\", "
                         + "EXISTS (SELECT 1 FROM mpblock_starter s WHERE s.page_id = homework_config.page_id) AS \"hasStarter\" "
                         + "FROM homework_config WHERE page_id = :p", p("p", pageId));
-        if (!l.isEmpty()) return l.get(0);
+        if (!l.isEmpty()) {
+            Map<String, Object> res = new HashMap<>(l.get(0));
+            res.put("hideTaskInNav", isLinkedTaskSidebarOnly(pageId, res.get("taskPageTitle")));
+            return res;
+        }
         Map<String, Object> d = new HashMap<>();
         d.put("pageId", pageId);
         d.put("allowedExts", "");
@@ -73,14 +77,53 @@ public class HomeworkService {
         d.put("practice", false);
         d.put("blockEditor", false);
         d.put("taskPageTitle", null);
+        d.put("hideTaskInNav", true);
         d.put("allowHistory", true);
         d.put("hasStarter", jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM mpblock_starter WHERE page_id = :p)", p("p", pageId), Boolean.class));
         return d;
     }
 
+    private boolean isLinkedTaskSidebarOnly(Long pageId, Object titleObj) {
+        if (titleObj == null || String.valueOf(titleObj).trim().isEmpty()) return true;
+        List<Boolean> flags = jdbc.queryForList(
+                "SELECT COALESCE((NULLIF(t.config, '')::jsonb -> 'sidebarOnly') = 'true'::jsonb, false) "
+                        + "FROM course_page p JOIN course_page t ON t.course_id = p.course_id "
+                        + "WHERE p.id = :p AND t.title = :t AND t.page_type IN ('SURVEY', 'QUIZ', 'TEXT') ORDER BY t.seq, t.id LIMIT 1",
+                p("p", pageId, "t", String.valueOf(titleObj).trim()), Boolean.class);
+        return !flags.isEmpty() && Boolean.TRUE.equals(flags.get(0));
+    }
+
+    private void syncLinkedTaskSidebarOnly(Long pageId, String title, boolean sidebarOnly) {
+        if (title == null || title.trim().isEmpty()) return;
+        List<Map<String, Object>> targets = jdbc.queryForList(
+                "SELECT t.id, t.config FROM course_page p JOIN course_page t ON t.course_id = p.course_id "
+                        + "WHERE p.id = :p AND t.title = :t AND t.page_type IN ('SURVEY', 'QUIZ', 'TEXT') ORDER BY t.seq, t.id LIMIT 1",
+                p("p", pageId, "t", title.trim()));
+        if (targets.isEmpty()) return;
+        Long targetId = ((Number) targets.get(0).get("id")).longValue();
+        String raw = targets.get(0).get("config") == null ? "" : String.valueOf(targets.get(0).get("config"));
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        Map<String, Object> cfg = new java.util.LinkedHashMap<>();
+        if (!raw.isEmpty()) {
+            try {
+                cfg = mapper.readValue(raw, new com.fasterxml.jackson.core.type.TypeReference<java.util.LinkedHashMap<String, Object>>() { });
+            } catch (java.io.IOException ignored) { /* 忽略损坏 JSON */ }
+        }
+        if (sidebarOnly) cfg.put("sidebarOnly", true);
+        else cfg.remove("sidebarOnly");
+        try {
+            jdbc.update("UPDATE course_page SET config = :c WHERE id = :id",
+                    p("c", mapper.writeValueAsString(cfg), "id", targetId));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     @Transactional
     public Map<String, Object> saveConfig(Long teacherId, Long pageId, Map<String, Object> f) {
         grading.requirePageOwner(teacherId, pageId);
+        Object oldTaskTitleObj = config(pageId).get("taskPageTitle");
+        String oldTaskTitle = oldTaskTitleObj == null ? null : String.valueOf(oldTaskTitleObj).trim();
         Object rubric = f.get("rubricId");
         Object vis = f.get("autoVisibility");
         String visibility = vis == null ? "ALL" : String.valueOf(vis);
@@ -92,14 +135,23 @@ public class HomeworkService {
         Object tp = f.get("taskPageTitle");
         String taskTitle = tp == null || String.valueOf(tp).trim().isEmpty() ? null : String.valueOf(tp).trim();
         if (taskTitle != null && taskTitle.length() > 200) taskTitle = taskTitle.substring(0, 200);
+        String effectiveTask = blockEditor ? taskTitle : null;
         jdbc.update("INSERT INTO homework_config(page_id, allowed_exts, peer_review, show_classmates, auto_grade, rubric_id, auto_visibility, practice, block_editor, task_page_title, allow_history) "
                         + "VALUES (:p, :e, :pr, :sc, :ag, :r, :v, :pc, :be, :tt, :ah) ON CONFLICT (page_id) DO UPDATE SET allowed_exts = EXCLUDED.allowed_exts, "
                         + "peer_review = EXCLUDED.peer_review, show_classmates = EXCLUDED.show_classmates, "
                         + "auto_grade = EXCLUDED.auto_grade, rubric_id = EXCLUDED.rubric_id, auto_visibility = EXCLUDED.auto_visibility, "
                         + "practice = EXCLUDED.practice, block_editor = EXCLUDED.block_editor, task_page_title = EXCLUDED.task_page_title, allow_history = EXCLUDED.allow_history",
-                p("p", pageId, "e", exts, "be", blockEditor, "tt", blockEditor ? taskTitle : null, "ah", !Boolean.FALSE.equals(f.get("allowHistory")), "pr", Boolean.TRUE.equals(f.get("peerReview")),
+                p("p", pageId, "e", exts, "be", blockEditor, "tt", effectiveTask, "ah", !Boolean.FALSE.equals(f.get("allowHistory")), "pr", Boolean.TRUE.equals(f.get("peerReview")),
                         "sc", Boolean.TRUE.equals(f.get("showClassmates")), "ag", !Boolean.FALSE.equals(f.get("autoGrade")),
                         "r", rubric == null ? null : ((Number) rubric).longValue(), "v", visibility, "pc", Boolean.TRUE.equals(f.get("practice"))));
+        if (f.containsKey("hideTaskInNav")) {
+            if (oldTaskTitle != null && !oldTaskTitle.isEmpty() && !oldTaskTitle.equals(effectiveTask)) {
+                syncLinkedTaskSidebarOnly(pageId, oldTaskTitle, false);
+            }
+            if (effectiveTask != null) {
+                syncLinkedTaskSidebarOnly(pageId, effectiveTask, Boolean.TRUE.equals(f.get("hideTaskInNav")));
+            }
+        }
         return config(pageId);
     }
 

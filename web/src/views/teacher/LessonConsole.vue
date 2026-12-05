@@ -239,7 +239,7 @@
                 <span class="seq">{{ i + 1 }}</span>
                 <div class="pinfo">
                   <div>{{ p.title }}</div>
-                  <div class="muted">{{ pageTypes[p.pageType]?.label }}</div>
+                  <div class="muted">{{ pageTypes[p.pageType]?.label }}<span v-if="p.sidebarOnly"> · 仅侧栏</span></div>
                 </div>
                 <el-switch :model-value="p.open" size="small" inline-prompt active-text="开" inactive-text="关"
                   @click.stop @change="(v: boolean) => togglePage(p, v)" />
@@ -307,7 +307,7 @@ const groupModels = ref<any[]>([])
 const groupModelId = ref<number | undefined>()
 const tab = ref('students')
 const currentPage = ref<any>(null)
-const consolePages = computed(() => (lesson.value?.pages || []).filter((page: any) => !page.sidebarOnly))
+const consolePages = computed(() => (lesson.value?.pages || []).filter((page: any) => !page.sidebarOnly || page.pageType === 'SURVEY' || page.pageType === 'QUIZ'))
 const slidePages = ref<any[]>([])
 function isSlides(page: any) {
   return /\.(pptx?|ppsx?)$/i.test(page.fileName || '')

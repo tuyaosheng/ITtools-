@@ -68,10 +68,22 @@ public class CoursewareController {
         return teacherView(pageId);
     }
 
+    @PutMapping("/api/teacher/courseware/pages/{pageId}/side-page")
+    public ApiResponse<Map<String, Object>> sidePage(@PathVariable Long pageId, @RequestBody Map<String, Object> body) {
+        String title = body.get("sidePageTitle") == null ? null : String.valueOf(body.get("sidePageTitle"));
+        Boolean hide = body.containsKey("hideSideInNav") ? Boolean.TRUE.equals(body.get("hideSideInNav")) : Boolean.TRUE;
+        courseware.setSidePage(CurrentUser.id(), pageId, title, hide);
+        return teacherView(pageId);
+    }
+
     @GetMapping("/api/student/courseware/lessons/{lessonId}/pages/{pageId}")
     public ApiResponse<Map<String, Object>> studentView(@PathVariable Long lessonId, @PathVariable Long pageId) {
-        lessons.studentPage(CurrentUser.id(), lessonId, pageId);
-        return ApiResponse.ok(courseware.publicConfig(pageId));
+        Long studentId = CurrentUser.id();
+        lessons.studentPage(studentId, lessonId, pageId);
+        Map<String, Object> out = new LinkedHashMap<>(courseware.publicConfig(pageId));
+        Map<String, Object> sideTask = courseware.studentSideTask(studentId, lessonId, pageId, lessons.studentPages(studentId, lessonId));
+        if (!sideTask.isEmpty()) out.put("sideTask", sideTask);
+        return ApiResponse.ok(out);
     }
 
     @GetMapping("/courseware/{packageId}/**")

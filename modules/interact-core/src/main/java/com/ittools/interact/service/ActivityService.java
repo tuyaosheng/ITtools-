@@ -106,8 +106,9 @@ public class ActivityService {
         if (!(rawItems instanceof List)) throw new IllegalArgumentException("请添加调查题目");
         List<?> list = (List<?>) rawItems;
         if (list.isEmpty() || list.size() > 50) throw new IllegalArgumentException("调查题目为 1~50 道");
+        Map<String, Object> existingCfg = config(pageId);
         Map<String, Map<String, Object>> old = new HashMap<>();
-        for (Map<String, Object> it : items(config(pageId))) old.put(String.valueOf(it.get("id")), it);
+        for (Map<String, Object> it : items(existingCfg)) old.put(String.valueOf(it.get("id")), it);
         Set<String> answered = new HashSet<>(jdbc.queryForList("SELECT DISTINCT item_id FROM survey_answer WHERE page_id = :p", p("p", pageId), String.class));
         List<Map<String, Object>> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
@@ -140,6 +141,11 @@ public class ActivityService {
             item.put("stem", stem);
             if (!opts.isEmpty()) item.put("options", opts);
             if ("FILL".equals(qtype) && Boolean.TRUE.equals(m.get("numeric"))) item.put("numeric", true);
+            String answer = normalizeAnswer(qtype, opts.size(), m.get("answer"), stem);
+            if (!answer.isEmpty()) item.put("answer", answer);
+            String analysis = m.get("analysis") == null ? "" : String.valueOf(m.get("analysis")).trim();
+            if (analysis.length() > 500) throw new IllegalArgumentException("「" + stem + "」解析不能超过 500 字");
+            if (!analysis.isEmpty()) item.put("analysis", analysis);
             Object prompts = m.get("prompts");
             if (prompts instanceof List) {
                 List<?> variants = (List<?>) prompts;
@@ -162,9 +168,140 @@ public class ActivityService {
         Map<String, Object> cfg = new LinkedHashMap<>();
         cfg.put("nameMode", nameMode);
         cfg.put("showResult", !Boolean.FALSE.equals(body.get("showResult")));
+        cfg.put("showAnswer", !Boolean.FALSE.equals(body.get("showAnswer")));
+        boolean sidebarOnly = body.containsKey("sidebarOnly")
+                ? Boolean.TRUE.equals(body.get("sidebarOnly"))
+                : Boolean.TRUE.equals(existingCfg.get("sidebarOnly"));
+        if (sidebarOnly) cfg.put("sidebarOnly", true);
         cfg.put("items", out);
         saveConfig(pageId, cfg);
         return cfg;
+    }
+
+    private static String normalizeAnswer(String qtype, int optionCount, Object raw, String stem) {
+        if (raw == null) return "";
+        if ("MULTI".equals(qtype)) {
+            List<String> letters = new ArrayList<>();
+            if (raw instanceof List) {
+                for (Object x : (List<?>) raw) {
+                    String s = x == null ? "" : String.valueOf(x).trim().toUpperCase();
+                    if (!s.isEmpty() && !letters.contains(s)) letters.add(s);
+                }
+            } else {
+                String s = String.valueOf(raw).trim().toUpperCase();
+                for (int i = 0; i < s.length(); i++) {
+                    char c = s.charAt(i);
+                    if (c >= 'A' && c <= 'Z') {
+                        String ch = String.valueOf(c);
+                        if (!letters.contains(ch)) letters.add(ch);
+                    }
+                }
+            }
+            if (letters.isEmpty()) return "";
+            for (String ch : letters) {
+                if (!validLetter(ch, optionCount)) throw new IllegalArgumentException("「" + stem + "」参考答案选项超出范围");
+            }
+            java.util.Collections.sort(letters);
+            return String.join("", letters);
+        }
+        String s = String.valueOf(raw).trim();
+        if (s.isEmpty()) return "";
+        if ("JUDGE".equals(qtype)) {
+            String u = s.toUpperCase();
+            if ("T".equals(u) || "对".equals(s) || "是".equals(s) || "正确".equals(s) || "TRUE".equals(u)) return "T";
+            if ("F".equals(u) || "错".equals(s) || "否".equals(s) || "错误".equals(s) || "FALSE".equals(u)) return "F";
+            throw new IllegalArgumentException("「" + stem + "」判断题参考答案应为对或错");
+        }
+        if ("SINGLE".equals(qtype)) {
+            String u = s.toUpperCase();
+            if (!validLetter(u, optionCount)) throw new IllegalArgumentException("「" + stem + "」单选题参考答案选项超出范围");
+            return u;
+        }
+        if (s.length() > 300) throw new IllegalArgumentException("「" + stem + "」参考答案不能超过 300 字");
+        return s;
+    }
+
+    public static Boolean judgeAnswer(Map<String, Object> item, Object studentAnswer) {
+        String expected = item.get("answer") == null ? "" : String.valueOf(item.get("answer")).trim();
+        if (expected.isEmpty() || studentAnswer == null) return null;
+        String qtype = String.valueOf(item.get("qtype"));
+        if ("JUDGE".equals(qtype) || "SINGLE".equals(qtype)) {
+            return expected.equalsIgnoreCase(String.valueOf(studentAnswer).trim());
+        }
+        if ("MULTI".equals(qtype)) {
+            List<String> picks = new ArrayList<>();
+            if (studentAnswer instanceof List) {
+                for (Object x : (List<?>) studentAnswer) {
+                    String s = x == null ? "" : String.valueOf(x).trim().toUpperCase();
+                    if (!s.isEmpty() && !picks.contains(s)) picks.add(s);
+                }
+            } else {
+                String s = String.valueOf(studentAnswer).trim().toUpperCase();
+                for (int i = 0; i < s.length(); i++) {
+                    char c = s.charAt(i);
+                    if (c >= 'A' && c <= 'Z') {
+                        String ch = String.valueOf(c);
+                        if (!picks.contains(ch)) picks.add(ch);
+                    }
+                }
+            }
+            java.util.Collections.sort(picks);
+            return expected.equalsIgnoreCase(String.join("", picks));
+        }
+        String actual = String.valueOf(studentAnswer).trim();
+        if (actual.isEmpty()) return false;
+        boolean numeric = Boolean.TRUE.equals(item.get("numeric"));
+        for (String alt : expected.split("\\|")) {
+            String cand = alt.trim();
+            if (cand.isEmpty()) continue;
+            if (numeric) {
+                try {
+                    if (new java.math.BigDecimal(actual).compareTo(new java.math.BigDecimal(cand)) == 0) return true;
+                } catch (NumberFormatException ignored) { /* 按文本继续比较 */ }
+            }
+            if (actual.equalsIgnoreCase(cand)) return true;
+        }
+        return false;
+    }
+
+    private static List<Map<String, Object>> studentVisibleItems(Map<String, Object> cfg) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> it : items(cfg)) {
+            Map<String, Object> copy = new LinkedHashMap<>(it);
+            copy.remove("answer");
+            copy.remove("analysis");
+            out.add(copy);
+        }
+        return out;
+    }
+
+    private static Map<String, Object> buildFeedback(Map<String, Object> cfg, Map<String, Object> mine) {
+        if (mine.isEmpty()) return null;
+        boolean showAnswer = !Boolean.FALSE.equals(cfg.get("showAnswer"));
+        int gradedCount = 0;
+        int correctCount = 0;
+        Map<String, Object> perItem = new LinkedHashMap<>();
+        for (Map<String, Object> it : items(cfg)) {
+            String id = String.valueOf(it.get("id"));
+            Boolean ok = judgeAnswer(it, mine.get(id));
+            if (ok == null) continue;
+            gradedCount++;
+            if (ok) correctCount++;
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("correct", ok);
+            if (showAnswer) row.put("answer", it.get("answer"));
+            if (it.get("analysis") != null && !String.valueOf(it.get("analysis")).isEmpty()) {
+                row.put("analysis", it.get("analysis"));
+            }
+            perItem.put(id, row);
+        }
+        if (gradedCount == 0) return null;
+        Map<String, Object> fb = new LinkedHashMap<>();
+        fb.put("gradedCount", gradedCount);
+        fb.put("correctCount", correctCount);
+        fb.put("showAnswer", showAnswer);
+        fb.put("items", perItem);
+        return fb;
     }
 
     private Map<String, Object> answersOf(Long lessonId, Long pageId, Long studentId) {
@@ -190,9 +327,10 @@ public class ActivityService {
         Map<String, Object> cfg = config(pageId);
         Map<String, Object> mine = answersOf(lessonId, pageId, studentId);
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("items", items(cfg));
+        out.put("items", studentVisibleItems(cfg));
         out.put("answers", mine);
         out.put("submitted", !mine.isEmpty());
+        out.put("feedback", buildFeedback(cfg, mine));
         boolean show = !mine.isEmpty() && !Boolean.FALSE.equals(cfg.get("showResult"));
         out.put("results", show ? results(Arrays.asList(lessonId), pageId, cfg, "ALL".equals(cfg.get("nameMode")), false) : null);
         return out;
@@ -325,7 +463,78 @@ public class ActivityService {
         boolean classOnly = !"GRADE".equals(scope);
         out.put("results", results(ids, pageId, cfg, !anonymous && classOnly, anonymous && classOnly));
         out.put("classSize", jdbc.queryForObject("SELECT COUNT(*) FROM lesson_attendance WHERE lesson_id = :l AND status = 'PRESENT'", p("l", lessonId), Long.class));
+        if (classOnly) out.put("students", studentDetails(lessonId, pageId, cfg));
         if ("GRADE".equals(scope)) out.put("lessons", ids.size());
+        return out;
+    }
+
+    /** 本堂课按学生列出作答明细（含提交状态、每题答案与自动判分对错）。 */
+    private List<Map<String, Object>> studentDetails(Long lessonId, Long pageId, Map<String, Object> cfg) {
+        List<Map<String, Object>> roster = jdbc.queryForList(
+                "SELECT u.id AS \"studentId\", u.student_no AS \"studentNo\", u.name, a.group_no AS \"groupNo\", "
+                        + "g.role AS \"groupRole\", g.pair_no AS \"pairNo\" "
+                        + "FROM lesson_attendance a JOIN users u ON u.id = a.student_id "
+                        + "LEFT JOIN lesson_group g ON g.lesson_id = a.lesson_id AND g.group_no = a.group_no "
+                        + "WHERE a.lesson_id = :l AND (a.status = 'PRESENT' OR EXISTS ("
+                        + "SELECT 1 FROM survey_answer sa WHERE sa.lesson_id = :l AND sa.page_id = :p AND sa.student_id = u.id)) "
+                        + "ORDER BY u.student_no NULLS LAST, u.name", p("l", lessonId, "p", pageId));
+        List<Map<String, Object>> ansRows = jdbc.queryForList(
+                "SELECT student_id, item_id, answer, answered_at FROM survey_answer "
+                        + "WHERE lesson_id = :l AND page_id = :p", p("l", lessonId, "p", pageId));
+        Map<Long, Map<String, Object>> byStudent = new HashMap<>();
+        Map<Long, Object> lastTime = new HashMap<>();
+        for (Map<String, Object> r : ansRows) {
+            Long sid = ((Number) r.get("student_id")).longValue();
+            byStudent.computeIfAbsent(sid, k -> new HashMap<>()).put((String) r.get("item_id"), parse((String) r.get("answer")));
+            Object t = r.get("answered_at");
+            if (t != null && (!lastTime.containsKey(sid) || String.valueOf(t).compareTo(String.valueOf(lastTime.get(sid))) > 0)) {
+                lastTime.put(sid, t);
+            }
+        }
+        List<Map<String, Object>> its = items(cfg);
+        int gradedTotal = 0;
+        for (Map<String, Object> it : its) {
+            if (it.get("answer") != null && !String.valueOf(it.get("answer")).trim().isEmpty()) gradedTotal++;
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> s : roster) {
+            Long sid = ((Number) s.get("studentId")).longValue();
+            Map<String, Object> stuAns = byStudent.getOrDefault(sid, java.util.Collections.emptyMap());
+            boolean submitted = !stuAns.isEmpty();
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("studentId", sid);
+            row.put("studentNo", s.get("studentNo"));
+            row.put("name", s.get("name"));
+            int gno = s.get("groupNo") instanceof Number ? ((Number) s.get("groupNo")).intValue() : 0;
+            row.put("groupNo", gno > 0 ? gno : null);
+            String role = s.get("groupRole") == null ? "" : String.valueOf(s.get("groupRole")).trim();
+            Object pairNo = s.get("pairNo");
+            if (gno > 0) {
+                row.put("groupLabel", !role.isEmpty() ? role + (pairNo != null ? pairNo : gno) + "组" : "第 " + gno + " 组");
+            }
+            row.put("submitted", submitted);
+            row.put("answeredAt", lastTime.get(sid));
+            Map<String, Object> answers = new LinkedHashMap<>();
+            Map<String, Boolean> judgements = new LinkedHashMap<>();
+            int correct = 0;
+            for (Map<String, Object> it : its) {
+                String id = String.valueOf(it.get("id"));
+                Object v = stuAns.get(id);
+                if (v != null) {
+                    answers.put(id, v);
+                    Boolean ok = judgeAnswer(it, v);
+                    if (ok != null) {
+                        judgements.put(id, ok);
+                        if (ok) correct++;
+                    }
+                }
+            }
+            row.put("answers", answers);
+            row.put("judgements", judgements);
+            row.put("gradedCount", gradedTotal);
+            row.put("correctCount", submitted ? correct : 0);
+            out.add(row);
+        }
         return out;
     }
 

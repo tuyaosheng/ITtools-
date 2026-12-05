@@ -7,9 +7,12 @@
     </el-form-item>
     <el-form-item v-if="cfg.blockEditor" label="旁边显示任务单">
       <el-select v-model="cfg.taskPageTitle" clearable filterable placeholder="不显示（只有积木编辑器）" class="w320">
-        <el-option v-for="t in taskPages" :key="t.id" :label="`${t.title}（${t.pageType === 'SURVEY' ? '课堂调查' : '图文'}）`" :value="t.title" />
+        <el-option v-for="t in taskPages" :key="t.id" :label="`${t.title}（${t.pageType === 'SURVEY' ? '任务单/调查' : t.pageType === 'QUIZ' ? '课堂测验' : '图文'}）`" :value="t.title" />
       </el-select>
-      <span class="muted bx">学生在这一页左边拼积木、右边看任务单（步骤、填读数、选择题）并提交，不用来回切换页面。选的是本课程里的“课堂调查”或“图文”页；上课时那一页也要打开，学生才能填写。</span>
+      <div v-if="cfg.taskPageTitle" style="width: 100%; margin-top: 4px">
+        <el-checkbox v-model="cfg.hideTaskInNav">仅在右侧栏显示（不在学生左侧“学习环节”重复列出）</el-checkbox>
+      </div>
+      <span class="muted bx">学生在这一页左边拼积木、右边看任务单/做题并提交，不用来回切换页面。支持本课程里的“任务单/调查”、“课堂测验”或“图文”页。</span>
       <span v-if="cfg.taskPageTitle && !taskPages.some(t => t.title === cfg.taskPageTitle)" class="warn">课程里找不到标题为“{{ cfg.taskPageTitle }}”的任务单，改过标题的话请重新选择</span>
     </el-form-item>
     <el-form-item v-if="cfg.blockEditor" label="起始程序">
@@ -111,7 +114,7 @@ import { api, errMsg } from '../../api/client'
 import OfficeInspectView from './OfficeInspectView.vue'
 
 const props = defineProps<{ page: any }>()
-const cfg = reactive<any>({ allowedExts: '', peerReview: false, showClassmates: false, autoGrade: true, rubricId: null, autoVisibility: 'ALL', practice: false, blockEditor: false, taskPageTitle: null, allowHistory: true, hasStarter: false })
+const cfg = reactive<any>({ allowedExts: '', peerReview: false, showClassmates: false, autoGrade: true, rubricId: null, autoVisibility: 'ALL', practice: false, blockEditor: false, taskPageTitle: null, hideTaskInNav: true, allowHistory: true, hasStarter: false })
 const starterDlg = ref(false)
 async function refreshStarter() {
   try {
@@ -172,7 +175,7 @@ async function loadTaskPages() {
   if (!props.page?.courseId) return
   try {
     const c = await api.get(`/teacher/courses/${props.page.courseId}`)
-    taskPages.value = (c.pages || []).filter((p: any) => (p.pageType === 'SURVEY' || p.pageType === 'TEXT') && p.id !== props.page.id)
+    taskPages.value = (c.pages || []).filter((p: any) => ['SURVEY', 'QUIZ', 'TEXT'].includes(p.pageType) && p.id !== props.page.id)
   } catch {
     taskPages.value = []
   }
