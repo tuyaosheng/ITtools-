@@ -8084,11 +8084,11 @@ window.MP_SPEC_PY = {
   {
    "type": "ext-DFRobot-DFR0231@0.0.2_initSerialNfcIIC",
    "cat": "rfid",
-   "colour": "#AF4B73",
+   "colour": "#5867D6",
    "shape": "stack",
    "lines": [
     {
-     "text": "初始化 NFC 模块（I²C）",
+     "text": "初始化RFID/NFC模块接口 I2C 地址0x24",
      "args": []
     }
    ]
@@ -8096,11 +8096,11 @@ window.MP_SPEC_PY = {
   {
    "type": "ext-DFRobot-DFR0231@0.0.2_scanSerialNfc",
    "cat": "rfid",
-   "colour": "#AF4B73",
+   "colour": "#5867D6",
    "shape": "boolean",
    "lines": [
     {
-     "text": "NFC 模块读到卡片？",
+     "text": "检测到卡片?",
      "args": []
     }
    ]
@@ -8108,11 +8108,11 @@ window.MP_SPEC_PY = {
   {
    "type": "ext-DFRobot-DFR0231@0.0.2_readSerialNfcUid",
    "cat": "rfid",
-   "colour": "#AF4B73",
+   "colour": "#5867D6",
    "shape": "reporter",
    "lines": [
     {
-     "text": "读取 NFC 卡号（UID）",
+     "text": "读取RFID/NFC模块 UID(string)",
      "args": []
     }
    ]

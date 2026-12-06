@@ -128,11 +128,11 @@ blocks.push(
   { type: 'ittools_rfid_card_id', cat: 'rfid', colour: '#AF4B73', shape: 'reporter',
     lines: [{ text: '读到的卡号', args: [] }] },
   ...[
-    ['initSerialNfcIIC', 'stack', '初始化 NFC 模块（I²C）'],
-    ['scanSerialNfc', 'boolean', 'NFC 模块读到卡片？'],
-    ['readSerialNfcUid', 'reporter', '读取 NFC 卡号（UID）']
+    ['initSerialNfcIIC', 'stack', '初始化RFID/NFC模块接口 I2C 地址0x24'],
+    ['scanSerialNfc', 'boolean', '检测到卡片?'],
+    ['readSerialNfcUid', 'reporter', '读取RFID/NFC模块 UID(string)']
   ].map(([opcode, shape, text]) => ({
-    type: 'ext-DFRobot-DFR0231@0.0.2_' + opcode, cat: 'rfid', colour: '#AF4B73', shape,
+    type: 'ext-DFRobot-DFR0231@0.0.2_' + opcode, cat: 'rfid', colour: '#5867D6', shape,
     lines: [{ text, args: [] }]
   }))
 )

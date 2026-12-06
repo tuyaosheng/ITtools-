@@ -77,8 +77,10 @@
   ICONS.sonar = svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="13" cy="22" r="5"/><circle cx="27" cy="22" r="5"/><path d="M9 11a14 14 0 0 1 22 0M13 15a8 8 0 0 1 14 0"/></g></svg>');
   ICONS.neopixel = svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M5 26h30" stroke="#fff" stroke-width="2"/><g fill="#fff"><circle cx="9" cy="20" r="3.4"/><circle cx="20" cy="20" r="3.4" opacity=".7"/><circle cx="31" cy="20" r="3.4" opacity=".45"/></g></svg>');
   window.MP_ICONS = ICONS;
+  ICONS.nfc = svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><text x="1" y="28" fill="#fff" font-family="Arial,sans-serif" font-size="24" font-weight="700">RF</text><path d="M31 13q7 7 0 14m4-18q10 11 0 22" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>');
   function iconOf(type) {
     if (/^ext-DFRobot-unihiker@/.test(type)) return ICONS.unihiker;
+    if (/^ext-DFRobot-DFR0231@/.test(type)) return ICONS.nfc;
     if (/^ext-DFRobot-pinpongBase@/.test(type)) return ICONS.pinpong;
     if (/^ext-DFRobot-pyMqtt@/.test(type)) return ICONS.mqtt;
     if (/^ext-DFRobot-DFR0067@/.test(type)) return ICONS.dht;
@@ -259,6 +261,20 @@
   });
 
   // ---------------- 主积木 ----------------
+  // Scratch Blocks 默认允许无类型连接。积木模式还要检查六边形与值插槽的形状。
+  var scratchCheckType = Blockly.Connection.prototype.checkType_;
+  Blockly.Connection.prototype.checkType_ = function (other) {
+    if (!scratchCheckType.call(this, other)) return false;
+    if (window.MP_LOADING_CONNECTIONS) return true;
+    var input = this.type === Blockly.INPUT_VALUE ? this : other;
+    var output = input === this ? other : this;
+    if (input.type !== Blockly.INPUT_VALUE || output.type !== Blockly.OUTPUT_VALUE) return true;
+    var needsCondition = (input.check_ || []).indexOf('Boolean') >= 0;
+    var actualCondition = output.getSourceBlock().getOutputShape() === Blockly.OUTPUT_SHAPE_HEXAGONAL
+      || (output.check_ || []).indexOf('Boolean') >= 0;
+    return needsCondition === actualCondition;
+  };
+
   var GETTERS = { data_variable: 1, data_string: 1, data_listcontents: 1, data_stringmc: 1 };
   var SHAPE_EXT = { hat: 'shape_hat', stack: 'shape_statement', end: 'shape_end', c: 'shape_statement', c_end: 'shape_end' };
   function argJson(a, type) {

@@ -111,6 +111,9 @@
       meta: { semver: '3.0.0', vm: '1.5.76', refactorVersion: true, agent: 'ITtools 图形化编程' }  // 没有 refactorVersion，Mind+ 打开 .mpcode 时会当旧版转换，报设备不支持
     };
     if (extra) p.ittools = extra;
+    if (window.MP_SELECTED_EXTENSIONS) {
+      p.ittools = Object.assign({}, p.ittools, { extensions: window.MP_SELECTED_EXTENSIONS() });
+    }
     return p;
   }
 
@@ -228,8 +231,23 @@
       });
     });
     xml += '</xml>';
-    ws.clear();
-    Blockly.Xml.domToWorkspace(Blockly.Xml.textToDom(xml), ws);
+    window.MP_LOADING_CONNECTIONS = true;
+    try {
+      ws.clear();
+      Blockly.Xml.domToWorkspace(Blockly.Xml.textToDom(xml), ws);
+    } finally {
+      window.MP_LOADING_CONNECTIONS = false;
+    }
+    var disconnected = 0;
+    ws.getAllBlocks().forEach(function (block) {
+      var output = block.outputConnection;
+      if (output && output.targetConnection && !output.checkType_(output.targetConnection)) {
+        output.disconnect();
+        if (!block.isShadow()) block.bumpNeighbours_();
+        disconnected++;
+      }
+    });
+    return disconnected;
   }
 
   // ---------------- zip（.mpcode）----------------

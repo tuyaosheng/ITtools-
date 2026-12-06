@@ -258,7 +258,7 @@
                   <el-button v-if="showDemo" size="small" @click="demoPanel?.requestFullscreen()">全屏</el-button>
                 </div>
                 <div v-if="showDemo" ref="demoPanel" class="demo-panel">
-                  <iframe :key="demoRevision" :src="`/mpblocks/index.html?demoPage=${currentPage.id}`"
+                  <iframe :key="demoRevision" :src="`/mpblocks/index.html?demoPage=${currentPage.id}&extensions=${encodeURIComponent(lesson.mpExtensions || '')}`"
                     title="学生视角模拟演示" />
                   <aside v-if="demoGuide" class="demo-guide"><strong>{{ demoGuide.title }}</strong><PageContent :page="demoGuide" /></aside>
                 </div>

@@ -15,6 +15,21 @@
         </el-select>
       </el-form-item>
       <GroupDefaultsFields v-if="form.courseId && !loading" v-model="groups" />
+      <el-form-item label="图形化编程">
+        <el-select v-model="mpLayout" class="full">
+          <el-option v-for="option in layouts" :key="option.value" v-bind="option" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="互动网页">
+        <el-select v-model="coursewareLayout" class="full">
+          <el-option v-for="option in layouts" :key="option.value" v-bind="option" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="默认编程扩展">
+        <el-select v-model="extensions" class="full" multiple filterable collapse-tags collapse-tags-tooltip placeholder="按起始程序显示所需扩展">
+          <el-option v-for="option in extensionOptions" :key="option.value" v-bind="option" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="分组模型">
         <el-select v-model="form.groupModelId" clearable placeholder="不按机位分组" class="full">
           <el-option v-for="g in groupModels" :key="g.id" :label="g.name" :value="g.id" />
@@ -45,6 +60,26 @@ const loading = ref(false)
 const starting = ref(false)
 const form = reactive<{ courseId?: number; classId?: number; groupModelId?: number }>({})
 const groups = ref({ groupCount: 0, maxSize: 0, joinOpen: false })
+const mpLayout = ref('AUTO')
+const coursewareLayout = ref('AUTO')
+const extensions = ref<string[]>([])
+const layouts = [
+  { value: 'AUTO', label: '窄窗口自动铺满' },
+  { value: 'FULL', label: '打开即铺满窗口' },
+  { value: 'NORMAL', label: '在课堂页面内打开' },
+]
+const extensionOptions = [
+  { value: 'pinpong', label: 'PinPong（行空板 M10）' },
+  { value: 'rfid', label: 'NFC 模块（行空板 M10）' },
+  { value: 'servo', label: '舵机（行空板 M10）' },
+  { value: 'dht', label: '温湿度（行空板 M10）' },
+  { value: 'sonar', label: '超声波（行空板 M10）' },
+  { value: 'neopixel', label: '灯带（行空板 M10）' },
+  { value: 'pywifi', label: 'Wi-Fi（行空板 M10）' },
+  { value: 'pymqtt', label: 'MQTT（行空板 M10）' },
+  { value: 'wifi', label: 'Wi-Fi（掌控板）' },
+  { value: 'mqtt', label: 'MQTT（掌控板）' },
+]
 
 function applyCourseDefaults() {
   const course = courses.value.find(c => c.id === form.courseId)
@@ -75,7 +110,11 @@ async function load() {
 async function start() {
   starting.value = true
   try {
-    const lesson = await api.post('/teacher/lessons', { ...form, ...groups.value })
+    const lesson = await api.post('/teacher/lessons', {
+      ...form, ...groups.value,
+      mpLayout: mpLayout.value, coursewareLayout: coursewareLayout.value,
+      mpExtensions: extensions.value.join(','),
+    })
     ElMessage.success('已开课')
     emit('update:modelValue', false)
     router.push(`/teacher/lessons/${lesson.id}`)

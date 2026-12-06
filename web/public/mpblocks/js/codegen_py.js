@@ -788,28 +788,15 @@
       gen.addImport('import ittools_rfid');
       return 'ittools_rfid';
     }
-    gen.addVariable('_ittools_pn532', '_ittools_pn532 = None');
-    return '_ittools_pn532';
+    gen.addVariable('p_nfc', 'p_nfc = None');
+    return 'p_nfc';
   }
   GEN[DFR0231 + 'initSerialNfcIIC'] = function () {
     var reader = nfcReader(this);
     if (this.sim) return reader + '.init_scan()';
     begin(this);
-    this.addFunction([
-      'def _ittools_init_pn532():',
-      '    try:',
-      '        from pinpong.libs.dfrobot_pn532 import PN532_I2C',
-      '        reader = PN532_I2C()',
-      '        if not reader.begin():',
-      '            raise OSError("PN532 did not answer")',
-      '    except ImportError:',
-      '        raise SystemExit("[行空板] PinPong 缺少 PN532 驱动，请检查板上的 PinPong 库。") from None',
-      '    except Exception as error:',
-      '        raise SystemExit("[行空板] 无法初始化 PN532，请检查 M10 的 I2C 接线和模块拨档：" + str(error)) from None',
-      '    print("[行空板] PN532 已初始化，等待刷卡")',
-      '    return reader'
-    ].join('\n'));
-    return reader + ' = _ittools_init_pn532()';
+    this.addImport('from pinpong.libs.dfrobot_pn532 import PN532_I2C');
+    return reader + ' = PN532_I2C()\n' + reader + '.begin()';
   };
   GEN[DFR0231 + 'scanSerialNfc'] = function () { return nfcReader(this) + '.scan()'; };
   GEN[DFR0231 + 'readSerialNfcUid'] = function () { return nfcReader(this) + '.read_uid()'; };

@@ -1,5 +1,6 @@
 <template>
   <div v-if="data">
+    <StudentSurveyWall v-if="data.studentWall" :url="url() + '/wall'" />
     <el-empty v-if="!data.items.length" description="教师还没有设置题目" />
     <template v-else>
       <el-alert v-if="data.submitted && !editing" :type="summaryType" :closable="false" show-icon :title="summaryTitle" class="mb">
@@ -41,6 +42,7 @@
           <el-checkbox-group v-else-if="it.qtype === 'MULTI'" v-model="answers[it.id]" class="col">
             <el-checkbox v-for="(o, j) in it.options" :key="j" :value="letter(j)">{{ letter(j) }}. {{ o }}</el-checkbox>
           </el-checkbox-group>
+          <SurveyMatch v-else-if="it.qtype === 'MATCH'" v-model="answers[it.id]" :options="it.options" :slots="it.slots" />
           <el-input v-else-if="it.numeric" v-model="answers[it.id]" class="num" maxlength="12" placeholder="只能填数字"
             @input="(v: string) => (answers[it.id] = onlyNumber(v))" />
           <el-input v-else v-model="answers[it.id]" type="textarea" :rows="2" maxlength="500" show-word-limit />
@@ -62,6 +64,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
 import SurveyResults from './SurveyResults.vue'
+import SurveyMatch from './SurveyMatch.vue'
+import StudentSurveyWall from './StudentSurveyWall.vue'
 
 const props = defineProps<{ lessonId: number; page: any; lesson?: any }>()
 const data = ref<any>(null)
@@ -97,6 +101,9 @@ const itemClass = (id: string) => {
 function formatAnswerValue(it: any, v: any): string {
   if (v == null || v === '') return '—'
   if (it.qtype === 'JUDGE') return v === 'T' ? '对 / 是' : '错 / 否'
+  if (it.qtype === 'MATCH') {
+    return it.slots.map((slot: string, i: number) => slot + ' → ' + (it.options[String(v).charCodeAt(i) - 65] || '—')).join(' / ')
+  }
   if (it.qtype === 'SINGLE') {
     const idx = String(v).charCodeAt(0) - 65
     return it.options?.[idx] ? `${v}. ${it.options[idx]}` : String(v)

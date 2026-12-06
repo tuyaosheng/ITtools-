@@ -14,7 +14,7 @@
       <div class="stage">
         <div class="frame-wrap">
           <!-- 隔离由服务端响应头 Content-Security-Policy: sandbox 保证（课件作为不同源的沙箱文档运行） -->
-          <iframe :src="url" class="frame" :class="{ dragging }" allow="autoplay; fullscreen" />
+          <iframe ref="frameRef" :src="url" class="frame" :class="{ dragging }" allow="autoplay; fullscreen" />
         </div>
         <div v-if="hasSide && !sideFolded" class="side-resizer" title="拖动调整右侧栏宽度" @mousedown.prevent="startDrag" />
         <aside v-if="hasSide" class="side" :class="{ folded: sideFolded }" :style="sideFolded ? undefined : { width: sideW + 'px' }">
@@ -27,6 +27,8 @@
             <el-button size="small" text @click="sideFolded = !sideFolded">{{ sideFolded ? `${sideBadge} ◀` : '收起 ▶' }}</el-button>
           </div>
           <div v-show="!sideFolded" class="side-body">
+            <el-alert v-if="activityCompleted && sideTask.open" type="success" :closable="false"
+              title="左侧互动已完成，请完成右侧任务单并提交。" />
             <el-alert v-if="sideTask.missing" type="warning" :closable="false" title="找不到关联的做题/任务单页面，请告诉老师" />
             <el-alert v-else-if="!sideTask.open" type="info" :closable="false" :title="`老师还没打开《${sideTask.title}》，打开后即可作答`">
               <el-button size="small" @click="load">刷新</el-button>
@@ -55,6 +57,8 @@ import StudentQuizPage from '../quiz/StudentQuizPage.vue'
 const props = defineProps<{ page: any; lessonId?: number; lesson?: any; teacher?: boolean }>()
 const auth = useAuthStore()
 const wrapRef = ref<HTMLElement>()
+const frameRef = ref<HTMLIFrameElement>()
+const activityCompleted = ref(false)
 const url = ref('')
 const loaded = ref(false)
 const expanded = ref(false)
@@ -102,6 +106,8 @@ function setExpanded(v: boolean) {
 }
 
 function autoExpandIfNarrow() {
+  if (props.lesson?.coursewareLayout === 'NORMAL') return
+  if (props.lesson?.coursewareLayout === 'FULL') { setExpanded(true); return }
   if (!hasSide.value || expanded.value) return
   const w = wrapRef.value?.clientWidth || 0
   if (w > 0 && w < 1080) setExpanded(true)
@@ -109,6 +115,13 @@ function autoExpandIfNarrow() {
 
 function handleEscape(event: KeyboardEvent) {
   if (event.key === 'Escape' && expanded.value) setExpanded(false)
+}
+
+function handleActivityMessage(event: MessageEvent) {
+  if (!hasSide.value || !frameRef.value || event.source !== frameRef.value.contentWindow
+    || event.data?.type !== 'ittools-courseware-completed') return
+  activityCompleted.value = true
+  sideFolded.value = false
 }
 
 async function load() {
@@ -124,20 +137,22 @@ async function load() {
     sidePage.value = await api.get(`/student/lessons/${props.lessonId}/pages/${sideTask.value.pageId}`)
   }
   loaded.value = true
-  if (hasSide.value && autoCheckedPage !== props.page.id) {
+  if (!isTeacherView.value && autoCheckedPage !== props.page.id) {
     autoCheckedPage = props.page.id
     await nextTick()
     autoExpandIfNarrow()
   }
 }
 
-watch(() => props.page.id, () => { setExpanded(false); load() })
+watch(() => props.page.id, () => { activityCompleted.value = false; setExpanded(false); load() })
 onMounted(() => {
   window.addEventListener('keydown', handleEscape)
+  window.addEventListener('message', handleActivityMessage)
   load()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleEscape)
+  window.removeEventListener('message', handleActivityMessage)
   document.body.style.overflow = ''
 })
 </script>

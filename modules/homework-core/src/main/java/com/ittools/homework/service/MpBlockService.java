@@ -338,6 +338,7 @@ public class MpBlockService {
         ctx.put("label", l.get("courseName") + " · " + page.get("title") + (v.get("组名").isEmpty() ? "" : " · " + v.get("组名")));
         ctx.put("fileName", String.valueOf(page.get("title")));
         ctx.put("runMode", runMode(l.get("mpRunMode")));
+        ctx.put("extensions", l.get("mpExtensions"));
         return ctx;
     }
 }

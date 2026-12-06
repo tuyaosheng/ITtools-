@@ -35,7 +35,8 @@
       { id: 'pinpong', name: 'pinpong', colour: col('#4A8CFF') },
       { id: 'dht', name: '温湿度', colour: col('#4DB6AC') },
       { id: 'servo', name: '舵机', colour: col('#FF8C1A') },
-      { id: 'rfid', name: 'RFID / NFC', colour: col('#AF4B73') },
+      { id: 'rfid', name: 'NFC 模块', colour: col('#5867D6') },
+      { id: 'legacyrfid', name: 'RFID / NFC', colour: col('#AF4B73') },
       { id: 'sonar', name: '超声波', colour: col('#9966FF') },
       { id: 'neopixel', name: '灯带', colour: col('#E74C9B') },
       { id: 'pywifi', name: 'Wi-Fi', colour: col('#237B83') },
@@ -100,12 +101,19 @@
   window.MP_BLOCK_XML = blockXml;
 
   function catBlocks(id) {
+    if (id === 'legacyrfid') return SPEC.blocks.filter(function (b) { return /^ittools_rfid_/.test(b.type); });
+    if (id === 'rfid') return SPEC.blocks.filter(function (b) { return b.cat === id && !/^ittools_rfid_/.test(b.type); });
     return SPEC.blocks.filter(function (b) { return b.cat === id && !/_eventHeadInner_$/.test(b.type); });
   }
 
-  window.MP_TOOLBOX_XML = function () {
+  var EXTENSION_IDS = ['pinpong', 'dht', 'servo', 'rfid', 'sonar', 'neopixel', 'pywifi', 'pymqtt', 'wifi', 'mqtt'];
+  window.MP_EXTENSIONS = CATS.filter(function (c) { return EXTENSION_IDS.indexOf(c.id) >= 0; });
+  window.MP_TOOLBOX_XML = function (selected, legacyRfid) {
+    selected = selected || [];
     var x = '<xml id="toolbox" style="display:none">';
     CATS.forEach(function (c) {
+      if (c.id === 'legacyrfid' && !legacyRfid) return;
+      if (EXTENSION_IDS.indexOf(c.id) >= 0 && selected.indexOf(c.id) < 0) return;
       x += '<category name="' + esc(c.name) + '" id="' + c.id + '" colour="' + c.colour[0] + '" secondaryColour="' + c.colour[2] + '"' +
         (c.custom ? ' custom="' + c.custom + '"' : '') + '>';
       if (!c.custom) {

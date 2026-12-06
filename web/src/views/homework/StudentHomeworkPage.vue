@@ -198,6 +198,8 @@ function onKey(e: KeyboardEvent) { if (e.key === 'Escape' && cover.value && !doc
 window.addEventListener('keydown', onKey)
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 function autoCover() {
+  if (props.lesson?.mpLayout === 'NORMAL') return
+  if (props.lesson?.mpLayout === 'FULL') { setCover(true); return }
   let off = false
   try { off = sessionStorage.getItem(COVER_KEY) === '1' } catch { /* 无痕 */ }
   const w = mpbWrap.value?.clientWidth || 0
@@ -252,6 +254,7 @@ async function load() {
   // 第一次打开这一页时看宽度够不够，不够就铺满窗口（交作品后刷新不再判断）
   if (data.value.config.blockEditor && checkedCoverFor !== props.page.id) {
     checkedCoverFor = props.page.id
+    cover.value = false
     tp.then(() => nextTick()).then(autoCover)
   }
   description.value = data.value.submission?.description || ''

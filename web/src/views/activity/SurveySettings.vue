@@ -17,6 +17,15 @@
         </el-button-group>
       </div>
       <el-checkbox v-if="it.qtype === 'FILL'" v-model="it.numeric" class="numeric">只能填数字</el-checkbox>
+      <div v-if="it.qtype === 'MATCH'" class="opts">
+        <div v-for="(_, j) in it.options" :key="j" class="opt">
+          <span class="letter">{{ letter(j) }}</span>
+          <el-input v-model="it.options[j]" size="small" maxlength="100" placeholder="可拖拽的卡片" />
+          <el-input v-model="it.slots[j]" size="small" maxlength="100" placeholder="按顺序显示的配对位置" />
+          <el-button size="small" link type="danger" :disabled="locked(it) || it.options.length <= 2" @click="resizeMatch(it, j)">×</el-button>
+        </div>
+        <el-button size="small" link type="primary" :disabled="locked(it) || it.options.length >= 8" @click="resizeMatch(it)">+ 添加一张卡和一个位置</el-button>
+      </div>
       <div v-if="it.qtype === 'SINGLE' || it.qtype === 'MULTI'" class="opts">
         <div v-for="(o, j) in it.options" :key="j" class="opt">
           <span class="letter">{{ String.fromCharCode(65 + j) }}.</span>
@@ -38,6 +47,8 @@
         <el-checkbox-group v-else-if="it.qtype === 'MULTI'" v-model="it.answerList" size="small">
           <el-checkbox v-for="(_, j) in it.options" :key="j" :value="letter(j)">{{ letter(j) }}</el-checkbox>
         </el-checkbox-group>
+        <el-input v-else-if="it.qtype === 'MATCH'" v-model="it.answer" size="small" maxlength="8" class="ans-input"
+          placeholder="按位置顺序填卡片字母，如 BCA" />
         <el-input v-else v-model="it.answer" size="small" clearable maxlength="300" class="ans-input"
           placeholder="留空不判对错；多个可接受答案用 | 隔开" />
         <el-input v-model="it.analysis" size="small" clearable maxlength="500" class="ana-input"
@@ -53,6 +64,10 @@
           </el-dropdown-menu>
         </template>
       </el-dropdown>
+    </el-form-item>
+    <el-form-item v-if="nameMode === 'NONE'" label="学生查看弹幕">
+      <el-switch v-model="studentWall" />
+      <span class="muted ml">本班学生可匿名查看，教师撤下的内容会隐藏</span>
     </el-form-item>
     <el-form-item label="显示名字">
       <el-radio-group v-model="nameMode">
@@ -86,12 +101,13 @@ import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
 
 const props = defineProps<{ page: any }>()
-const typeLabel: Record<string, string> = { JUDGE: '判断题', SINGLE: '单选题', MULTI: '多选题', FILL: '填空题' }
+const typeLabel: Record<string, string> = { JUDGE: '判断题', SINGLE: '单选题', MULTI: '多选题', FILL: '填空题', MATCH: '拖拽配对' }
 const letter = (j: number) => String.fromCharCode(65 + j)
 const items = ref<any[]>([])
 const nameMode = ref('NONE')
 const showResult = ref(true)
 const showAnswer = ref(true)
+const studentWall = ref(false)
 const sidebarOnly = ref(false)
 const hasAnswers = ref(false)
 const answered = ref<string[]>([])
@@ -110,6 +126,7 @@ async function load() {
   items.value = (c.items || []).map((x: any) => ({
     ...x,
     options: x.options ? [...x.options] : [],
+    slots: x.slots ? [...x.slots] : [],
     answer: x.answer || '',
     answerList: x.qtype === 'MULTI' ? toMultiList(x.answer) : [],
     analysis: x.analysis || ''
@@ -117,6 +134,7 @@ async function load() {
   nameMode.value = c.nameMode || 'NONE'
   showResult.value = c.showResult !== false
   showAnswer.value = c.showAnswer !== false
+  studentWall.value = c.studentWall === true
   sidebarOnly.value = !!c.sidebarOnly
   hasAnswers.value = c.hasAnswers
   answered.value = c.answeredItems || []
@@ -127,7 +145,8 @@ function add(qtype: string) {
     key: `n${++seq}`,
     qtype,
     stem: '',
-    options: qtype === 'SINGLE' || qtype === 'MULTI' ? ['', '', ''] : [],
+    options: ['SINGLE', 'MULTI', 'MATCH'].includes(qtype) ? ['', '', ''] : [],
+    slots: qtype === 'MATCH' ? ['', '', ''] : [],
     answer: '',
     answerList: [],
     analysis: ''
@@ -137,9 +156,21 @@ function add(qtype: string) {
 function onTypeChange(it: any) {
   it.answer = ''
   it.answerList = []
-  if ((it.qtype === 'SINGLE' || it.qtype === 'MULTI') && (!it.options || it.options.length < 2)) {
+  if (['SINGLE', 'MULTI', 'MATCH'].includes(it.qtype) && it.options.length < 2) {
     it.options = ['', '', '']
   }
+  if (it.qtype === 'MATCH') it.slots = it.options.map((_: string, i: number) => it.slots[i] || '')
+}
+
+function resizeMatch(it: any, index?: number) {
+  if (index === undefined) {
+    it.options.push('')
+    it.slots.push('')
+  } else {
+    it.options.splice(index, 1)
+    it.slots.splice(index, 1)
+  }
+  it.answer = ''
 }
 
 function move(i: number, d: number) {
@@ -153,12 +184,14 @@ async function save() {
       nameMode: nameMode.value,
       showResult: showResult.value,
       showAnswer: showAnswer.value,
+      studentWall: nameMode.value === 'NONE' && studentWall.value,
       sidebarOnly: sidebarOnly.value,
       items: items.value.map(x => ({
         id: x.id,
         qtype: x.qtype,
         stem: x.stem,
-        options: x.qtype === 'SINGLE' || x.qtype === 'MULTI' ? x.options : undefined,
+        options: ['SINGLE', 'MULTI', 'MATCH'].includes(x.qtype) ? x.options : undefined,
+        slots: x.qtype === 'MATCH' ? x.slots : undefined,
         numeric: x.qtype === 'FILL' ? !!x.numeric : undefined,
         answer: x.qtype === 'MULTI' ? (x.answerList || []).join('') : (x.answer || undefined),
         analysis: x.analysis || undefined,

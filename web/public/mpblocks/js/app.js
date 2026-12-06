@@ -94,6 +94,9 @@
   // ---------------- 课堂里打开时的环境（服务器给：项目名、服务器地址、组名、配对号、保存接口）----------------
   var CTX = { lesson: params.get('lesson'), page: params.get('page'), mode: params.get('mode') || '' };
   var READONLY = params.get('readonly') === '1';
+  var selectedExtensions = [];
+  var legacyRfid = false;
+  var starterLegacyRfid = false;
 
   // 和平台后端说话：同源，带登录会话和 CSRF 头
   function xsrf() { var m = document.cookie.match(/XSRF-TOKEN=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; }
@@ -115,7 +118,7 @@
     host = {
       load: async function () {
         var result = await api('GET', '/api/teacher/mpblocks/pages/' + encodeURIComponent(demoPage) + '/starter');
-        return { project: result.project, context: { label: '教师模拟演示', runMode: 'SIM' } };
+        return { project: result.project, context: { label: '教师模拟演示', runMode: 'SIM', extensions: params.get('extensions') } };
       }
     };
   } else if (!host && CTX.lesson && CTX.page && params.get('student')) {
@@ -181,6 +184,62 @@
     trashcan: true
   });
   window.MP_WORKSPACE = workspace;
+  window.MP_SELECTED_EXTENSIONS = function () { return selectedExtensions.slice(); };
+  var extensionButton = $('btnExtensions');
+  extensionButton.hidden = READONLY;
+
+  function updateExtensions() {
+    if (!READONLY) workspace.updateToolbox(window.MP_TOOLBOX_XML(selectedExtensions, legacyRfid));
+  }
+
+  function extensionOf(opcode) {
+    var info = window.MP_BLOCK_INFO[opcode];
+    return info && window.MP_EXTENSIONS.some(function (ext) { return ext.id === info.cat; }) ? info.cat : null;
+  }
+
+  function includeExtension(id) {
+    if (id && selectedExtensions.indexOf(id) < 0) selectedExtensions.push(id);
+  }
+
+  function projectOpcodes(p) {
+    var targets = p && p.targets || [];
+    if (p && !targets.length) Object.keys(p).forEach(function (key) {
+      if (p[key] && p[key].targets) targets = targets.concat(p[key].targets);
+    });
+    return targets.reduce(function (out, target) {
+      return out.concat(Object.keys(target.blocks || {}).map(function (id) { return target.blocks[id].opcode; }));
+    }, []);
+  }
+
+  function configureExtensions(p) {
+    var opcodes = projectOpcodes(p);
+    selectedExtensions = [];
+    var saved = p && p.ittools && p.ittools.extensions;
+    var defaults = Array.isArray(saved) ? saved : String(CTX.extensions || '').split(',');
+    defaults.forEach(function (id) {
+      if (window.MP_EXTENSIONS.some(function (ext) { return ext.id === id; })) includeExtension(id);
+    });
+    opcodes.forEach(function (op) { if (!/^ittools_rfid_/.test(op)) includeExtension(extensionOf(op)); });
+    legacyRfid = starterLegacyRfid || opcodes.some(function (op) { return /^ittools_rfid_/.test(op); });
+    updateExtensions();
+  }
+
+  extensionButton.onclick = function () {
+    var used = workspace.getAllBlocks().map(function (block) { return extensionOf(block.type); });
+    var options = window.MP_EXTENSIONS.map(function (ext) {
+      var required = used.indexOf(ext.id) >= 0 && (ext.id !== 'rfid' || workspace.getAllBlocks().some(function (block) {
+        return /^ext-DFRobot-DFR0231@/.test(block.type);
+      }));
+      return '<label style="display:block;margin:.65em 0"><input type="checkbox" value="' + esc(ext.id) + '"' +
+        ((required || selectedExtensions.indexOf(ext.id) >= 0) ? ' checked' : '') + (required ? ' disabled' : '') +
+        '> ' + esc(ext.name) + (required ? '（程序正在使用）' : '') + '</label>';
+    }).join('');
+    dialog('扩展', options, [{ text: '取消' }, { text: '应用', ok: true, onClick: function () {
+      selectedExtensions = Array.from($('dlgBody').querySelectorAll('input:checked')).map(function (input) { return input.value; });
+      updateExtensions();
+      if (!HOLD.on) { dirty = true; scheduleSave(); }
+    } }]);
+  };
   var undoButton = $('btnUndo');
   undoButton.hidden = READONLY;
 
@@ -544,7 +603,9 @@
     if (wrongBoard(p, true)) return;
     loading = true;
     try {
-      window.MPProject.load(workspace, p);
+      configureExtensions(p);
+      var disconnected = window.MPProject.load(workspace, p);
+      if (disconnected) toast('已拆开 ' + disconnected + ' 处积木形状不符的连接，请重新连接。', 4500);
       if (!workspace.getTopBlocks().length) defaultProgram();
       workspace.clearUndo();
       updateUndoButton();
@@ -555,7 +616,7 @@
   }
   $('btnNew').onclick = function () {
     dialog('新建项目', '清空现在的积木，从“' + (IS_PY ? 'Python主程序开始' : 'ESP32 主程序') + '”重新开始？', [{ text: '取消' }, {
-      text: '新建', ok: true, onClick: function () { defaultProgram(); refreshCode(); dirty = true; scheduleSave(); }
+      text: '新建', ok: true, onClick: function () { configureExtensions(null); defaultProgram(); refreshCode(); dirty = true; scheduleSave(); }
     }]);
   };
   function pickFile() { $('fileInput').value = ''; $('fileInput').click(); }
@@ -1114,6 +1175,8 @@
         var r = await host.load();
         Object.assign(CTX, r.context || {});
         STARTER = r.starter || null;
+        starterLegacyRfid = projectOpcodes(STARTER).some(function (op) { return /^ittools_rfid_/.test(op); });
+        configureExtensions(r.project || STARTER);
         if (!pending && !forced && !r.project && r.fresh && studentHost() && STARTER && wrongBoard(STARTER, false)) return;
         await setupUidTransfer();
         if (CTX.label) $('ctxInfo').textContent = CTX.label;

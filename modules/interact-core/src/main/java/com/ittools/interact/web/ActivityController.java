@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
 
 /** 课堂调查、随机抽题、随机点名。 */
@@ -90,6 +91,11 @@ public class ActivityController {
         @SuppressWarnings("unchecked") Map<String, Object> answers = a instanceof Map ? (Map<String, Object>) a : null;
         svc.submitSurvey(CurrentUser.id(), lessonId, pageId, answers);
         return ApiResponse.ok(svc.studentSurvey(CurrentUser.id(), lessonId, pageId));
+    }
+
+    @GetMapping("/api/student/activity/lessons/{lessonId}/pages/{pageId}/survey/wall")
+    public ApiResponse<List<Map<String, Object>>> studentSurveyWall(@PathVariable Long lessonId, @PathVariable Long pageId) {
+        return ApiResponse.ok(svc.studentSurveyWall(CurrentUser.id(), lessonId, pageId));
     }
 
     @GetMapping("/api/student/activity/lessons/{lessonId}/pages/{pageId}/take")

@@ -39,6 +39,7 @@ public class LessonService {
                     + "sy.label || k.name AS \"className\", l.teacher_id AS \"teacherId\", u.name AS \"teacherName\", "
                     + "l.status, l.started_at AS \"startedAt\", l.ended_at AS \"endedAt\", l.group_model_id AS \"groupModelId\", "
                     + "gm.name AS \"groupModelName\", l.summary, l.term_id AS \"termId\", l.disabled_features AS \"disabledFeatures\", l.mqtt_project AS \"mqttProject\", l.mp_run_mode AS \"mpRunMode\", "
+                    + "l.mp_layout AS \"mpLayout\", l.courseware_layout AS \"coursewareLayout\", l.mp_extensions AS \"mpExtensions\", "
                     + "(SELECT COUNT(*) FROM lesson_attendance a WHERE a.lesson_id = l.id AND a.status = 'PRESENT') AS \"presentCount\", "
                     + "(SELECT COUNT(*) FROM lesson_attendance a WHERE a.lesson_id = l.id AND a.status = 'ABSENT') AS \"absentCount\", "
                     + "(SELECT COUNT(*) FROM lesson_attendance a WHERE a.lesson_id = l.id AND a.status = 'LEAVE') AS \"leaveCount\", "
@@ -58,7 +59,8 @@ public class LessonService {
 
     @Transactional
     public Map<String, Object> start(Long teacherId, Long courseId, Long classId, Long groupModelId,
-                                     Integer groupCount, Integer maxSize, Boolean joinOpen) {
+                                     Integer groupCount, Integer maxSize, Boolean joinOpen,
+                                     String mpLayout, String coursewareLayout, String mpExtensions) {
         Map<String, Object> course = courses.getReadable(teacherId, courseId);
         courses.requireOwner(teacherId, courseId);
         if (Boolean.TRUE.equals(course.get("archived"))) {
@@ -78,13 +80,24 @@ public class LessonService {
         int size = maxSize == null ? ((Number) course.get("defaultGroupMaxSize")).intValue() : maxSize;
         boolean open = joinOpen == null ? Boolean.TRUE.equals(course.get("defaultGroupJoinOpen")) : joinOpen;
         CourseService.validateGroupSettings(count, size, open);
+        String extensions = mpExtensions == null ? "" : mpExtensions;
+        if (extensions.length() > 160 || !extensions.matches("([a-z]+(,[a-z]+)*)?")) {
+            throw new IllegalArgumentException("默认扩展设置无效");
+        }
         Long id = jdbc.queryForObject(
-                "INSERT INTO lesson(course_id, teacher_id, class_id, term_id, group_model_id, group_count, group_max_size, group_join_open) "
-                        + "SELECT :c, :t, :k, COALESCE(c.term_id, :cur), :g, :count, :maxSize, :joinOpen FROM course c WHERE c.id = :c RETURNING id",
+                "INSERT INTO lesson(course_id, teacher_id, class_id, term_id, group_model_id, group_count, group_max_size, group_join_open, mp_layout, courseware_layout, mp_extensions) "
+                        + "SELECT :c, :t, :k, COALESCE(c.term_id, :cur), :g, :count, :maxSize, :joinOpen, :mp, :cw, :ext FROM course c WHERE c.id = :c RETURNING id",
                 p("c", courseId, "t", teacherId, "k", classId, "cur", terms.currentTermId(), "g", groupModelId,
-                        "count", count, "maxSize", size, "joinOpen", open), Long.class);
+                        "count", count, "maxSize", size, "joinOpen", open,
+                        "mp", editorLayout(mpLayout), "cw", editorLayout(coursewareLayout), "ext", extensions), Long.class);
         assignMqttProject(id, classId);
         return get(id);
+    }
+
+    private static String editorLayout(String value) {
+        if (value == null || "AUTO".equals(value)) return "AUTO";
+        if ("FULL".equals(value) || "NORMAL".equals(value)) return value;
+        throw new IllegalArgumentException("课堂显示方式无效");
     }
 
     /** 下课：未进课且未请假的学生记为缺席（原 Absent 统计）。 */

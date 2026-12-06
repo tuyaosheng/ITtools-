@@ -179,7 +179,8 @@ public class TeacherClassroomController {
         Body b = Body.of(body);
         return ApiResponse.ok(lessons.start(CurrentUser.id(), b.reqLng("courseId", "课程"), b.reqLng("classId", "班级"),
                 b.lng("groupModelId"), b.intv("groupCount"), b.intv("maxSize"),
-                b.has("joinOpen") ? b.bool("joinOpen", false) : null));
+                b.has("joinOpen") ? b.bool("joinOpen", false) : null,
+                b.str("mpLayout"), b.str("coursewareLayout"), b.str("mpExtensions")));
     }
 
     @GetMapping("/lessons")

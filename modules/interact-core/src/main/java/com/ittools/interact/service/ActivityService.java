@@ -27,7 +27,7 @@ import static com.ittools.platform.db.Sql.p;
  */
 @Service
 public class ActivityService {
-    public static final List<String> SURVEY_TYPES = Arrays.asList("JUDGE", "SINGLE", "MULTI", "FILL");
+    public static final List<String> SURVEY_TYPES = Arrays.asList("JUDGE", "SINGLE", "MULTI", "FILL", "MATCH");
     public static final List<String> NAME_MODES = Arrays.asList("NONE", "TEACHER", "ALL");
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -120,11 +120,19 @@ public class ActivityService {
             String stem = m.get("stem") == null ? "" : String.valueOf(m.get("stem")).trim();
             if (stem.isEmpty() || stem.length() > 500) throw new IllegalArgumentException("题目内容为 1~500 字");
             List<String> opts = new ArrayList<>();
-            if ("SINGLE".equals(qtype) || "MULTI".equals(qtype)) {
+            if ("SINGLE".equals(qtype) || "MULTI".equals(qtype) || "MATCH".equals(qtype)) {
                 Object ol = m.get("options");
                 if (ol instanceof List) for (Object x : (List<?>) ol) opts.add(x == null ? "" : String.valueOf(x).trim());
                 if (opts.size() < 2 || opts.size() > 8) throw new IllegalArgumentException("「" + stem + "」选项为 2~8 个");
                 for (String x : opts) if (x.isEmpty() || x.length() > 100) throw new IllegalArgumentException("「" + stem + "」选项内容为 1~100 字");
+            }
+            List<String> slots = new ArrayList<>();
+            if ("MATCH".equals(qtype)) {
+                Object rawSlots = m.get("slots");
+                if (rawSlots instanceof List) for (Object x : (List<?>) rawSlots) slots.add(x == null ? "" : String.valueOf(x).trim());
+                if (slots.size() != opts.size() || slots.stream().anyMatch(x -> x.isEmpty() || x.length() > 100)) {
+                    throw new IllegalArgumentException("「" + stem + "」每张配对卡需要一个配对位置，位置描述为 1~100 字");
+                }
             }
             String id = m.get("id") == null || String.valueOf(m.get("id")).isEmpty() ? UUID.randomUUID().toString().substring(0, 8) : String.valueOf(m.get("id"));
             if (id.length() > 128) throw new IllegalArgumentException("任务单题目编号不能超过128个字符");
@@ -140,8 +148,10 @@ public class ActivityService {
             item.put("qtype", qtype);
             item.put("stem", stem);
             if (!opts.isEmpty()) item.put("options", opts);
+            if (!slots.isEmpty()) item.put("slots", slots);
             if ("FILL".equals(qtype) && Boolean.TRUE.equals(m.get("numeric"))) item.put("numeric", true);
             String answer = normalizeAnswer(qtype, opts.size(), m.get("answer"), stem);
+            if ("MATCH".equals(qtype) && answer.isEmpty()) throw new IllegalArgumentException("请设置配对题的参考答案");
             if (!answer.isEmpty()) item.put("answer", answer);
             String analysis = m.get("analysis") == null ? "" : String.valueOf(m.get("analysis")).trim();
             if (analysis.length() > 500) throw new IllegalArgumentException("「" + stem + "」解析不能超过 500 字");
@@ -169,6 +179,7 @@ public class ActivityService {
         cfg.put("nameMode", nameMode);
         cfg.put("showResult", !Boolean.FALSE.equals(body.get("showResult")));
         cfg.put("showAnswer", !Boolean.FALSE.equals(body.get("showAnswer")));
+        if ("NONE".equals(nameMode) && Boolean.TRUE.equals(body.get("studentWall"))) cfg.put("studentWall", true);
         boolean sidebarOnly = body.containsKey("sidebarOnly")
                 ? Boolean.TRUE.equals(body.get("sidebarOnly"))
                 : Boolean.TRUE.equals(existingCfg.get("sidebarOnly"));
@@ -217,6 +228,11 @@ public class ActivityService {
             if (!validLetter(u, optionCount)) throw new IllegalArgumentException("「" + stem + "」单选题参考答案选项超出范围");
             return u;
         }
+        if ("MATCH".equals(qtype)) {
+            String u = s.toUpperCase();
+            if (!validMatch(u, optionCount)) throw new IllegalArgumentException("「" + stem + "」参考答案需要为每个位置配上一张不同的卡");
+            return u;
+        }
         if (s.length() > 300) throw new IllegalArgumentException("「" + stem + "」参考答案不能超过 300 字");
         return s;
     }
@@ -225,7 +241,7 @@ public class ActivityService {
         String expected = item.get("answer") == null ? "" : String.valueOf(item.get("answer")).trim();
         if (expected.isEmpty() || studentAnswer == null) return null;
         String qtype = String.valueOf(item.get("qtype"));
-        if ("JUDGE".equals(qtype) || "SINGLE".equals(qtype)) {
+        if ("JUDGE".equals(qtype) || "SINGLE".equals(qtype) || "MATCH".equals(qtype)) {
             return expected.equalsIgnoreCase(String.valueOf(studentAnswer).trim());
         }
         if ("MULTI".equals(qtype)) {
@@ -331,9 +347,32 @@ public class ActivityService {
         out.put("answers", mine);
         out.put("submitted", !mine.isEmpty());
         out.put("feedback", buildFeedback(cfg, mine));
+        out.put("studentWall", studentWallEnabled(cfg));
         boolean show = !mine.isEmpty() && !Boolean.FALSE.equals(cfg.get("showResult"));
         out.put("results", show ? results(Arrays.asList(lessonId), pageId, cfg, "ALL".equals(cfg.get("nameMode")), false) : null);
         return out;
+    }
+
+    private boolean studentWallEnabled(Map<String, Object> config) {
+        return "NONE".equals(config.get("nameMode")) && Boolean.TRUE.equals(config.get("studentWall"))
+                && items(config).stream().anyMatch(it -> "FILL".equals(it.get("qtype")) && !Boolean.TRUE.equals(it.get("numeric")));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> studentSurveyWall(Long studentId, Long lessonId, Long pageId) {
+        lessons.studentPage(studentId, lessonId, pageId);
+        Map<String, Object> cfg = config(pageId);
+        if (!studentWallEnabled(cfg)) throw new IllegalArgumentException("老师没有开放学生弹幕");
+        List<String> ids = new ArrayList<>();
+        for (Map<String, Object> item : items(cfg)) {
+            if ("FILL".equals(item.get("qtype")) && !Boolean.TRUE.equals(item.get("numeric"))) ids.add(String.valueOf(item.get("id")));
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT CAST(wall_id AS TEXT) AS id, answer FROM survey_answer "
+                        + "WHERE lesson_id = :l AND page_id = :p AND item_id IN (:ids) AND NOT wall_hidden "
+                        + "ORDER BY answered_at DESC, wall_id DESC LIMIT 120",
+                p("l", lessonId, "p", pageId, "ids", ids));
+        for (Map<String, Object> row : rows) row.put("text", parse((String) row.remove("answer")));
+        return rows;
     }
 
     /** 提交/修改调查（课堂进行中可修改）。全部题目都要作答。 */
@@ -368,6 +407,12 @@ public class ActivityService {
                     java.util.Collections.sort(picks);
                     norm = picks;
                     break;
+                case "MATCH":
+                    if (!(a instanceof String) || !validMatch((String) a, n)) {
+                        throw new IllegalArgumentException("请完成第 " + (its.indexOf(it) + 1) + " 题的所有配对");
+                    }
+                    norm = a;
+                    break;
                 default:
                     String txt = a == null ? "" : String.valueOf(a).trim();
                     if (txt.isEmpty()) throw new IllegalArgumentException("请完成第 " + (its.indexOf(it) + 1) + " 题");
@@ -389,6 +434,11 @@ public class ActivityService {
 
     private static boolean validLetter(String s, int n) {
         return s.length() == 1 && s.charAt(0) >= 'A' && s.charAt(0) < 'A' + n;
+    }
+
+    private static boolean validMatch(String s, int n) {
+        return n >= 2 && n <= 8 && s.length() == n && s.chars().distinct().count() == n
+                && s.chars().allMatch(c -> c >= 'A' && c < 'A' + n);
     }
 
     /** 统计：判断/单选/多选按选项计数，填空列出内容（按设置附带学生名）。 */
@@ -424,12 +474,16 @@ public class ActivityService {
                 st.put("texts", texts);
             } else {
                 List<String> keys = new ArrayList<>();
-                if ("JUDGE".equals(qtype)) keys = Arrays.asList("T", "F");
+                if ("JUDGE".equals(qtype) || "MATCH".equals(qtype)) keys = Arrays.asList("T", "F");
                 else for (int i = 0; i < options(it).size(); i++) keys.add(String.valueOf((char) ('A' + i)));
                 Map<String, Integer> counts = new LinkedHashMap<>();
                 for (String k : keys) counts.put(k, 0);
                 for (Map<String, Object> a : ans) {
                     Object v = parse((String) a.get("answer"));
+                    if ("MATCH".equals(qtype)) {
+                        counts.merge(Boolean.TRUE.equals(judgeAnswer(it, v)) ? "T" : "F", 1, Integer::sum);
+                        continue;
+                    }
                     List<Object> vs = v instanceof List ? new ArrayList<>((List<?>) v) : Arrays.asList(v);
                     for (Object x : vs) if (counts.containsKey(String.valueOf(x))) counts.merge(String.valueOf(x), 1, Integer::sum);
                 }

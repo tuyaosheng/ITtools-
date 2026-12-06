@@ -29,5 +29,8 @@ class ActivityServiceTest {
         assertThat(ActivityService.judgeAnswer(item("FILL", "JSON|json格式", false), "XML")).isFalse();
         assertThat(ActivityService.judgeAnswer(item("FILL", "20|20.0", true), "20.00")).isTrue();
         assertThat(ActivityService.judgeAnswer(item("FILL", "20", true), "21")).isFalse();
+        assertThat(ActivityService.judgeAnswer(item("MATCH", "CAB", false), "CAB")).isTrue();
+        assertThat(ActivityService.judgeAnswer(item("MATCH", "CAB", false), "ACB")).isFalse();
+        assertThat(ActivityService.judgeAnswer(item("MATCH", "CAB", false), "CAA")).isFalse();
     }
 }
