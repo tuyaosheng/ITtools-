@@ -1,6 +1,5 @@
 // 由 Mind+ 2.0.7 Python 积木模式导出的积木数据（docs/Mind+积木清单/数据/python/）生成行空板 M10 用的积木规格 public/mpblocks/js/spec_py.js。
 // 只取积木的文字、参数、下拉选项、默认值、形状、颜色；生成 Python 代码是平台自己写的（见 js/codegen_py.js）。
-// 高级类型仅收录已经实现代码生成的列表和字典积木。
 // 用法：node scripts/mpblocks-spec-py.mjs
 import fs from 'node:fs'
 import path from 'node:path'
@@ -34,10 +33,7 @@ const extArgs = (type) => {
 const MAIN = { '控制': 'control', '运算符': 'operators', '数字': 'numbers', '文本': 'texts', '变量': 'variables', '函数': 'myBlocks', 'Python': 'pythonBase',
   '行空板M10': 'unihiker', '-屏幕显示': 'unihiker_screen', '-鼠标键盘事件': 'unihiker_event', '-多线程': 'unihiker_thread', '-板载蜂鸣器': 'unihiker_buzzer', '-音频录放': 'unihiker_audio',
   'pinpong': 'pinpong', 'MQTT-py': 'pymqtt', 'DHT': 'dht', '舵机': 'servo', '超声波': 'sonar', '灯带': 'neopixel' }
-const COLLECTIONS = {
-  list_append: 'pylist', list_has: 'pylist', dictionary_init: 'pydict',
-  dictionary_isInclude: 'pydict', dictionary_getValue: 'pydict'
-}
+const COLLECTIONS = { list: 'pylist', tuple: 'pytuple', dictionary: 'pydict', set: 'pyset' }
 
 const seen = new Set()
 const blocks = []
@@ -48,7 +44,7 @@ for (const it of toolbox) {
   let cat
   if (catName === '-更多') cat = lastMain + '_more'
   else { cat = MAIN[catName]; if (cat && !catName.startsWith('-')) lastMain = cat }
-  cat = COLLECTIONS[it.type] || cat
+  cat = COLLECTIONS[it.type.split('_')[0]] || cat
   if (!cat) continue
   if (seen.has(it.type)) continue
   seen.add(it.type)
@@ -69,10 +65,11 @@ for (const it of toolbox) {
         if (typeof f.value === 'string' && f.value.startsWith('data:')) { icon = true; continue }
         if (typeof f.value === 'string' && /\.svg$/.test(f.value)) continue
         const t = (f.text || '').trim()
-        if (t && t !== '?') cur().text.push(t)
+        if (t && t !== '?' && !(inp.name === 'ADD_DELETE_ROW' && t === '*')) cur().text.push(t)
         continue
       }
-      if (f.name === 'MCNUMBER') {
+      if (f.name === 'SEPARATOR') continue
+      if (/^MCNUMBER\d*$/.test(f.name)) {
         // Python 模式的变量（只有一种类型）
         addArg({ type: 'field_variable', name: f.name, variableTypes: ['mcnumber'], value: f.text })
       } else if (f.options) {
@@ -97,8 +94,8 @@ for (const it of toolbox) {
         if (sh.type === 'text') s.quote = sym === '""' || it.type === 'data_textsrobotone' || (it.type === 'data_formatstring2f' && inp.name === 'STRING1')
         if (m.inputParams && m.inputParams.rangeMin != null) { s.min = m.inputParams.rangeMin; s.max = m.inputParams.rangeMax }
         if (/eventHeadInner/.test(sh.type)) s.label = sh.text
-        // 尚未支持列表构造积木，在“从序列”里使用等价的 Python 列表文字框。
-        if (sh.type === 'list_init') { s.type = 'text'; s.fields = { TEXT: '0,1,2' }; s.symbol = '[]'; s.quote = false }
+        // 老项目中的序列影子是文字框，继续按列表字面量解释。
+        if (sh.type === 'list_init') { s.fields = {}; s.symbol = '[]' }
         a.shadow = s
       }
       addArg(a)

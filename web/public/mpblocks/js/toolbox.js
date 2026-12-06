@@ -23,7 +23,9 @@
       { id: 'texts', name: '文本', colour: col('#8f1bf9'), more: 'texts_more' },
       { id: 'variables', name: '变量', colour: col('#ED1B1B'), custom: 'MP_VARIABLE_PY' },
       { id: 'pylist', name: '列表', colour: col('#4cb5b1') },
+      { id: 'pytuple', name: '元组', colour: col('#ffaa2e') },
       { id: 'pydict', name: '字典', colour: col('#c952e1') },
+      { id: 'pyset', name: '集合', colour: col('#48bef9') },
       { id: 'myBlocks', name: '函数', colour: C.myBlocks, custom: 'PROCEDURE' },
       { id: 'pythonBase', name: 'Python', colour: col('#2e5474') },
       { id: 'unihiker', name: '行空板M10', colour: U },
@@ -72,6 +74,7 @@
     var s = a.shadow;
     if (!s) return '';
     var type = s.type, fields = s.fields || {};
+    if (type === 'list_init') return '<value name="' + a.name + '">' + blockXml(byType(type), 'shadow') + '</value>';
     // 文字参数框：Mind+ 里显示引号（扩展积木里没标引号的除外）
     if (type === 'text' && s.quote !== false) type = 'mp_text_q';
     var inner = '';
@@ -80,8 +83,9 @@
     return '<value name="' + a.name + '"><shadow type="' + esc(type) + '">' + inner + '</shadow></value>';
   }
 
-  function blockXml(b) {
-    var x = '<block type="' + esc(b.type) + '">';
+  function blockXml(b, tag) {
+    tag = tag || 'block';
+    var x = '<' + tag + ' type="' + esc(b.type) + '">';
     b.lines.forEach(function (ln) {
       ln.args.forEach(function (a) {
         if (a.type === 'input_value') x += shadowXml(a);
@@ -96,7 +100,7 @@
       b.lines.forEach(function (ln) { ln.args.forEach(function (a) { if (/^INPUT_\d+$/.test(a.name)) n++; }); });
       x = x.replace(/^<block type="[^"]*">/, function (m0) { return m0 + '<mutation count="' + n + '"></mutation>'; });
     }
-    return x + '</block>';
+    return x + '</' + tag + '>';
   }
   window.MP_BLOCK_XML = blockXml;
 

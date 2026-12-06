@@ -304,12 +304,9 @@ window.MP_SPEC_PY = {
        "type": "input_value",
        "name": "SEQUENCE",
        "shadow": {
-        "type": "text",
-        "fields": {
-         "TEXT": "0,1,2"
-        },
-        "symbol": "[]",
-        "quote": false
+        "type": "list_init",
+        "fields": {},
+        "symbol": "[]"
        }
       }
      ]
@@ -2144,13 +2141,8 @@ window.MP_SPEC_PY = {
    "shape": "reporter",
    "lines": [
     {
-     "text": "%1 合并 %2 %3",
+     "text": "合并 %1 %2",
      "args": [
-      {
-       "type": "field_input",
-       "name": "SEPARATOR",
-       "value": null
-      },
       {
        "type": "input_value",
        "name": "INPUT_0",
@@ -2503,13 +2495,8 @@ window.MP_SPEC_PY = {
    "shape": "reporter",
    "lines": [
     {
-     "text": "%1 格式化字符串 %2 % %3",
+     "text": "格式化字符串 %1 % %2",
      "args": [
-      {
-       "type": "field_input",
-       "name": "SEPARATOR",
-       "value": null
-      },
       {
        "type": "input_value",
        "name": "STRING1",
@@ -2678,6 +2665,413 @@ window.MP_SPEC_PY = {
    ]
   },
   {
+   "type": "list_init",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": true,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "列表 %1 %2 %3",
+     "args": [
+      {
+       "type": "input_value",
+       "name": "INPUT_0",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "\"Mind+\""
+        },
+        "quote": false
+       }
+      },
+      {
+       "type": "input_value",
+       "name": "INPUT_1",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "0"
+        },
+        "quote": false
+       }
+      },
+      {
+       "type": "input_value",
+       "name": "INPUT_2",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "0"
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_clear",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "清空列表 %1",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_getLength",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "列表 %1 的长度",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_isEmpty",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "boolean",
+   "lines": [
+    {
+     "text": "列表 %1 是空的？",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_join",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "列表 %1 使用分隔符 %2 组合文本",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      },
+      {
+       "type": "input_value",
+       "name": "SYMBOL",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": ","
+        },
+        "symbol": "\"\"",
+        "quote": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_split",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "文本 %1 使用分隔符 %2 制作列表",
+     "args": [
+      {
+       "type": "input_value",
+       "name": "TEXT",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": ""
+        },
+        "symbol": "\"\"",
+        "quote": true
+       }
+      },
+      {
+       "type": "input_value",
+       "name": "SYMBOL",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": ","
+        },
+        "symbol": "\"\"",
+        "quote": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_getValue",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "列表 %1 索引 %2 的值",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      },
+      {
+       "type": "input_value",
+       "name": "INDEX",
+       "shadow": {
+        "type": "math_number",
+        "fields": {
+         "NUM": "0"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_getValueRange",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "返回列表 %1 取 %2 %3 项到 %4 %5 项",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      },
+      {
+       "type": "field_dropdown",
+       "name": "TYPE1",
+       "options": [
+        [
+         "第",
+         "#"
+        ],
+        [
+         "倒数第",
+         "countdown #"
+        ]
+       ],
+       "value": "#"
+      },
+      {
+       "type": "input_value",
+       "name": "NUM1",
+       "shadow": {
+        "type": "math_number",
+        "fields": {
+         "NUM": "0"
+        }
+       }
+      },
+      {
+       "type": "field_dropdown",
+       "name": "TYPE2",
+       "options": [
+        [
+         "第",
+         "#"
+        ],
+        [
+         "倒数第",
+         "countdown #"
+        ]
+       ],
+       "value": "#"
+      },
+      {
+       "type": "input_value",
+       "name": "NUM2",
+       "shadow": {
+        "type": "math_number",
+        "fields": {
+         "NUM": "1"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_insert",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "列表 %1 在索引 %2 处插入 %3",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      },
+      {
+       "type": "input_value",
+       "name": "INDEX",
+       "shadow": {
+        "type": "math_number",
+        "fields": {
+         "NUM": "0"
+        }
+       }
+      },
+      {
+       "type": "input_value",
+       "name": "VALUE",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": ""
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_setValue",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "列表 %1 设置索引 %2 的值为 %3",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      },
+      {
+       "type": "input_value",
+       "name": "INDEX",
+       "shadow": {
+        "type": "math_number",
+        "fields": {
+         "NUM": "0"
+        }
+       }
+      },
+      {
+       "type": "input_value",
+       "name": "VALUE",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": ""
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_delete",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "列表 %1 删除索引 %2 的值",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      },
+      {
+       "type": "input_value",
+       "name": "INDEX",
+       "shadow": {
+        "type": "math_number",
+        "fields": {
+         "NUM": "0"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "type": "list_append",
    "cat": "pylist",
    "colour": "#4cb5b1",
@@ -2705,6 +3099,151 @@ window.MP_SPEC_PY = {
         },
         "quote": false
        }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_extend",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "列表 %1 追加列表 %2",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      },
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER2",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_tupleToList",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "元组 %1 转变为列表",
+     "args": [
+      {
+       "type": "input_value",
+       "name": "CONTENT",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": ""
+        },
+        "symbol": "()",
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_findIndex",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "列表 %1 查找 %2 的索引",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      },
+      {
+       "type": "input_value",
+       "name": "VALUE",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "\"Mind+\""
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "list_sort",
+   "cat": "pylist",
+   "colour": "#4cb5b1",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "列表 %1 按 %2 排序为 %3",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_list"
+      },
+      {
+       "type": "field_dropdown",
+       "name": "TYPE",
+       "options": [
+        [
+         "数字",
+         "NUMERIC"
+        ],
+        [
+         "字母",
+         "TEXT"
+        ],
+        [
+         "字母，忽略大小写",
+         "IGNORE_CASE"
+        ]
+       ],
+       "value": "NUMERIC"
+      },
+      {
+       "type": "field_dropdown",
+       "name": "MODE",
+       "options": [
+        [
+         "升序",
+         "False"
+        ],
+        [
+         "降序",
+         "True"
+        ]
+       ],
+       "value": "False"
       }
      ]
     }
@@ -2744,6 +3283,257 @@ window.MP_SPEC_PY = {
    ]
   },
   {
+   "type": "tuple_init",
+   "cat": "pytuple",
+   "colour": "#ffaa2e",
+   "icon": true,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "元组 %1 %2 %3",
+     "args": [
+      {
+       "type": "input_value",
+       "name": "INPUT_0",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "0"
+        },
+        "quote": false
+       }
+      },
+      {
+       "type": "input_value",
+       "name": "INPUT_1",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "0"
+        },
+        "quote": false
+       }
+      },
+      {
+       "type": "input_value",
+       "name": "INPUT_2",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "0"
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tuple_minMaxLength",
+   "cat": "pytuple",
+   "colour": "#ffaa2e",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "元组 %1 %2",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_tuple"
+      },
+      {
+       "type": "field_dropdown",
+       "name": "TYPE",
+       "options": [
+        [
+         "最小值",
+         "min"
+        ],
+        [
+         "最大值",
+         "max"
+        ],
+        [
+         "长度",
+         "len"
+        ]
+       ],
+       "value": "min"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tuple_isInclude",
+   "cat": "pytuple",
+   "colour": "#ffaa2e",
+   "icon": false,
+   "shape": "boolean",
+   "lines": [
+    {
+     "text": "元组 %1 包含 %2 ？",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_tuple"
+      },
+      {
+       "type": "input_value",
+       "name": "STRING",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "0"
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tuple_getValue",
+   "cat": "pytuple",
+   "colour": "#ffaa2e",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "元组 %1 索引 %2 的值",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_tuple"
+      },
+      {
+       "type": "input_value",
+       "name": "INDEX",
+       "shadow": {
+        "type": "math_number",
+        "fields": {
+         "NUM": "0"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tuple_getValueRange",
+   "cat": "pytuple",
+   "colour": "#ffaa2e",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "返回元组 %1 取 %2 %3 项到 %4 %5 项",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_tuple"
+      },
+      {
+       "type": "field_dropdown",
+       "name": "TYPE1",
+       "options": [
+        [
+         "第",
+         "#"
+        ],
+        [
+         "倒数第",
+         "countdown #"
+        ]
+       ],
+       "value": "#"
+      },
+      {
+       "type": "input_value",
+       "name": "NUM1",
+       "shadow": {
+        "type": "math_number",
+        "fields": {
+         "NUM": "0"
+        }
+       }
+      },
+      {
+       "type": "field_dropdown",
+       "name": "TYPE2",
+       "options": [
+        [
+         "第",
+         "#"
+        ],
+        [
+         "倒数第",
+         "countdown #"
+        ]
+       ],
+       "value": "#"
+      },
+      {
+       "type": "input_value",
+       "name": "NUM2",
+       "shadow": {
+        "type": "math_number",
+        "fields": {
+         "NUM": "1"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "tuple_listToTulpe",
+   "cat": "pytuple",
+   "colour": "#ffaa2e",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "列表 %1 转元组",
+     "args": [
+      {
+       "type": "input_value",
+       "name": "LIST",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": ""
+        },
+        "symbol": "[]",
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "type": "dictionary_init",
    "cat": "pydict",
    "colour": "#c952e1",
@@ -2751,13 +3541,8 @@ window.MP_SPEC_PY = {
    "shape": "reporter",
    "lines": [
     {
-     "text": "%1 字典 { %2 : %3 }",
+     "text": "字典 { %1 : %2 }",
      "args": [
-      {
-       "type": "field_input",
-       "name": "SEPARATOR",
-       "value": null
-      },
       {
        "type": "input_value",
        "name": "DICTIONARY_KEY_0",
@@ -2819,6 +3604,107 @@ window.MP_SPEC_PY = {
    ]
   },
   {
+   "type": "dictionary_setValue",
+   "cat": "pydict",
+   "colour": "#c952e1",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "字典 %1 键 %2 的值设置为 %3",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_dict"
+      },
+      {
+       "type": "input_value",
+       "name": "KEY",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "Age"
+        },
+        "symbol": "\"\"",
+        "quote": true
+       }
+      },
+      {
+       "type": "input_value",
+       "name": "VALUE",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "8"
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "dictionary_deleteKey",
+   "cat": "pydict",
+   "colour": "#c952e1",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "字典 %1 删除键 %2",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_dict"
+      },
+      {
+       "type": "input_value",
+       "name": "KEY",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "Age"
+        },
+        "symbol": "\"\"",
+        "quote": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "dictionary_clear",
+   "cat": "pydict",
+   "colour": "#c952e1",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "清空字典 %1",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_dict"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "type": "dictionary_isInclude",
    "cat": "pydict",
    "colour": "#c952e1",
@@ -2847,6 +3733,466 @@ window.MP_SPEC_PY = {
         "symbol": "\"\"",
         "quote": true
        }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "dictionary_getLength",
+   "cat": "pydict",
+   "colour": "#c952e1",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "字典 %1 长度",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_dict"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "dictionary_list",
+   "cat": "pydict",
+   "colour": "#c952e1",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "字典 %1 %2 的列表",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_dict"
+      },
+      {
+       "type": "field_dropdown",
+       "name": "TYPE",
+       "options": [
+        [
+         "键",
+         "keys"
+        ],
+        [
+         "值",
+         "values"
+        ]
+       ],
+       "value": "keys"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_init",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": true,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "集合 %1",
+     "args": [
+      {
+       "type": "input_value",
+       "name": "INPUT_0",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "\"mind+\""
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_initEmpty",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "初始化空集合",
+     "args": []
+    }
+   ]
+  },
+  {
+   "type": "set_update",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "集合 %1 更新为与集合 %2 的 %3",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      },
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER2",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      },
+      {
+       "type": "field_dropdown",
+       "name": "TYPE",
+       "options": [
+        [
+         "交集",
+         "|"
+        ],
+        [
+         "并集",
+         "&"
+        ],
+        [
+         "差集",
+         "-"
+        ]
+       ],
+       "value": "|"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_remove",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "集合 %1 移除 %2",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      },
+      {
+       "type": "input_value",
+       "name": "VALUE",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": ""
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_clear",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "清空集合 %1",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_copy",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "复制集合 %1",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_has",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "boolean",
+   "lines": [
+    {
+     "text": "集合 %1 是否存在 %2",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      },
+      {
+       "type": "input_value",
+       "name": "VALUE",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": ""
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_updateValue",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "集合 %1 添加可迭代对象 %2",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      },
+      {
+       "type": "input_value",
+       "name": "VALUE",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": ""
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_addValue",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "stack",
+   "lines": [
+    {
+     "text": "集合 %1 添加单个元素 %2",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      },
+      {
+       "type": "input_value",
+       "name": "VALUE",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": ""
+        },
+        "quote": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_isSubsetSuperset",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "boolean",
+   "lines": [
+    {
+     "text": "集合 %1 为集合 %2 的 %3 ？",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      },
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER2",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      },
+      {
+       "type": "field_dropdown",
+       "name": "TYPE",
+       "options": [
+        [
+         "子集",
+         "issubset"
+        ],
+        [
+         "超集",
+         "issuperset"
+        ]
+       ],
+       "value": "issubset"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_intersectionUnionSetDifference",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "取 %1 集合 %2 集合 %3",
+     "args": [
+      {
+       "type": "field_dropdown",
+       "name": "TYPE",
+       "options": [
+        [
+         "交集",
+         "&"
+        ],
+        [
+         "并集",
+         "|"
+        ],
+        [
+         "差集",
+         "-"
+        ]
+       ],
+       "value": "&"
+      },
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      },
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER2",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_length",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "集合 %1 长度",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "set_pop",
+   "cat": "pyset",
+   "colour": "#48bef9",
+   "icon": false,
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "返回随机项 并从集合 %1 移除",
+     "args": [
+      {
+       "type": "field_variable",
+       "name": "MCNUMBER",
+       "variableTypes": [
+        "mcnumber"
+       ],
+       "value": "my_set"
       }
      ]
     }

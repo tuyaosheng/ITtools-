@@ -29,7 +29,7 @@
   function isNum(s) { return s !== '' && s != null && !isNaN(Number(s)); }
   function dictionaryKeyInput(type, input) {
     return (type === 'dictionary_init' && /^DICTIONARY_KEY_\d+$/.test(input)) ||
-      ((type === 'dictionary_isInclude' || type === 'dictionary_getValue') && input === 'KEY');
+      (/^dictionary_(isInclude|getValue|setValue|deleteKey)$/.test(type) && input === 'KEY');
   }
   function dictionaryKeyLiteral(value) {
     var key = String(value).trim();
@@ -150,7 +150,7 @@
     var code;
     var isArg = b.type === 'argument_reporter_string_number' || b.type === 'argument_reporter_boolean';
     if (isArg) return this.name(b.getFieldValue('VALUE'));
-    if (!b.isShadow() || /_eventHeadInner_$/.test(b.type)) {
+    if (!b.isShadow() || b.type === 'list_init' || /_eventHeadInner_$/.test(b.type)) {
       var r = this.blockToCode(b);
       if (Array.isArray(r)) {
         code = r[0];
@@ -410,32 +410,124 @@
   GEN.data_stringToASCII = function (b, p) { return ['ord(' + p.STRING.code + ')', ORDER_ATOMIC]; };
   GEN.data_numToString = function (b, p) { return ['str(' + p.NUM.code + ')', ORDER_UNARY_POSTFIX]; };
   // 变量
-  function collectionVar(gen, block, defaultValue) {
-    var name = gen.varOf(block, 'MCNUMBER');
-    var existing = gen.variables[name];
-    gen.addVariable(name, name + ' = ' + defaultValue, existing === name + ' = 0');
+  function collectionVar(gen, block, defaultValue, field) {
+    var name = gen.varOf(block, field || 'MCNUMBER');
+    gen.addVariable(name, name + ' = ' + defaultValue, gen.variables[name] === name + ' = 0');
     return name;
   }
-  GEN.list_append = function (b, p) {
-    return collectionVar(this, b, '[]') + '.append(' + (p.APPEND.code || 'None') + ')';
+  function listVar(gen, b, field) { return collectionVar(gen, b, '[]', field); }
+  function tupleVar(gen, b) { return collectionVar(gen, b, '()'); }
+  function dictVar(gen, b) { return collectionVar(gen, b, '{}'); }
+  function setVar(gen, b, field) { return collectionVar(gen, b, 'set()', field); }
+  function collectionItems(b, p) {
+    var items = [];
+    for (var i = 0; i < b.count_; i++) items.push(p['INPUT_' + i].code || 'None');
+    return items;
+  }
+  function collectionRange(gen, name, p) {
+    gen.addFunction([
+      'def list_tuple_range(v, s, sn, e, en):',
+      '  s = not s if sn < 0 else s',
+      '  e = not e if en < 0 else e',
+      '  sn = abs(sn); en = abs(en)',
+      '  if sn >= len(v) or en >= len(v):',
+      '    if type(v) == list:return []',
+      '    else: return ()',
+      '  if not s: sn = len(v) - sn - 1',
+      '  if not e: en = len(v) - en - 1',
+      '  if en <= sn: return v[en:sn+1]',
+      '  else: return v[sn:en+1]'
+    ].join('\n'));
+    var first = p.TYPE1.code === '#' ? 'True' : 'False';
+    var last = p.TYPE2.code === '#' ? 'True' : 'False';
+    var start = p.NUM1.parType === 'math_number' ? parseInt(p.NUM1.code, 10) : p.NUM1.code || '0';
+    var end = p.NUM2.parType === 'math_number' ? parseInt(p.NUM2.code, 10) : p.NUM2.code || '0';
+    return ['list_tuple_range(' + [name, first, start, last, end].join(', ') + ')', ORDER_ATOMIC];
+  }
+
+  GEN.list_init = function (b, p) { return ['[' + collectionItems(b, p).join(',') + ']', ORDER_ATOMIC]; };
+  GEN.list_clear = function (b) { return listVar(this, b) + '.clear()'; };
+  GEN.list_getLength = function (b) { return ['len(' + listVar(this, b) + ')', ORDER_ATOMIC]; };
+  GEN.list_isEmpty = function (b) { return ['not len(' + listVar(this, b) + ')', ORDER_UNARY_PREFIX]; };
+  GEN.list_join = function (b, p) { return [(p.SYMBOL.code || '""') + '.join(' + listVar(this, b) + ')', ORDER_ATOMIC]; };
+  GEN.list_split = function (b, p) { return [(p.TEXT.code || '""') + '.split(' + (p.SYMBOL.code || 'None') + ')', ORDER_ATOMIC]; };
+  GEN.list_getValue = function (b, p) { return [listVar(this, b) + '[' + (p.INDEX.code || '0') + ']', ORDER_ATOMIC]; };
+  GEN.list_getValueRange = function (b, p) { return collectionRange(this, listVar(this, b), p); };
+  GEN.list_insert = function (b, p) { return listVar(this, b) + '.insert(' + (p.INDEX.code || '0') + ',' + (p.VALUE.code || 'None') + ')'; };
+  GEN.list_setValue = function (b, p) { return listVar(this, b) + '[' + (p.INDEX.code || '0') + ']=' + (p.VALUE.code || 'None'); };
+  GEN.list_delete = function (b, p) { return listVar(this, b) + '.pop(' + (p.INDEX.code || '0') + ')'; };
+  GEN.list_append = function (b, p) { return listVar(this, b) + '.append(' + (p.APPEND.code || 'None') + ')'; };
+  GEN.list_extend = function (b) { return listVar(this, b) + '.extend(' + listVar(this, b, 'MCNUMBER2') + ')'; };
+  GEN.list_tupleToList = function (b, p) { return ['list(' + (p.CONTENT.code || '()') + ')', ORDER_ATOMIC]; };
+  GEN.list_findIndex = function (b, p) { return [listVar(this, b) + '.index(' + (p.VALUE.code || 'None') + ')', ORDER_ATOMIC]; };
+  GEN.list_sort = function (b, p) {
+    this.addFunction([
+      'def lists_sort(my_list, type, reverse):',
+      '  def try_float(s):',
+      '    try:',
+      '      return float(s)',
+      '    except (TypeError, ValueError):',
+      '      return 0',
+      '  key_funcs = {',
+      '    "NUMERIC": try_float,',
+      '    "TEXT": str,',
+      '    "IGNORE_CASE": lambda s: str(s).lower()',
+      '  }',
+      '  key_func = key_funcs[type]',
+      '  list_cpy = list(my_list)',
+      '  return sorted(list_cpy, key=key_func, reverse=reverse)'
+    ].join('\n'));
+    return ['lists_sort(' + listVar(this, b) + ', "' + p.TYPE.code + '", ' + p.MODE.code + ')', ORDER_ATOMIC];
   };
-  GEN.list_has = function (b, p) {
-    return [(p.VALUE.code || 'None') + ' in ' + collectionVar(this, b, '[]'), ORDER_RELATIONAL];
+  GEN.list_has = function (b, p) { return [(p.VALUE.code || 'None') + ' in ' + listVar(this, b), ORDER_RELATIONAL]; };
+
+  GEN.tuple_init = function (b, p) {
+    var items = collectionItems(b, p);
+    return ['(' + items.join(',') + (items.length === 1 ? ',' : '') + ')', ORDER_ATOMIC];
   };
+  GEN.tuple_minMaxLength = function (b, p) { return [p.TYPE.code + '(' + tupleVar(this, b) + ')', ORDER_ATOMIC]; };
+  GEN.tuple_isInclude = function (b, p) { return [(p.STRING.code || 'None') + ' in ' + tupleVar(this, b), ORDER_RELATIONAL]; };
+  GEN.tuple_getValue = function (b, p) { return [tupleVar(this, b) + '[' + (p.INDEX.code || '0') + ']', ORDER_ATOMIC]; };
+  GEN.tuple_getValueRange = function (b, p) { return collectionRange(this, tupleVar(this, b), p); };
+  GEN.tuple_listToTulpe = function (b, p) { return ['tuple(' + (p.LIST.code || '[]') + ')', ORDER_ATOMIC]; };
+
   GEN.dictionary_init = function (b, p) {
     var entries = [];
     for (var i = 0; i < b.count_; i++) {
       var key = p['DICTIONARY_KEY_' + i].code;
-      if (key) entries.push(key + ': ' + (p['DICTIONARY_VALUE_' + i].code || 'None'));
+      if (key) entries.push(key + ':' + (p['DICTIONARY_VALUE_' + i].code || 'None'));
     }
-    return ['{' + entries.join(', ') + '}', ORDER_ATOMIC];
+    return ['{' + entries.join(',') + '}', ORDER_ATOMIC];
   };
-  GEN.dictionary_isInclude = function (b, p) {
-    return [(p.KEY.code || 'None') + ' in ' + collectionVar(this, b, '{}'), ORDER_RELATIONAL];
+  GEN.dictionary_isInclude = function (b, p) { return [(p.KEY.code || 'None') + ' in ' + dictVar(this, b), ORDER_RELATIONAL]; };
+  GEN.dictionary_getValue = function (b, p) { return [dictVar(this, b) + '[' + (p.KEY.code || 'None') + ']', ORDER_ATOMIC]; };
+  GEN.dictionary_setValue = function (b, p) { return dictVar(this, b) + '[' + (p.KEY.code || 'None') + ']=' + (p.VALUE.code || 'None'); };
+  GEN.dictionary_deleteKey = function (b, p) { return 'del(' + dictVar(this, b) + '[' + (p.KEY.code || 'None') + '])'; };
+  GEN.dictionary_clear = function (b) { return dictVar(this, b) + '.clear()'; };
+  GEN.dictionary_getLength = function (b) { return ['len(' + dictVar(this, b) + ')', ORDER_ATOMIC]; };
+  GEN.dictionary_list = function (b, p) { return ['list(' + dictVar(this, b) + '.' + p.TYPE.code + '())', ORDER_ATOMIC]; };
+
+  GEN.set_init = function (b, p) {
+    var items = collectionItems(b, p);
+    return [items.length ? '{' + items.join(',') + '}' : 'set()', ORDER_ATOMIC];
   };
-  GEN.dictionary_getValue = function (b, p) {
-    return [collectionVar(this, b, '{}') + '[' + (p.KEY.code || 'None') + ']', ORDER_ATOMIC];
+  GEN.set_initEmpty = function () { return ['set()', ORDER_ATOMIC]; };
+  GEN.set_update = function (b, p) {
+    var method = { '|': 'intersection_update', '&': 'update', '-': 'difference_update' }[p.TYPE.code];
+    return setVar(this, b) + '.' + method + '(' + setVar(this, b, 'MCNUMBER2') + ')';
   };
+  GEN.set_remove = function (b, p) { return setVar(this, b) + '.remove(' + (p.VALUE.code || 'None') + ')'; };
+  GEN.set_clear = function (b) { return setVar(this, b) + '.clear()'; };
+  GEN.set_copy = function (b) { return [setVar(this, b) + '.copy()', ORDER_ATOMIC]; };
+  GEN.set_has = function (b, p) { return [(p.VALUE.code || 'None') + ' in ' + setVar(this, b), ORDER_RELATIONAL]; };
+  GEN.set_updateValue = function (b, p) { return setVar(this, b) + '.update(' + (p.VALUE.code || '()') + ')'; };
+  GEN.set_addValue = function (b, p) { return setVar(this, b) + '.add(' + (p.VALUE.code || 'None') + ')'; };
+  GEN.set_isSubsetSuperset = function (b, p) { return [setVar(this, b) + '.' + p.TYPE.code + '(' + setVar(this, b, 'MCNUMBER2') + ')', ORDER_ATOMIC]; };
+  GEN.set_intersectionUnionSetDifference = function (b, p) {
+    return [setVar(this, b) + ' ' + p.TYPE.code + ' ' + setVar(this, b, 'MCNUMBER2'), ORDER_ADDITIVE];
+  };
+  GEN.set_length = function (b) { return ['len(' + setVar(this, b) + ')', ORDER_ATOMIC]; };
+  GEN.set_pop = function (b) { return [setVar(this, b) + '.pop()', ORDER_ATOMIC]; };
   GEN.data_stringmc = function (b) {
     var n = this.varOf(b, 'MCNUMBER');
     this.addVariable(n, n + ' = 0', false);

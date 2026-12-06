@@ -59,6 +59,24 @@
         var t = shadow.getAttribute('type');
         var fieldEl = shadow.querySelector('field');
         if (PRIM[t] !== undefined) sh = [PRIM[t], fieldEl ? fieldEl.textContent : ''];
+        else if (t === 'list_init') {
+          // “从序列”默认嵌的是一个列表，保存被覆盖的影子，移开上面的积木时才能恢复。
+          sh = Blockly.utils.genUid();
+          var hidden = { opcode: t, next: null, parent: b.id, inputs: {}, fields: {}, shadow: true, topLevel: false };
+          shadow.querySelectorAll('value').forEach(function (value) {
+            var literal = value.firstElementChild;
+            var field = literal && literal.querySelector('field');
+            if (literal && PRIM[literal.getAttribute('type')] !== undefined) {
+              hidden.inputs[value.getAttribute('name')] = [1, [PRIM[literal.getAttribute('type')], field ? field.textContent : '']];
+            }
+          });
+          var mutation = shadow.querySelector('mutation');
+          if (mutation) {
+            hidden.mutation = { tagName: 'mutation', children: [] };
+            Array.from(mutation.attributes).forEach(function (attr) { hidden.mutation[attr.name] = attr.value; });
+          }
+          out[sh] = hidden;
+        }
       }
       j.inputs[inp.name] = sh ? [3, target.id, sh] : [2, target.id];
       blockToJson(target, out);
@@ -143,7 +161,7 @@
     var sp = specShadow(opcode, input);
     var code = prim[0], val = prim[1];
     var type;
-    if (sp) type = sp.type === 'text' && sp.quote !== false ? 'mp_text_q' : sp.type;
+    if (sp && sp.type !== 'list_init') type = sp.type === 'text' && sp.quote !== false ? 'mp_text_q' : sp.type;
     else if (code === 10 && opcode === 'data_textsrobotone') type = 'mp_text_q';
     else type = code === 10 ? 'text' : code === 9 ? 'colour_picker' : 'math_number';
     if (type === 'colour_palette') return '<shadow type="colour_palette"><field name="COLOUR">' + esc(val) + '</field></shadow>';
@@ -157,20 +175,32 @@
     if (!b) return '';
     var tag = isShadow || b.shadow ? 'shadow' : 'block';
     var x = '<' + tag + ' type="' + esc(b.opcode) + '" id="' + esc(id) + '"' + (b.topLevel ? ' x="' + (b.x || 0) + '" y="' + (b.y || 0) + '"' : '') + '>';
-    if (b.mutation) {
+    var mutation = b.mutation;
+    if (!mutation && /^(list|tuple|dictionary|set)_init$/.test(b.opcode)) {
+      var slots = Object.keys(b.inputs || {}).map(function (name) {
+        var match = /^(INPUT|DICTIONARY_KEY|DICTIONARY_VALUE)_(\d+)$/.exec(name);
+        return match ? Number(match[2]) + 1 : 0;
+      });
+      var count = Math.max.apply(null, [0].concat(slots));
+      if (count) mutation = { count: count };
+      else if (b.opcode === 'list_init' && tag === 'shadow') {
+        return window.MP_BLOCK_XML(window.MP_SPEC_PY.blocks.find(function (spec) { return spec.type === 'list_init'; }), 'shadow');
+      }
+    }
+    if (mutation) {
       x += '<mutation';
-      Object.keys(b.mutation).forEach(function (k) {
+      Object.keys(mutation).forEach(function (k) {
         if (k === 'tagName' || k === 'children') return;
-        x += ' ' + k + '="' + esc(b.mutation[k]) + '"';
+        x += ' ' + k + '="' + esc(mutation[k]) + '"';
       });
       x += '></mutation>';
     }
     Object.keys(b.fields || {}).forEach(function (k) {
       var f = b.fields[k];
       // 平台以前存的变量圆角积木只存了变量编号（[编号, null]）：按编号找回变量名
-      if (!f[1] && /^(VARIABLE|LIST\d?|STRING|MCNUMBER)$/.test(k) && LOAD_VARS[f[0]]) f = [LOAD_VARS[f[0]], f[0]];
-      if (f[1] && /^(VARIABLE|LIST\d?|STRING|MCNUMBER)$/.test(k)) {
-        var vtype = k === 'MCNUMBER' ? 'mcnumber' : f[2] || (k.indexOf('LIST') === 0 ? 'list' : k === 'STRING' ? 'string' : '');
+      if (!f[1] && /^(VARIABLE|LIST\d?|STRING|MCNUMBER\d*)$/.test(k) && LOAD_VARS[f[0]]) f = [LOAD_VARS[f[0]], f[0]];
+      if (f[1] && /^(VARIABLE|LIST\d?|STRING|MCNUMBER\d*)$/.test(k)) {
+        var vtype = /^MCNUMBER\d*$/.test(k) ? 'mcnumber' : f[2] || (k.indexOf('LIST') === 0 ? 'list' : k === 'STRING' ? 'string' : '');
         x += '<field name="' + k + '" id="' + esc(f[1]) + '" variabletype="' + esc(vtype) + '">' + esc(f[0]) + '</field>';
       } else {
         x += '<field name="' + esc(k) + '">' + esc(f[0]) + '</field>';
@@ -204,7 +234,7 @@
     var b = blocks[id];
     if (!b) return '';
     var x = blockXml(id, blocks, false);
-    if (b.next) x = x.replace(/<\/block>$/, '<next>' + chainXml(b.next, blocks) + '</next></block>');
+    if (b.next) x = x.replace(/<\/block>$/, function () { return '<next>' + chainXml(b.next, blocks) + '</next></block>'; });
     return x;
   }
 
@@ -349,7 +379,7 @@
       targets.forEach(function (t) {
         Object.keys(t.blocks || {}).forEach(function (id) {
           var op = (t.blocks[id] && t.blocks[id].opcode) || '';
-          if (op === 'start' || /^ext-DFRobot-(unihiker|pinpongBase|pyMqtt)@/.test(op) || /^(pythonBase_|data_stringmc|data_setStringtomc|ittools_rfid_|ittools_wifi_)/.test(op)) py = true;
+          if (op === 'start' || /^ext-DFRobot-(unihiker|pinpongBase|pyMqtt)@/.test(op) || /^(pythonBase_|data_stringmc|data_setStringtomc|ittools_rfid_|ittools_wifi_|list_|tuple_|dictionary_|set_)/.test(op)) py = true;
           if (/^dev-DFRobot-handpy/.test(op) || /^ext-DFRobot-(WIFI|MQTT)@/.test(op)) up = true;
         });
       });

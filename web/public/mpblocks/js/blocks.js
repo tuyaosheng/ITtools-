@@ -78,7 +78,15 @@
   ICONS.neopixel = svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M5 26h30" stroke="#fff" stroke-width="2"/><g fill="#fff"><circle cx="9" cy="20" r="3.4"/><circle cx="20" cy="20" r="3.4" opacity=".7"/><circle cx="31" cy="20" r="3.4" opacity=".45"/></g></svg>');
   window.MP_ICONS = ICONS;
   ICONS.nfc = svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><text x="1" y="28" fill="#fff" font-family="Arial,sans-serif" font-size="24" font-weight="700">RF</text><path d="M31 13q7 7 0 14m4-18q10 11 0 22" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>');
+  var COLLECTION_ICONS = {
+    list: 'M12 12h16M12 20h16M12 28h16',
+    tuple: 'M14 11q-8 9 0 18m12-18q8 9 0 18M18 20h4',
+    dictionary: 'M7 13h6m6 0h14M7 20h6m6 0h14M7 27h6m6 0h14',
+    set: 'M14 11q-5 0-5 6l-4 3 4 3q0 6 5 6m12-18q5 0 5 6l4 3-4 3q0 6-5 6'
+  };
   function iconOf(type) {
+    var collection = COLLECTION_ICONS[type.split('_')[0]];
+    if (window.MP_IS_PY && collection) return svgUri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="' + collection + '" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>');
     if (/^ext-DFRobot-unihiker@/.test(type)) return ICONS.unihiker;
     if (/^ext-DFRobot-DFR0231@/.test(type)) return ICONS.nfc;
     if (/^ext-DFRobot-pinpongBase@/.test(type)) return ICONS.pinpong;
@@ -292,7 +300,7 @@
   }
 
   // spec 里的积木 → scratch-blocks 定义。if_else_special 另外写（可以加“否则如果”）
-  var SKIP = { control_if_else_special: 1, data_textsrobotone: 1, data_formatstring2f: 1, dictionary_init: 1 };
+  var SKIP = { control_if_else_special: 1, data_textsrobotone: 1, data_formatstring2f: 1, list_init: 1, tuple_init: 1, dictionary_init: 1, set_init: 1 };
   window.MP_BLOCK_INFO = {};
   SPEC.blocks.forEach(function (b) {
     window.MP_BLOCK_INFO[b.type] = b;
@@ -300,6 +308,7 @@
     var cols = coloursOf(b);
     var json = { colour: cols[0], colourSecondary: cols[1], colourTertiary: cols[2] };
     var icon = iconOf(b.type);
+    var isCollection = /^py(list|tuple|dict|set)$/.test(b.cat);
     var isEventReporter = /_eventHeadInner_$/.test(b.type);
     b.lines.forEach(function (ln, i) {
       var text = ln.text, args = ln.args.map(function (a) { return argJson(a, b.type); });
@@ -313,7 +322,7 @@
       if (i === 0 && icon && !isEventReporter) {
         // 扩展积木：最左边一个图标和一条竖线（Mind+ 的样子）
         text = '%1 %2 ' + text.replace(/%(\d+)/g, function (_, n) { return '%' + (Number(n) + 2); });
-        args = [{ type: 'field_image', src: icon, width: 40, height: 40 }, { type: 'field_vertical_separator' }].concat(args);
+        args = [{ type: 'field_image', src: icon, width: isCollection ? 27 : 40, height: isCollection ? 35 : 40 }, { type: 'field_vertical_separator' }].concat(args);
       }
       json['message' + i] = text || ' ';
       json['args' + i] = args;
@@ -421,72 +430,124 @@
       mutationToDom: function () {
         var m = document.createElement('mutation');
         m.setAttribute('count', this.count_);
+        if (opts.collection) {
+          for (var i = 0; i < this.count_; i++) {
+            var names = opts.pairs ? ['DICTIONARY_KEY_', 'DICTIONARY_VALUE_'] : ['INPUT_'];
+            names.forEach(function (prefix, n) {
+              var input = this.getInput(prefix + i);
+              var target = input.connection.targetBlock();
+              var shadow = input.connection.getShadowDom();
+              var field = shadow && shadow.querySelector('field');
+              var value = target && target.isShadow() ? target.getFieldValue('TEXT') : field && field.textContent;
+              if (value != null) m.setAttribute(opts.pairs ? (n ? 'value' : 'key') + i : 'val' + i, value);
+            }, this);
+          }
+        }
         return m;
       },
       domToMutation: function (xml) {
         var n = parseInt(xml.getAttribute('count'), 10);
         this.count_ = isNaN(n) ? opts.def : Math.max(opts.min, n);
-        this.rebuild_();
+        this.rebuild_(xml);
       },
-      rebuild_: function () {
+      rebuild_: function (mutation) {
+        var rendered = this.rendered;
+        // Rebuilding the inputs temporarily leaves the reporter with no rows.
+        // Scratch Blocks cannot render that intermediate layout.
+        this.rendered = false;
+        try {
+          this.rebuildInputs_(mutation);
+        } finally {
+          this.rendered = rendered;
+        }
+        if (rendered) this.render();
+      },
+      rebuildInputs_: function (mutation) {
         var self = this, saved = {};
         this.inputList.slice().forEach(function (inp) {
-          if (inp.connection && inp.connection.targetBlock()) saved[inp.name] = inp.connection.targetBlock();
+          var connection = inp.connection;
+          if (!connection || !connection.targetBlock()) return;
+          saved[inp.name] = { block: connection.targetBlock(), shadow: connection.getShadowDom() };
+          // removeInput 会销毁仍连在插槽里的影子。先断开，重建后再接回。
+          connection.setShadowDom(null);
+          connection.disconnect();
         });
         while (this.inputList.length) this.removeInput(this.inputList[0].name);
         var head = this.appendDummyInput('HEAD');
+        if (opts.collection) {
+          head.appendField(new Blockly.FieldImage(iconOf(type), 27, 35));
+          head.appendField(new Blockly.FieldVerticalSeparator(), 'SEPARATOR');
+          this.setInputsInline(this.count_ <= 3);
+        }
         head.appendField(opts.label);
         if (opts.first) {
           this.appendValueInput(opts.first);
           this.appendDummyInput('SEP').appendField(opts.sep || '');
         }
         var inputs = [];
+        if (opts.pairs) this.appendDummyInput('BRACKET').appendField('{');
         for (var i = 0; i < this.count_; i++) {
           if (opts.pairs) {
-            inputs.push(['DICTIONARY_KEY_' + i, '键'], ['DICTIONARY_VALUE_' + i, '值']);
+            if (i) this.appendDummyInput('COMMA_' + i).appendField(',');
+            inputs.push({ input: this.appendValueInput('DICTIONARY_KEY_' + i), attr: 'key' + i, value: '"number' + (i + 1) + '"' });
+            this.appendDummyInput('COLON_' + i).appendField(':');
+            inputs.push({ input: this.appendValueInput('DICTIONARY_VALUE_' + i), attr: 'value' + i, value: '0' });
           } else {
-            inputs.push(['INPUT_' + i]);
+            inputs.push({ input: this.appendValueInput('INPUT_' + i), attr: 'val' + i, value: '' });
           }
         }
-        inputs.forEach(function (item) {
-          var input = self.appendValueInput(item[0]);
-          if (item[1]) input.appendField(item[1]);
-        });
         var btns = this.appendDummyInput('ADD_DELETE_ROW');
-        if (this.count_ > opts.min) btns.appendField(new FieldButton(ICONS.minus, 20, 20, '-', function () { self.change_(-1); }));
-        btns.appendField(new FieldButton(ICONS.plus, 20, 20, '+', function () { self.change_(1); }));
+        if (opts.pairs) btns.appendField('}');
+        var plus = new FieldButton(ICONS.plus, 20, 20, '+', function () { self.change_(1); });
+        if (opts.collection) btns.appendField(plus);
+        if (opts.collection || this.count_ > opts.min) btns.appendField(new FieldButton(ICONS.minus, 20, 20, '-', function () { self.change_(-1); }));
+        if (!opts.collection) btns.appendField(plus);
         Object.keys(saved).forEach(function (name) {
-          var inp = self.getInput(name), t = saved[name];
-          if (inp && inp.connection && t.outputConnection && !t.outputConnection.isConnected()) inp.connection.connect(t.outputConnection);
-          else if (!inp && t.isShadow()) t.dispose();
+          var inp = self.getInput(name), item = saved[name];
+          if (inp && inp.connection) {
+            inp.connection.setShadowDom(item.shadow);
+            if (item.block.outputConnection && !item.block.outputConnection.isConnected()) inp.connection.connect(item.block.outputConnection);
+          } else if (item.block.isShadow()) item.block.dispose();
         });
-        // 点“+”新加的框放一个空文字框（从文件 / 工具箱建积木时影子由 XML 给）
-        if (this.addShadows_) {
-          inputs.forEach(function (item) {
-            var ip = self.getInput(item[0]);
-            if (ip && !ip.connection.targetBlock()) {
-              var sh = self.workspace.newBlock(opts.quoted ? 'mp_text_q' : 'text');
-              sh.setShadow(true);
-              sh.setFieldValue(opts.pairs ? (item[0].indexOf('KEY_') >= 0 ? '""' : '0') : '', 'TEXT');
-              if (self.rendered) { sh.initSvg(); sh.render(); }
-              ip.connection.connect(sh.outputConnection);
-            }
-          });
-        }
+        inputs.forEach(function (item) {
+          var connection = item.input.connection;
+          var savedValue = opts.collection && mutation ? mutation.getAttribute(item.attr) : null;
+          if (self.isInsertionMarker() || connection.targetBlock() || (!self.addShadows_ && savedValue === null)) return;
+          var shadowDom = document.createElement('shadow');
+          shadowDom.setAttribute('type', opts.quoted ? 'mp_text_q' : 'text');
+          var field = document.createElement('field');
+          field.setAttribute('name', 'TEXT');
+          field.textContent = savedValue === null ? item.value : savedValue;
+          shadowDom.appendChild(field);
+          var shadow = Blockly.Xml.domToBlock(shadowDom, self.workspace);
+          connection.setShadowDom(shadowDom);
+          connection.connect(shadow.outputConnection);
+        });
       },
       change_: function (d) {
+        var count = Math.max(opts.min, this.count_ + d);
+        if (count === this.count_) return;
         var old = Blockly.Xml.domToText(this.mutationToDom());
-        this.count_ = Math.max(opts.min, this.count_ + d);
-        this.addShadows_ = true;
-        try { this.rebuild_(); } finally { this.addShadows_ = false; }
-        if (this.rendered) this.render();
-        Blockly.Events.fire(new Blockly.Events.BlockChange(this, 'mutation', null, old, Blockly.Xml.domToText(this.mutationToDom())));
+        var group = Blockly.Events.getGroup();
+        if (!group) Blockly.Events.setGroup(true);
+        try {
+          this.count_ = count;
+          this.addShadows_ = true;
+          this.rebuild_();
+          Blockly.Events.fire(new Blockly.Events.BlockChange(this, 'mutation', null, old, Blockly.Xml.domToText(this.mutationToDom())));
+        } finally {
+          this.addShadows_ = false;
+          if (!group) Blockly.Events.setGroup(false);
+        }
       }
     };
   }
   if (window.MP_IS_PY) {
     dynamicBlock('data_textsrobotone', { label: '合并', def: 2, min: 2, colour: '#8f1bf9', quoted: true });
     dynamicBlock('data_formatstring2f', { label: '格式化字符串', first: 'STRING1', sep: '%', def: 1, min: 1, colour: '#8f1bf9' });
-    dynamicBlock('dictionary_init', { label: '字典', def: 1, min: 1, colour: '#c952e1', pairs: true });
+    dynamicBlock('list_init', { label: '列表', def: 3, min: 0, colour: '#4cb5b1', collection: true });
+    dynamicBlock('tuple_init', { label: '元组', def: 3, min: 0, colour: '#ffaa2e', collection: true });
+    dynamicBlock('dictionary_init', { label: '字典', def: 1, min: 0, colour: '#c952e1', pairs: true, collection: true });
+    dynamicBlock('set_init', { label: '集合', def: 1, min: 0, colour: '#48bef9', collection: true });
   }
 })();
