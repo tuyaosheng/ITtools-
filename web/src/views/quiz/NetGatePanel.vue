@@ -46,14 +46,26 @@
           <el-switch v-model="form.requirePair" :disabled="saving" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="saving" :disabled="!form.pageId || form.passScore == null || !active" @click="save">{{ rule ? '更新规则' : '启用成绩开网' }}</el-button>
-          <el-button v-if="rule" :disabled="!active" @click="remove">取消并恢复网络</el-button>
+          <el-button type="primary" :loading="saving" :disabled="!form.pageId || form.passScore == null || !active || locking" @click="save">{{ rule ? '更新规则' : '启用成绩开网' }}</el-button>
+          <el-button v-if="rule" :disabled="!active || saving || locking" @click="remove">取消并恢复网络</el-button>
         </el-form-item>
       </el-form>
+      <div v-if="rule?.enabled && (rule.requireGroup || rule.requirePair)" class="group-lock">
+        <div>
+          <b>{{ rule.groupsLocked ? '分组已锁定，正在判定开网' : '网络限制已启用，等待确认分组' }}</b>
+          <div class="unit">{{ rule.groupsLocked
+            ? '解除锁定后，暂停按组自动放行，已自动放行的学生会恢复网络限制。'
+            : '自由选组开放时，学生还能换组。锁定后，按当前分组开始判定。' }}</div>
+        </div>
+        <el-button :type="rule.groupsLocked ? 'warning' : 'primary'" :disabled="!active || saving"
+          :loading="locking" @click="setGroupLock(!rule.groupsLocked)">
+          {{ rule.groupsLocked ? '解除锁定' : '锁定分组并开始判定' }}
+        </el-button>
+      </div>
       <Hint>启用后，没达标的学生会进入白名单（或断网，看上面的选择），交卷分数 ≥ 达标分数、所选作品每个都达标就自动开网（作品得分优先用老师打的分，否则用自动评分；被发回的不算）；每人可交卷的次数 = 每人机会 + 你额外给的。
         没达标且还有机会的学生，在测验页点“重新作答”重做；机会用完需要你加机会或直接放行。下课后会自动恢复所有人的网络。需要先启用网络控制器。
         任务单（课堂调查页）只看交没交，不看对错。
-        打开“小组全员完成才开网”后，同组出席的同学都达标才一起开网，没进组的不开网，学生进组后不能自己退出或换组；手动放行的学生算已完成，但只开他自己的网。
+        选择“小组全员完成才开网”后，锁定分组才开始按组判定。同组出席的同学都达标才一起开网，没进组的同学请老师安排。手动放行的学生算已完成，手动放行只开他自己的网。
         再打开“作品组内有人交就算”：每个作品页组里有一位出席的同学达标就算全组完成，测验和任务单仍要每人完成。
         课程页设了“只给某角色的组看”时，别的角色的组不用做那一页（表里显示“不用做”）。
         打开“本对各组都完成才开网”：在分组管理里设了角色和配对号后，门铃N组和显示N组都完成才一起开网（下面按对显示各组还差什么）。</Hint>
@@ -140,6 +152,7 @@ const surveyPages = computed<any[]>(() => (props.lesson.pages || []).filter((p: 
 const rule = ref<any>(null)
 const students = ref<any[]>([])
 const saving = ref(false)
+const locking = ref(false)
 const form = reactive<{ pageId?: number; passScore?: number; maxTries: number; pageIds: number[]; sheetIds: number[]; homeworkPass: number; requireGroup: boolean; groupPrograms: boolean; requirePair: boolean; closedMode: string }>({ pageId: undefined, passScore: undefined, maxTries: 2, pageIds: [], sheetIds: [], homeworkPass: 100, requireGroup: false, groupPrograms: false, requirePair: false, closedMode: 'WHITELIST' })
 const pairs = ref<any[]>([])
 const hasRoles = computed(() => students.value.some((s: any) => s.role))
@@ -160,6 +173,7 @@ const stateTag: Record<string, { text: string; type: any }> = {
   PROGRAM: { text: '差作品', type: 'warning' },
   SHEET: { text: '差任务单', type: 'warning' },
   GROUP: { text: '等组员', type: 'warning' },
+  GROUP_PENDING: { text: '等待确认分组', type: 'info' },
   PAIR: { text: '等搭档组', type: 'warning' },
   NO_GROUP: { text: '未进组', type: 'danger' },
   TRYING: { text: '答题中', type: 'warning' },
@@ -193,12 +207,25 @@ async function save() {
   saving.value = true
   try {
     await api.put(`/teacher/quiz/lessons/${lessonId}/net-gate`, { pageId: form.pageId, passScore: form.passScore, maxTries: form.maxTries, enabled: true, pageIds: [...form.pageIds, ...form.sheetIds], homeworkPass: form.homeworkPass, requireGroup: form.requireGroup, groupPrograms: form.requireGroup && form.groupPrograms, requirePair: form.requirePair, closedMode: form.closedMode })
-    ElMessage.success(form.closedMode === 'WHITELIST' ? '已启用，没达标的学生马上进入白名单模式' : '已启用，没达标的学生马上断网')
     await load()
+    ElMessage.success(rule.value?.groupLockPending ? '网络限制已启用，等待确认分组' : '成绩开网规则已保存')
   } catch (err) {
     ElMessage.error(errMsg(err))
   } finally {
     saving.value = false
+  }
+}
+
+async function setGroupLock(locked: boolean) {
+  locking.value = true
+  try {
+    await api.put('/teacher/quiz/lessons/' + lessonId + '/net-gate/group-lock', { locked })
+    await load()
+    ElMessage.success(locked ? '分组已锁定，开始判定开网' : '已解除锁定，暂停按组自动放行')
+  } catch (err) {
+    ElMessage.error(errMsg(err))
+  } finally {
+    locking.value = false
   }
 }
 
@@ -251,6 +278,8 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .w200 { width: 200px; }
 .w260 { width: 260px; }
 .unit { margin-left: 6px; color: var(--el-text-color-secondary); }
+.group-lock { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.group-lock .unit { margin: 4px 0 0; }
 .tbl { margin-top: 10px; }
 .ml { margin-left: 4px; }
 .ok { color: var(--el-color-success-dark-2); }

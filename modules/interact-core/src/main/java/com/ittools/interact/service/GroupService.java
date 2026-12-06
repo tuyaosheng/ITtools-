@@ -1,8 +1,10 @@
 package com.ittools.interact.service;
 
 import com.ittools.classroom.service.LessonService;
+import com.ittools.classroom.service.NetGateGroupStateChanged;
 import com.ittools.platform.storage.FileStorageService;
 import com.ittools.platform.storage.StoredFile;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,9 +44,10 @@ public class GroupService {
     private Map<String, Object> settings(Long lessonId) {
         return jdbc.queryForMap("SELECT group_count AS \"groupCount\", group_join_open AS \"joinOpen\", leader_vote_open AS \"voteOpen\", "
                 + "group_max_size AS \"maxSize\", class_id AS \"classId\", status, group_roles AS \"roles\", group_role_open AS \"roleOpen\", "
-                // 自由分组开放期间学生可以随时换组/退出（人数上限只限制加入已满的组）；
-                // 只有成绩开网要求全组完成时才锁定，否则做完的人可以离开没做完的组
-                + "EXISTS (SELECT 1 FROM lesson_net_gate g WHERE g.lesson_id = lesson.id AND g.enabled AND g.require_group) AS locked "
+                + "COALESCE((SELECT g.groups_locked FROM lesson_net_gate g WHERE g.lesson_id = lesson.id AND g.enabled "
+                + "AND (g.require_group OR g.require_pair)), FALSE) AS locked, "
+                + "EXISTS (SELECT 1 FROM lesson_net_gate g WHERE g.lesson_id = lesson.id AND g.enabled "
+                + "AND (g.require_group OR g.require_pair) AND NOT g.groups_locked) AS \"groupLockPending\" "
                 + "FROM lesson WHERE id = :l", p("l", lessonId));
     }
 
@@ -117,6 +120,7 @@ public class GroupService {
         out.put("voteOpen", s.get("voteOpen"));
         out.put("maxSize", maxSize);
         out.put("locked", s.get("locked"));
+        out.put("groupLockPending", s.get("groupLockPending"));
         out.put("roles", roleList(s.get("roles")));
         out.put("roleOpen", s.get("roleOpen"));
         out.put("pairCount", pairCount(count, roleList(s.get("roles")).size()));
@@ -161,6 +165,11 @@ public class GroupService {
         events.toTeacher(lessonId, "GROUPS_CHANGED", null);
     }
 
+    @EventListener
+    public void netGateGroupStateChanged(NetGateGroupStateChanged event) {
+        changed(event.getLessonId());
+    }
+
     /** 学生离开原组时：撤销其投票、清掉其得票、如是组长则卸任。 */
     private void leaveGroup(Long lessonId, Long studentId, int oldGroup) {
         jdbc.update("DELETE FROM lesson_group_vote WHERE lesson_id = :l AND (voter_id = :s OR candidate_id = :s)", p("l", lessonId, "s", studentId));
@@ -203,6 +212,7 @@ public class GroupService {
         if (!"ACTIVE".equals(l.get("status"))) throw new IllegalArgumentException("课堂已结束");
         jdbc.queryForList("SELECT id FROM lesson WHERE id = :l FOR UPDATE", p("l", lessonId));
         Map<String, Object> s = settings(lessonId);
+        if (Boolean.TRUE.equals(s.get("locked"))) throw new IllegalArgumentException("老师已锁定分组，需要调整小组角色或配对请找老师");
         if (!Boolean.TRUE.equals(s.get("roleOpen"))) throw new IllegalArgumentException("老师还没有开放选角色");
         int g = groupOf(lessonId, studentId);
         if (g == 0) throw new IllegalArgumentException("你还没有加入小组");
@@ -237,14 +247,14 @@ public class GroupService {
         // 锁住本堂课：多人同时加入同一组时逐个判断人数，不会超员
         jdbc.queryForList("SELECT id FROM lesson WHERE id = :l FOR UPDATE", p("l", lessonId));
         Map<String, Object> s = settings(lessonId);
-        if (!Boolean.TRUE.equals(s.get("joinOpen"))) {
-            throw new IllegalArgumentException(groupOf(lessonId, studentId) > 0 ? "自由选组已关闭，不能再换组" : "老师还没有开放自由选组");
-        }
         int count = ((Number) s.get("groupCount")).intValue();
         if (groupNo < 0 || groupNo > count) throw new IllegalArgumentException("没有第 " + groupNo + " 组");
         int old = groupOf(lessonId, studentId);
-        if (old > 0 && old != groupNo && Boolean.TRUE.equals(s.get("locked"))) {
-            throw new IllegalArgumentException("本节课开网要求全组完成，你已经在第 " + old + " 组，不能自己退出或换组，需要调整请找老师");
+        if (old != groupNo && Boolean.TRUE.equals(s.get("locked"))) {
+            throw new IllegalArgumentException("老师已锁定分组并开始开网判定，需要选组或换组请找老师");
+        }
+        if (!Boolean.TRUE.equals(s.get("joinOpen"))) {
+            throw new IllegalArgumentException(old > 0 ? "自由选组已关闭，不能再换组" : "老师还没有开放自由选组");
         }
         int maxSize = ((Number) s.get("maxSize")).intValue();
         if (maxSize > 0 && groupNo > 0 && old != groupNo) {

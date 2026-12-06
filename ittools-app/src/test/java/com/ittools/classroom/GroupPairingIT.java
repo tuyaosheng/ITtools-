@@ -42,6 +42,11 @@ class GroupPairingIT extends AbstractPostgresIT {
         HttpServer srv = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         srv.createContext("/", ex -> {
             String path = ex.getRequestURI().getPath();
+            if (path.endsWith("/whitelist_ip")) {
+                ex.sendResponseHeaders(404, -1);
+                ex.close();
+                return;
+            }
             String q = ex.getRequestURI().getQuery();
             String ip = q != null && q.startsWith("ip=") ? q.substring(3) : null;
             if (path.endsWith("/enable_ip")) net.put(ip, "normal");
@@ -247,6 +252,9 @@ class GroupPairingIT extends AbstractPostgresIT {
             String gate = "/api/teacher/quiz/lessons/" + lesson + "/net-gate";
             call(t, HttpMethod.PUT, gate, map("pageId", quizPage, "passScore", 5, "maxTries", 3, "pageIds", new long[]{bell, show},
                     "homeworkPass", 100, "requirePair", true));
+            assertThat(call(t, HttpMethod.GET, gate, null).get("rule").get("groupLockPending").asBoolean()).isTrue();
+            call(t, HttpMethod.PUT, gate + "/group-lock", map("locked", true));
+            assertThat(fails(st.get(0), HttpMethod.POST, sg + "/role", map("role", "门铃", "pairNo", 1))).contains("锁定分组");
             await("10.8.0.1", "blocked");
             long test = call(t, HttpMethod.GET, "/api/teacher/quiz/lessons/" + lesson + "/pages/" + quizPage + "/test", null).get("id").asLong();
             call(t, HttpMethod.PUT, "/api/teacher/quiz/tests/" + test + "/status", map("status", "OPEN"));

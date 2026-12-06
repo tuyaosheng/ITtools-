@@ -16,15 +16,16 @@
 
       <div class="switcher" :class="{ open: data.joinOpen }">
         <div class="sw-text">
-          <div class="sw-title">{{ data.joinOpen ? '自由选组 · 开放中' : '自由选组 · 已关闭' }}</div>
+          <div class="sw-title">{{ data.locked ? '分组已锁定' : data.joinOpen ? '自由选组 · 开放中' : '自由选组 · 已关闭' }}</div>
           <div class="sw-sub">
-            <template v-if="data.locked">本节课开网要求全组完成，学生进组后不能自己换组</template>
+            <template v-if="data.locked">学生不能自行选组或换组。可在「成绩开网」解除锁定，老师仍可调组。</template>
+            <template v-else-if="data.groupLockPending && data.joinOpen">学生可自行选组和换组。在「成绩开网」锁定分组后开始判定。</template>
             <template v-else-if="data.joinOpen">学生可以自己选组、随时换组</template>
             <template v-else>学生不能加入或换组，只有你能调整</template>
           </div>
         </div>
         <el-button :type="data.joinOpen ? 'danger' : 'success'" :size="isMobile ? 'large' : 'default'" class="sw-btn"
-          :disabled="!count && !data.joinOpen" @click="toggleJoin">
+          :disabled="data.locked || (!count && !data.joinOpen)" @click="toggleJoin">
           {{ data.joinOpen ? '关闭选组' : '开放选组' }}
         </el-button>
       </div>

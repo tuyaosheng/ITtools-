@@ -27,12 +27,16 @@
         title="已交卷" />
 
       <template v-if="data.netGate">
-        <el-alert v-if="data.netGate.passed && data.netGate.missingPrograms?.length" type="warning" :closable="false" show-icon class="mb"
+        <el-alert v-if="data.netGate.passed && data.netGate.groupLockPending && !data.netGate.open" type="info" :closable="false" show-icon class="mb"
+          title="测验已达标，等待老师确认分组后开始判定开网" />
+        <el-alert v-else-if="data.netGate.passed && data.netGate.missingPrograms?.length" type="warning" :closable="false" show-icon class="mb"
           :title="`测验已达标（≥ ${data.netGate.passScore} 分），还差：${data.netGate.missingPrograms.join('、')}，都完成后自动开放网络`" />
         <el-alert v-else-if="data.netGate.passed && data.netGate.requireGroup && !data.netGate.groupNo" type="warning" :closable="false" show-icon class="mb"
           title="你已经完成了，但还没有加入小组，进组后全组都完成才开放网络" />
         <el-alert v-else-if="data.netGate.passed && data.netGate.requireGroup && !data.netGate.open" type="warning" :closable="false" show-icon class="mb"
           :title="`你已经完成了，还在等第 ${data.netGate.groupNo} 组：${groupWaitText}，全组都完成后一起开放网络`" />
+        <el-alert v-else-if="data.netGate.passed && data.netGate.requirePair && !data.netGate.open" type="warning" :closable="false" show-icon class="mb"
+          title="还在等本对各组完成，完成后一起开放网络" />
         <el-alert v-else-if="data.netGate.passed" type="success" :closable="false" show-icon class="mb"
           :title="`已达标（≥ ${data.netGate.passScore} 分），网络已开放`" />
         <el-alert v-else-if="submitted" :type="data.netGate.left > 0 ? 'warning' : 'error'" :closable="false" show-icon class="mb"
@@ -149,10 +153,12 @@ onMounted(async () => {
   // 控制模式：待机/暂停时每 3 秒检查一次老师是否开考，作答中每 15 秒同步一次状态（不覆盖正在填写的答案）
   poll = window.setInterval(() => {
     const d = data.value
-    if (!d || d.test.finalizedAt || (submitted.value && d.test.status === 'CLOSED')) return
-    // 成绩开网：已交卷未达标时，及时看到老师加的机会 / 放行
-    const gateWaiting = d.netGate && (!d.netGate.passed || (d.netGate.requireGroup && !d.netGate.open)) && submitted.value
-    if (d.test.status === 'STANDBY' || (d.test.mode === 'CONTROL' && now.value % 15000 < 3000) || (gateWaiting && now.value % 6000 < 3000)) load(true)
+    if (!d) return
+    // 交卷后继续刷新组内开网状态，已放行后也能看到老师解除锁定。
+    const refreshGate = d.netGate && submitted.value && (!d.netGate.passed || d.netGate.requireGroup || d.netGate.requirePair)
+    const testClosed = d.test.finalizedAt || (submitted.value && d.test.status === 'CLOSED')
+    if (refreshGate && now.value % 6000 < 3000) load(true)
+    else if (!testClosed && (d.test.status === 'STANDBY' || (d.test.mode === 'CONTROL' && now.value % 15000 < 3000))) load(true)
   }, 3000)
 })
 onBeforeUnmount(() => { window.clearInterval(timer); window.clearInterval(poll) })

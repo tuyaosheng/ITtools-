@@ -3,6 +3,7 @@ package com.ittools.classroom.service;
 import com.ittools.lab.service.NetworkControlService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -35,11 +36,14 @@ public class NetGateService {
     private final NamedParameterJdbcTemplate jdbc;
     private final LessonService lessons;
     private final NetworkControlService network;
+    private final ApplicationEventPublisher events;
 
-    public NetGateService(NamedParameterJdbcTemplate jdbc, LessonService lessons, NetworkControlService network) {
+    public NetGateService(NamedParameterJdbcTemplate jdbc, LessonService lessons, NetworkControlService network,
+                          ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.lessons = lessons;
         this.network = network;
+        this.events = events;
     }
 
     // ================= 教师：规则与名单 =================
@@ -48,18 +52,12 @@ public class NetGateService {
     public Map<String, Object> rule(Long lessonId) {
         List<Map<String, Object>> l = jdbc.queryForList("SELECT g.lesson_id AS \"lessonId\", g.test_id AS \"testId\", t.page_id AS \"pageId\", "
                 + "t.title AS \"title\", g.pass_score AS \"passScore\", g.max_tries AS \"maxTries\", g.enabled, g.homework_pass AS \"homeworkPass\", "
-                + "g.require_group AS \"requireGroup\", g.group_programs AS \"groupPrograms\", g.require_pair AS \"requirePair\", g.closed_mode AS \"closedMode\" "
+                + "g.require_group AS \"requireGroup\", g.group_programs AS \"groupPrograms\", g.require_pair AS \"requirePair\", g.closed_mode AS \"closedMode\", "
+                + "g.groups_locked AS \"groupsLocked\", (g.enabled AND (g.require_group OR g.require_pair) AND NOT g.groups_locked) AS \"groupLockPending\" "
                 + "FROM lesson_net_gate g JOIN quiz_test t ON t.id = g.test_id WHERE g.lesson_id = :l", p("l", lessonId));
         if (l.isEmpty()) return null;
         l.get(0).put("pages", requiredPages(lessonId));
         return l.get(0);
-    }
-
-    /** 没达标的学生是断网（DISCONNECT）还是白名单（WHITELIST）；保存规则后调用，立即对账。 */
-    @Transactional
-    public void setClosedMode(Long lessonId, String mode) {
-        String m = "DISCONNECT".equalsIgnoreCase(mode) ? "DISCONNECT" : "WHITELIST";
-        jdbc.update("UPDATE lesson_net_gate SET closed_mode = :m WHERE lesson_id = :l", p("m", m, "l", lessonId));
     }
 
     /** 本堂课规则要求的页面（id、标题、类型）：作品页要达标，任务单要提交过。按课程页面顺序。 */
@@ -68,16 +66,11 @@ public class NetGateService {
                 + "WHERE gp.lesson_id = :l ORDER BY p.seq, p.id", p("l", lessonId));
     }
 
-    @Transactional
-    public void save(Long teacherId, Long lessonId, Long testId, double passScore, int maxTries, boolean enabled,
-                     List<Long> pageIds, double homeworkPass, boolean requireGroup, boolean groupPrograms) {
-        save(teacherId, lessonId, testId, passScore, maxTries, enabled, pageIds, homeworkPass, requireGroup, groupPrograms, false);
-    }
-
     /** requirePair：本对（同一配对号的各组）都完成才开网。 */
     @Transactional
     public void save(Long teacherId, Long lessonId, Long testId, double passScore, int maxTries, boolean enabled,
-                     List<Long> pageIds, double homeworkPass, boolean requireGroup, boolean groupPrograms, boolean requirePair) {
+                     List<Long> pageIds, double homeworkPass, boolean requireGroup, boolean groupPrograms, boolean requirePair,
+                     String closedMode) {
         Map<String, Object> l = lessons.requireTeacher(teacherId, lessonId);
         if (!"ACTIVE".equals(l.get("status"))) throw new IllegalArgumentException("课堂已结束");
         if (!network.enabled()) throw new IllegalArgumentException("未启用网络控制器（管理员在“系统设置 → 网络控制器”中开启）");
@@ -88,14 +81,15 @@ public class NetGateService {
             Object type = lessons.requirePageOfLesson(lessonId, pageId).get("pageType");
             if (!"HOMEWORK".equals(type) && !"SURVEY".equals(type)) throw new IllegalArgumentException("只能选择作品提交页面或课堂调查（任务单）页面");
         }
-        jdbc.update("INSERT INTO lesson_net_gate(lesson_id, test_id, pass_score, max_tries, enabled, homework_pass, require_group, group_programs) "
-                        + "VALUES (:l, :t, :ps, :mt, :e, :hp, :rg, :gp) "
+        String mode = "DISCONNECT".equalsIgnoreCase(closedMode) ? "DISCONNECT" : "WHITELIST";
+        jdbc.update("INSERT INTO lesson_net_gate(lesson_id, test_id, pass_score, max_tries, enabled, homework_pass, require_group, group_programs, require_pair, closed_mode) "
+                        + "VALUES (:l, :t, :ps, :mt, :e, :hp, :rg, :gp, :rp, :mode) "
                         + "ON CONFLICT (lesson_id) DO UPDATE SET test_id = EXCLUDED.test_id, pass_score = EXCLUDED.pass_score, "
                         + "max_tries = EXCLUDED.max_tries, enabled = EXCLUDED.enabled, homework_pass = EXCLUDED.homework_pass, require_group = EXCLUDED.require_group, "
-                        + "group_programs = EXCLUDED.group_programs, require_pair = EXCLUDED.require_pair",
+                        + "group_programs = EXCLUDED.group_programs, require_pair = EXCLUDED.require_pair, closed_mode = EXCLUDED.closed_mode, "
+                        + "groups_locked = lesson_net_gate.groups_locked AND (EXCLUDED.require_group OR EXCLUDED.require_pair)",
                 p("l", lessonId, "t", testId, "ps", passScore, "mt", maxTries, "e", enabled, "hp", homeworkPass, "rg", requireGroup,
-                        "gp", requireGroup && groupPrograms));
-        jdbc.update("UPDATE lesson_net_gate SET require_pair = :rp WHERE lesson_id = :l", p("rp", requirePair, "l", lessonId));
+                        "gp", requireGroup && groupPrograms, "rp", requirePair, "mode", mode));
         jdbc.update("DELETE FROM lesson_net_gate_page WHERE lesson_id = :l", p("l", lessonId));
         for (Long pageId : pageIds) {
             jdbc.update("INSERT INTO lesson_net_gate_page(lesson_id, page_id) VALUES (:l, :p) ON CONFLICT DO NOTHING", p("l", lessonId, "p", pageId));
@@ -113,8 +107,25 @@ public class NetGateService {
         jdbc.update("UPDATE lesson_net_gate_student SET passed = COALESCE(best_score >= :ps, FALSE) WHERE lesson_id = :l",
                 p("l", lessonId, "ps", passScore));
         afterCommit(() -> {
+            events.publishEvent(new NetGateGroupStateChanged(lessonId));
             if (enabled) reconcile(lessonId, null);
             else release(lessonId);
+        });
+    }
+
+    /** 与学生选组共用课堂行锁，确保开网判定开始前最后一次选组已经提交。 */
+    @Transactional
+    public void setGroupsLocked(Long teacherId, Long lessonId, boolean locked) {
+        lessons.requireTeacher(teacherId, lessonId);
+        String status = jdbc.queryForObject("SELECT status FROM lesson WHERE id = :l FOR UPDATE", p("l", lessonId), String.class);
+        if (!"ACTIVE".equals(status)) throw new IllegalArgumentException("课堂已结束");
+        int changed = jdbc.update("UPDATE lesson_net_gate SET groups_locked = :locked "
+                        + "WHERE lesson_id = :l AND enabled AND (require_group OR require_pair)",
+                p("l", lessonId, "locked", locked));
+        if (changed == 0) throw new IllegalArgumentException("请先启用按小组或配对开网");
+        afterCommit(() -> {
+            events.publishEvent(new NetGateGroupStateChanged(lessonId));
+            reconcile(lessonId, null);
         });
     }
 
@@ -124,7 +135,10 @@ public class NetGateService {
         lessons.requireTeacher(teacherId, lessonId);
         jdbc.update("DELETE FROM lesson_net_gate WHERE lesson_id = :l", p("l", lessonId));
         jdbc.update("DELETE FROM lesson_net_gate_student WHERE lesson_id = :l", p("l", lessonId));
-        afterCommit(() -> release(lessonId));
+        afterCommit(() -> {
+            events.publishEvent(new NetGateGroupStateChanged(lessonId));
+            release(lessonId);
+        });
     }
 
     /** 名单：每人的机会、最好成绩、是否达标、网络实际状态。 */
@@ -151,6 +165,7 @@ public class NetGateService {
         Map<String, Map<String, Object>> st = network.enabled() ? network.statusByIp() : null;
         Map<Integer, Map<String, Object>> info = lessons.groupInfo(lessonId);
         boolean requirePair = Boolean.TRUE.equals(g.get("requirePair"));
+        boolean groupLockPending = Boolean.TRUE.equals(g.get("groupLockPending"));
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT u.id AS \"studentId\", u.name, u.student_no AS \"studentNo\", a.status AS attendance, a.ip_address AS ip, COALESCE(a.group_no, 0) AS \"groupNo\", "
                         + "COALESCE(s.tries, 0) AS tries, COALESCE(s.extra_tries, 0) AS \"extraTries\", s.best_score AS \"bestScore\", "
@@ -210,6 +225,7 @@ public class NetGateService {
             r.put("groupMissing", me == null ? new ArrayList<>() : me.get("groupMissing"));
             boolean opened = me != null && Boolean.TRUE.equals(me.get("open"));
             String groupState = !requireGroup && !requirePair ? "PASS" : opened ? "PASS"
+                    : groupLockPending ? "GROUP_PENDING"
                     : requireGroup && groupNo == 0 ? "NO_GROUP"
                     : requireGroup && (me == null || !Boolean.TRUE.equals(me.get("groupComplete"))) ? "GROUP"
                     : requirePair ? "PAIR" : "GROUP";
@@ -238,6 +254,7 @@ public class NetGateService {
         boolean shared = Boolean.TRUE.equals(g.get("groupPrograms"));
         out.put("enabled", true);
         out.put("requireGroup", requireGroup);
+        out.put("groupLockPending", g.get("groupLockPending"));
         out.put("groupPrograms", shared);
         out.put("quizTitle", g.get("title"));
         out.put("passScore", g.get("passScore"));
@@ -312,11 +329,12 @@ public class NetGateService {
      * 要求小组全员完成时，同组所有出席的同学都 done 才开网；请假、没进课的不算在内，他们交的作品也不算。手动放行只开被放行的学生。
      */
     private List<Map<String, Object>> decisions(Long lessonId) {
-        List<Map<String, Object>> gs = jdbc.queryForList("SELECT require_group, group_programs, require_pair FROM lesson_net_gate WHERE lesson_id = :l", p("l", lessonId));
+        List<Map<String, Object>> gs = jdbc.queryForList("SELECT require_group, group_programs, require_pair, groups_locked FROM lesson_net_gate WHERE lesson_id = :l", p("l", lessonId));
         if (gs.isEmpty()) return new ArrayList<>();
         boolean requireGroup = Boolean.TRUE.equals(gs.get(0).get("require_group"));
         boolean shared = requireGroup && Boolean.TRUE.equals(gs.get(0).get("group_programs"));
         boolean requirePair = Boolean.TRUE.equals(gs.get(0).get("require_pair"));
+        boolean groupReady = (!requireGroup && !requirePair) || Boolean.TRUE.equals(gs.get(0).get("groups_locked"));
         List<Map<String, Object>> pages = requiredPages(lessonId);
         // 按小组角色显示的页面只算对应角色的组（门铃组不用交显示组的作品）
         Map<Integer, Map<String, Object>> info = lessons.groupInfo(lessonId);
@@ -393,7 +411,7 @@ public class NetGateService {
             boolean pairOk = !requirePair || (pair != null && Boolean.TRUE.equals(pairDone.get(pair)));
             r.put("pairComplete", pair != null && Boolean.TRUE.equals(pairDone.get(pair)));
             r.put("open", r.get("override") != null ? done
-                    : done && (!requireGroup || (group > 0 && groupOkAll)) && pairOk);
+                    : groupReady && done && (!requireGroup || (group > 0 && groupOkAll)) && pairOk);
         }
         return rows;
     }
@@ -544,7 +562,8 @@ public class NetGateService {
     /** 学生在该测验上的机会信息；该测验没有启用的成绩开网规则时返回 null。 */
     @Transactional(readOnly = true)
     public Map<String, Object> studentInfo(Long studentId, Long testId) {
-        List<Map<String, Object>> g = jdbc.queryForList("SELECT lesson_id, pass_score, max_tries, require_group, group_programs FROM lesson_net_gate WHERE test_id = :t AND enabled", p("t", testId));
+        List<Map<String, Object>> g = jdbc.queryForList("SELECT lesson_id, pass_score, max_tries, require_group, group_programs, require_pair, groups_locked "
+                + "FROM lesson_net_gate WHERE test_id = :t AND enabled", p("t", testId));
         if (g.isEmpty()) return null;
         Long lessonId = ((Number) g.get(0).get("lesson_id")).longValue();
         List<Map<String, Object>> s = jdbc.queryForList("SELECT tries, extra_tries, best_score, passed FROM lesson_net_gate_student WHERE lesson_id = :l AND student_id = :s",
@@ -559,11 +578,15 @@ public class NetGateService {
         out.put("bestScore", s.isEmpty() ? null : s.get(0).get("best_score"));
         out.put("passed", !s.isEmpty() && Boolean.TRUE.equals(s.get(0).get("passed")));
         boolean requireGroup = Boolean.TRUE.equals(g.get(0).get("require_group"));
+        boolean requirePair = Boolean.TRUE.equals(g.get(0).get("require_pair"));
         out.put("requireGroup", requireGroup);
+        out.put("requirePair", requirePair);
+        out.put("groupLockPending", (requireGroup || requirePair) && !Boolean.TRUE.equals(g.get(0).get("groups_locked")));
         out.put("groupPrograms", requireGroup && Boolean.TRUE.equals(g.get(0).get("group_programs")));
         List<Map<String, Object>> rows = decisions(lessonId);
         Map<String, Object> me = null;
         for (Map<String, Object> r : rows) if (studentId.equals(((Number) r.get("studentId")).longValue())) me = r;
+        out.put("open", me != null && Boolean.TRUE.equals(me.get("open")));
         // 本人还没完成的作品和任务单：测验达标后，这里为空才会开网（作品组内共享时不含作品）
         out.put("missingPrograms", me != null ? me.get("missing") : jdbc.queryForList("SELECT p.title FROM lesson_net_gate_page gp "
                 + "JOIN course_page p ON p.id = gp.page_id WHERE gp.lesson_id = :l ORDER BY p.seq, p.id", p("l", lessonId), String.class));
@@ -574,7 +597,6 @@ public class NetGateService {
     /** 学生看到的小组进度：所在组、是否已开网、本组还差的作品、同组还没完成的同学和各自差什么。 */
     private void putGroupProgress(Map<String, Object> out, List<Map<String, Object>> rows, Map<String, Object> me) {
         int group = me == null ? 0 : ((Number) me.get("groupNo")).intValue();
-        out.put("open", me != null && Boolean.TRUE.equals(me.get("open")));
         out.put("groupNo", group);
         out.put("groupMissing", me == null ? new ArrayList<>() : me.get("groupMissing"));
         List<Map<String, Object>> waiting = new ArrayList<>();

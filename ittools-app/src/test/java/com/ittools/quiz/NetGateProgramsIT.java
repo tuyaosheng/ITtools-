@@ -36,6 +36,11 @@ class NetGateProgramsIT extends AbstractPostgresIT {
         HttpServer srv = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         srv.createContext("/", ex -> {
             String path = ex.getRequestURI().getPath();
+            if (path.endsWith("/whitelist_ip")) {
+                ex.sendResponseHeaders(404, -1);
+                ex.close();
+                return;
+            }
             if (path.endsWith("/enable_ip")) netState = "normal";
             if (path.endsWith("/disable_ip")) netState = "blocked";
             byte[] b = ("{\"ok\":true,\"agents\":[{\"ip\":\"127.0.0.1\",\"hostname\":\"pc\",\"is_online\":true,\"net_state\":\"" + netState + "\"}]}")

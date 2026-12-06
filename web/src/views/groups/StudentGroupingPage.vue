@@ -1,7 +1,7 @@
 <template>
   <el-alert v-if="error" :title="error" type="warning" :closable="false" show-icon />
   <div v-else-if="data" class="pick">
-    <div class="hero" :class="{ open: data.joinOpen }">
+    <div class="hero" :class="{ open: data.joinOpen && !data.locked }">
       <div class="hero-ic">{{ me.groupNo ? me.groupNo : '?' }}</div>
       <div class="hero-text">
         <div class="hero-title">
@@ -10,8 +10,9 @@
         </div>
         <div class="hero-sub">
           <template v-if="!me.joined">先进入课堂签到，才能选组</template>
+          <template v-else-if="data.locked">老师已锁定分组并开始开网判定，需要选组或换组请找老师</template>
           <template v-else-if="!data.joinOpen">{{ me.groupNo ? '选组已关闭，小组已确定' : '老师还没有开放自由选组，等一等' }}</template>
-          <template v-else-if="data.locked && me.groupNo">本节课开网要全组完成，进组后不能自己换组，需要调整请找老师</template>
+          <template v-else-if="data.groupLockPending">现在可以选组或换组，老师确认分组后开始开网判定</template>
           <template v-else-if="me.groupNo">选组开放中，想换组就点别的组的「换到这组」</template>
           <template v-else>选组开放中，挑一个小组加入吧{{ data.maxSize ? `（每组最多 ${data.maxSize} 人）` : '' }}</template>
         </div>
@@ -20,7 +21,7 @@
     </div>
 
     <!-- 整组选角色和配对号（组里谁选都算全组的） -->
-    <div v-if="data.roleOpen && me.groupNo" class="role-pick">
+    <div v-if="data.roleOpen && !data.locked && me.groupNo" class="role-pick">
       <div class="rp-title">我们组做：<b>{{ myGroup?.role ? myGroup.label : '还没选' }}</b></div>
       <div class="rp-row">
         <el-radio-group v-model="rolePick.role">
@@ -87,8 +88,7 @@ const base = `/student/groups/lessons/${props.lessonId}`
 const data = ref<any>(null)
 const error = ref('')
 const me = computed(() => data.value?.me || {})
-// 开放中、已签到、且（没进组 或 没被开网规则锁定）时可以加入 / 换组 / 退出
-const canMove = computed(() => data.value?.joinOpen && me.value.joined && !(data.value.locked && me.value.groupNo))
+const canMove = computed(() => data.value?.joinOpen && me.value.joined && !data.value.locked)
 const myGroup = computed(() => data.value?.groups.find((g: any) => g.groupNo === me.value.groupNo))
 const rolePick = ref<{ role: string; pairNo?: number }>({ role: '' })
 const takenBy = (role: string, n: number) =>
