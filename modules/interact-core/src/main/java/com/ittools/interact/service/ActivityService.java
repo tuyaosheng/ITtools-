@@ -382,11 +382,21 @@ public class ActivityService {
         if (!"ACTIVE".equals(l.get("status"))) throw new IllegalArgumentException("课堂已结束");
         lessons.studentPage(studentId, lessonId, pageId);
         Map<String, Object> cfg = config(pageId);
-        for (Map.Entry<String, Object> answer : normalizeSurveyAnswers(cfg, answers).entrySet()) {
+        boolean moderate = "NONE".equals(cfg.get("nameMode"))
+                && Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM lesson_ai_options "
+                + "WHERE lesson_id=:lesson AND wall_policy<>'')", p("lesson", lessonId), Boolean.class));
+        Map<String, Object> normalized = normalizeSurveyAnswers(cfg, answers);
+        for (Map<String, Object> item : items(cfg)) {
+            String id = String.valueOf(item.get("id"));
+            boolean screen = moderate && "FILL".equals(item.get("qtype")) && !Boolean.TRUE.equals(item.get("numeric"));
             try {
-                jdbc.update("INSERT INTO survey_answer(lesson_id, page_id, item_id, student_id, answer) VALUES (:l, :p, :i, :s, :a) "
-                                + "ON CONFLICT (lesson_id, page_id, item_id, student_id) DO UPDATE SET answer = EXCLUDED.answer, answered_at = now()",
-                        p("l", lessonId, "p", pageId, "i", answer.getKey(), "s", studentId, "a", json.writeValueAsString(answer.getValue())));
+                jdbc.update("INSERT INTO survey_answer(lesson_id,page_id,item_id,student_id,answer,wall_hidden,wall_ai_state,wall_ai_at) "
+                                + "VALUES (:l,:p,:i,:s,:a,:screen,CASE WHEN :screen THEN 'PENDING' END,CASE WHEN :screen THEN now() END) "
+                                + "ON CONFLICT (lesson_id,page_id,item_id,student_id) DO UPDATE SET answer=EXCLUDED.answer,answered_at=now(), "
+                                + "wall_hidden=CASE WHEN :screen THEN true ELSE survey_answer.wall_hidden END, "
+                                + "wall_ai_state=CASE WHEN :screen THEN 'PENDING' ELSE survey_answer.wall_ai_state END, "
+                                + "wall_ai_at=CASE WHEN :screen THEN now() ELSE survey_answer.wall_ai_at END",
+                        p("l", lessonId, "p", pageId, "i", id, "s", studentId, "a", json.writeValueAsString(normalized.get(id)), "screen", screen));
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
@@ -469,7 +479,7 @@ public class ActivityService {
     /** 统计：判断/单选/多选按选项计数，填空列出内容（按设置附带学生名）。 */
     private Map<String, Object> results(List<Long> lessonIds, Long pageId, Map<String, Object> cfg, boolean withNames, boolean withWall) {
         List<Map<String, Object>> rows = lessonIds.isEmpty() ? new ArrayList<>() : jdbc.queryForList(
-                "SELECT a.item_id, a.answer, a.student_id, a.wall_id, a.wall_hidden, u.name FROM survey_answer a JOIN users u ON u.id = a.student_id "
+                "SELECT a.item_id, a.answer, a.student_id, a.wall_id, a.wall_hidden, a.wall_ai_state, u.name FROM survey_answer a JOIN users u ON u.id = a.student_id "
                         + "WHERE a.page_id = :p AND a.lesson_id IN (:ls) ORDER BY u.student_no NULLS LAST, u.name", p("p", pageId, "ls", lessonIds));
         Set<Object> respondents = new HashSet<>();
         Map<String, List<Map<String, Object>>> byItem = new HashMap<>();
@@ -487,12 +497,14 @@ public class ActivityService {
             if ("FILL".equals(qtype)) {
                 List<Map<String, Object>> texts = new ArrayList<>();
                 for (Map<String, Object> a : ans) {
+                    if (!withWall && a.get("wall_ai_state") != null && Boolean.TRUE.equals(a.get("wall_hidden"))) continue;
                     Map<String, Object> t = new LinkedHashMap<>();
                     t.put("text", parse((String) a.get("answer")));
                     if (withNames) t.put("name", a.get("name"));
                     if (withWall && !Boolean.TRUE.equals(it.get("numeric"))) {
                         t.put("wallId", a.get("wall_id").toString());
                         t.put("wallHidden", a.get("wall_hidden"));
+                        t.put("wallAiState", a.get("wall_ai_state"));
                     }
                     texts.add(t);
                 }
@@ -630,7 +642,7 @@ public class ActivityService {
             }
         }
         if (textItems.isEmpty() || jdbc.update(
-                "UPDATE survey_answer SET wall_hidden = :h WHERE lesson_id = :l AND page_id = :p AND wall_id = :w AND item_id IN (:items)",
+                "UPDATE survey_answer SET wall_hidden = :h, wall_ai_state = 'MANUAL' WHERE lesson_id = :l AND page_id = :p AND wall_id = :w AND item_id IN (:items)",
                 p("h", hidden, "l", lessonId, "p", pageId, "w", wallId, "items", textItems)) == 0) {
             throw new IllegalArgumentException("弹幕不存在");
         }

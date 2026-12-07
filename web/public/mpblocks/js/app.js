@@ -556,6 +556,8 @@
   // lastCode 始终是 MicroPython（存进作品里）；Mind+ 方式时代码区显示 C++（和 Mind+ 上传模式生成的一样）
   function codeOptions(extra) {
     return Object.assign({
+      mqttServer: CTX.server || location.hostname,
+      mqttPort: CTX.mqttPort,
       dictionaryKeysText: CTX.mpDictionaryKeysText !== false,
       dictionaryValuesText: CTX.mpDictionaryValuesText !== false
     }, extra);

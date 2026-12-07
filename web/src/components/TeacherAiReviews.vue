@@ -17,13 +17,23 @@
         </template>
         <el-alert v-if="item.error" :title="item.error" type="warning" :closable="false" />
         <template v-if="item.draft">
-          <p>建议分 {{ item.draft.suggestedScore == null ? '待教师判断' : `${item.draft.suggestedScore} / ${item.draft.maxScore}` }}</p>
+          <p v-if="kind === 'python'">建议分 {{ item.draft.suggestedScore == null ? '待教师判断' : `${item.draft.suggestedScore} / ${item.draft.maxScore}` }}</p>
           <ul v-if="item.draft.issues.length">
             <li v-for="(issue, i) in item.draft.issues" :key="i">
               <b v-if="issue.location">{{ issue.location }}：</b>{{ issue.evidence }}
               <div v-if="issue.suggestion">{{ issue.suggestion }}</div>
             </li>
           </ul>
+          <p v-if="item.draft.comparison" class="history">历史对照　{{ item.draft.comparison }}</p>
+          <details v-if="item.draft.workHistory?.length">
+            <summary>查看历史作品依据</summary>
+            <ul>
+              <li v-for="(work, index) in item.draft.workHistory" :key="index">
+                {{ work.date }} · {{ work.mode }} · {{ work.title }}
+                <div v-for="point in work.checks" :key="point.id">{{ point.check }} · {{ point.passed ? '已完成' : '未通过' }}</div>
+              </li>
+            </ul>
+          </details>
           <el-input v-model="item.draft.comment" type="textarea" :rows="3" maxlength="512" show-word-limit :disabled="busy || item.published" />
           <el-checkbox v-model="item.checked" :disabled="busy || item.published">确认发布这份评语</el-checkbox>
         </template>
@@ -45,6 +55,8 @@ import { api, errMsg } from '../api/client'
 type ReviewDraft = {
   revision: string; comment: string; suggestedScore: number | null; maxScore: number
   issues: { location: string; evidence: string; suggestion: string }[]
+  comparison?: string
+  workHistory?: { date: string; mode: string; title: string; checks: { id: number; check: string; passed: boolean }[] }[]
 }
 type Entry = { id: number; name: string; version: string }
 type Item = Entry & { draft?: ReviewDraft; checked: boolean; published: boolean; error: string }

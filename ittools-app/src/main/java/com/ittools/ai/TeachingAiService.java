@@ -9,37 +9,31 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 @Service
 class TeachingAiService {
     private static final String PY_REVISION = "md5(concat_ws('|', s.submitted_code, s.graded_at, s.problem_version))";
-    private static final String MIND_REVISION = "md5(concat_ws('|', s.file_path, s.submitted_at, s.auto_detail))";
+    static final String MIND_REVISION = "md5(concat_ws('|', s.file_path, s.submitted_at, s.auto_detail))";
     private static final String PY_CURRENT = " AND EXISTS (SELECT 1 FROM py_problem pr WHERE pr.id = s.problem_id AND pr.version = s.problem_version)";
     private final NamedParameterJdbcTemplate jdbc;
     private final LessonService lessons;
     private final HomeworkService homework;
-    private final FileStorageService storage;
     private final ObjectMapper json;
     private final TeachingAiClient ai;
 
     TeachingAiService(NamedParameterJdbcTemplate jdbc, LessonService lessons, HomeworkService homework,
-                      FileStorageService storage, ObjectMapper json, TeachingAiClient ai) {
+                      ObjectMapper json, TeachingAiClient ai) {
         this.jdbc = jdbc;
         this.lessons = lessons;
         this.homework = homework;
-        this.storage = storage;
         this.json = json;
         this.ai = ai;
     }
@@ -48,13 +42,7 @@ class TeachingAiService {
         if (history < 0 || history > 10) throw new IllegalArgumentException("历史课堂范围应为 0 至 10 节");
         lessons.requireTeacher(teacher, lessonId);
         Map<String, ?> params = Collections.singletonMap("lesson", lessonId);
-        List<Map<String, Object>> work = new ArrayList<>();
-        for (Map<String, Object> row : homework.lessonSummary(teacher, lessonId)) {
-            if (work.size() == 25) break;
-            Long page = ((Number) row.get("pageId")).longValue();
-            work.add(map("title", clean(row.get("title"), 100), "expected", row.get("studentCount"),
-                    "submitted", row.get("submitted"), "reviewed", row.get("graded"), "checks", commonChecks(lessonId, page)));
-        }
+        List<Map<String, Object>> work = workUnits(teacher, lessonId);
         Map<String, Object> snapshot = map(
                 "attendance", jdbc.queryForMap("SELECT count(*) FILTER (WHERE status = 'PRESENT') AS present, "
                         + "count(*) FILTER (WHERE status = 'ABSENT') AS absent, count(*) FILTER (WHERE status = 'LEAVE') AS leave "
@@ -78,7 +66,9 @@ class TeachingAiService {
                 "history", previousLessons(teacher, lessonId, history));
         String capturedAt = Instant.now().toString();
         JsonNode result = ai.generate(teacher, "你是信息技术课堂助教。字段是平台汇总数据。出缺勤仅统计已记录状态，测验均分只含已评分答卷。"
-                + "history 是同一老师、同一班级更早结束的课堂。用可比指标描述共同趋势，课程任务数和难度不同，不能把原始提交量变化当成进步或退步。"
+                + "history 是同一老师与同一班级更早结束的课堂。works 与 history.workEvidence 中的作品按个人或小组分别统计。"
+                + "明确每项得分点的分母，仅比较同名且同口径的得分点；小组完成不能归为个人。图形化编程只讲积木操作，不输出代码。"
+                + "课程任务数和难度不同，不能把原始提交量变化当成进步或退步。"
                 + "history 为空时说明样本不足，不编造以往表现。输出中文 JSON：{\"summary\":\"本节概况\",\"trend\":\"对比以往课堂\","
                 + "\"observations\":[\"有数据支持的共同卡点\"],\"actions\":[\"下节课可以怎么做\"],\"comment\":\"给全班的课堂评语\"}。"
                 + "每个列表最多三条，不推断个人能力、态度或未记录的原因。", snapshot);
@@ -91,7 +81,7 @@ class TeachingAiService {
 
     private List<Map<String, Object>> previousLessons(Long teacher, Long lessonId, int limit) {
         if (limit == 0) return Collections.emptyList();
-        return jdbc.queryForList("SELECT to_char(previous.started_at, 'YYYY-MM-DD HH24:MI') AS date, "
+        List<Map<String, Object>> history = jdbc.queryForList("SELECT previous.id, to_char(previous.started_at, 'YYYY-MM-DD HH24:MI') AS date, "
                 + "(SELECT count(*) FROM lesson_attendance a WHERE a.lesson_id = previous.id AND a.status = 'PRESENT') AS present, "
                 + "(SELECT count(*) FROM lesson_attendance a WHERE a.lesson_id = previous.id AND a.status = 'ABSENT') AS absent, "
                 + "(SELECT count(*) FROM help_request h WHERE h.lesson_id = previous.id) AS help, "
@@ -105,6 +95,11 @@ class TeachingAiService {
                 + "AND previous.ended_at IS NOT NULL AND previous.ended_at <= current_lesson.started_at "
                 + "AND previous.id <> current_lesson.id WHERE current_lesson.id = :lesson "
                 + "ORDER BY previous.started_at DESC, previous.id DESC LIMIT :limit", map("teacher", teacher, "lesson", lessonId, "limit", limit));
+        for (Map<String, Object> row : history) {
+            Long id = ((Number) row.remove("id")).longValue();
+            row.put("workEvidence", workUnits(teacher, id));
+        }
+        return history;
     }
 
     JsonNode savedReport(Long teacher, Long lessonId) {
@@ -135,6 +130,7 @@ class TeachingAiService {
 
     Map<String, Object> review(Long teacher, String kind, Long id) {
         Map<String, Object> row = workRow(teacher, kind, id);
+        if ("mindplus".equals(kind)) return reviewBlocks(teacher, row);
         boolean python = "python".equals(kind);
         double max = row.get("max") instanceof Number ? ((Number) row.get("max")).doubleValue() : 0;
         Map<String, Object> work = map("type", python ? "Python" : "Mind+", "task", clean(row.get("description"), 2500),
@@ -153,15 +149,6 @@ class TeachingAiService {
             }
             work.put("source", redact(clip(source, 8500)));
             work.put("sourceTruncated", source.length() > 8500);
-        } else {
-            work.put("blocks", blocks(row));
-            List<Map<String, Object>> rubric = jdbc.queryForList("SELECT i.name, i.description, i.max_score AS max FROM homework_config c "
-                    + "JOIN rubric_item i ON i.rubric_id = c.rubric_id WHERE c.page_id = :page ORDER BY i.id LIMIT 20",
-                    Collections.singletonMap("page", row.get("page_id")));
-            if (!rubric.isEmpty()) {
-                max = rubric.stream().mapToDouble(i -> ((Number) i.get("max")).doubleValue()).sum();
-                work.put("rubric", rubric);
-            }
         }
         work.put("suggestedScoreMax", max);
         JsonNode result = ai.generate(teacher, "你是中小学信息技术作品批阅助手。用中文输出 JSON：{\"comment\":\"给学生的评语，"
@@ -191,7 +178,8 @@ class TeachingAiService {
         if (revision == null || !revision.equals(row.get("revision"))) throw new IllegalArgumentException("学生已更新作品，请重新批阅");
         boolean python = "python".equals(kind);
         int count = jdbc.update("UPDATE " + (python ? "py_submission" : "submission")
-                        + " s SET ai_feedback = :comment, ai_feedback_revision = :revision FROM lesson l "
+                        + " s SET ai_feedback = :comment, ai_feedback_revision = :revision"
+                        + (python ? "" : ", ai_feedback_automatic = false") + " FROM lesson l "
                         + "WHERE l.id = s.lesson_id AND l.teacher_id = :teacher AND s.id = :id AND "
                         + (python ? PY_REVISION : MIND_REVISION) + " = :revision" + (python ? PY_CURRENT : ""),
                 map("comment", comment.trim(), "revision", revision, "teacher", teacher, "id", id));
@@ -214,7 +202,7 @@ class TeachingAiService {
                     + "FROM py_submission s JOIN py_problem pr ON pr.id = s.problem_id JOIN users u ON u.id = s.student_id "
                     + "JOIN lesson l ON l.id = s.lesson_id JOIN course_page p ON p.id = s.page_id AND p.course_id = l.course_id "
                     + "AND p.page_type = 'PYTHON' AND p.ref_id = pr.id "
-                : "SELECT s.page_id, s.file_path, s.file_name, s.auto_detail AS detail, s.auto_score AS score, s.auto_max AS max, "
+                : "SELECT s.lesson_id, s.student_id, s.page_id, s.file_path, s.file_name, s.auto_detail AS detail, s.auto_score AS score, s.auto_max AS max, "
                     + "p.title, COALESCE(task.content, p.content) AS description, " + MIND_REVISION + " AS revision "
                     + "FROM submission s JOIN lesson l ON l.id = s.lesson_id JOIN course_page p ON p.id = s.page_id "
                     + "LEFT JOIN homework_config c ON c.page_id = p.id LEFT JOIN LATERAL (SELECT content FROM course_page "
@@ -229,16 +217,32 @@ class TeachingAiService {
         return row;
     }
 
-    private List<Map<String, Object>> commonChecks(Long lesson, Long page) {
-        Map<String, Integer> counts = new HashMap<>();
-        for (String detail : jdbc.queryForList("SELECT auto_detail FROM submission WHERE lesson_id = :lesson AND page_id = :page "
-                + "AND auto_detail IS NOT NULL ORDER BY id", map("lesson", lesson, "page", page), String.class)) {
-            checks(detail, 100).stream().filter(c -> Boolean.FALSE.equals(c.get("passed")))
-                    .map(c -> (String) c.get("check")).distinct().forEach(name -> counts.merge(name, 1, Integer::sum));
-        }
+    private List<Map<String, Object>> workUnits(Long teacher, Long lesson) {
         List<Map<String, Object>> result = new ArrayList<>();
-        counts.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
-                .limit(5).forEach(c -> result.add(map("check", c.getKey(), "failed", c.getValue())));
+        for (Map<String, Object> page : homework.lessonSummary(teacher, lesson)) {
+            if (result.size() == 25) break;
+            Long id = ((Number) page.get("pageId")).longValue();
+            boolean grouped = groupWork(lesson, id);
+            Map<String, Object> keys = map("lesson", lesson, "page", id);
+            List<Map<String, Object>> samples = jdbc.queryForList(grouped
+                    ? "SELECT DISTINCT ON (a.group_no) s.auto_detail, s.graded_at FROM submission s "
+                    + "JOIN lesson_attendance a ON a.lesson_id=s.lesson_id AND a.student_id=s.student_id AND a.group_no>0 "
+                    + "WHERE s.lesson_id=:lesson AND s.page_id=:page ORDER BY a.group_no, s.submitted_at DESC, s.id DESC"
+                    : "SELECT auto_detail, graded_at FROM submission WHERE lesson_id=:lesson AND page_id=:page", keys);
+            Object expected = grouped ? jdbc.queryForObject("SELECT count(DISTINCT group_no) FROM lesson_attendance WHERE "
+                    + "lesson_id=:lesson AND group_no>0", keys, Long.class) : page.get("studentCount");
+            Map<String, int[]> stats = new LinkedHashMap<>();
+            for (Map<String, Object> sample : samples) for (Map<String, Object> point : checks(sample.get("auto_detail"), 50)) {
+                int[] counts = stats.computeIfAbsent(String.valueOf(point.get("check")), key -> new int[2]);
+                counts[0]++;
+                if (Boolean.FALSE.equals(point.get("passed"))) counts[1]++;
+            }
+            List<Map<String, Object>> points = new ArrayList<>();
+            stats.forEach((name, counts) -> points.add(map("check", name, "checked", counts[0], "failed", counts[1])));
+            result.add(map("title", clean(page.get("title"), 100), "mode", grouped ? "小组" : "个人", "expected", expected,
+                    "submitted", samples.size(), "reviewed", samples.stream().filter(r -> r.get("graded_at") != null).count(),
+                    "checks", points));
+        }
         return result;
     }
 
@@ -249,9 +253,12 @@ class TeachingAiService {
             for (JsonNode check : json.readTree((String) detail)) {
                 if (result.size() >= limit) break;
                 if (!check.path("passed").isBoolean()) continue;
+                String note = text(check.get("note"), 120);
                 String name = check.path("hidden").asBoolean() ? "隐藏测试点 " + check.path("seq").asInt()
-                        : clean(check.path("name").asText("检查项 " + check.path("seq").asInt()), 120);
-                result.add(map("check", name, "passed", check.path("passed").asBoolean(),
+                        : clean(note.isEmpty() ? check.path("name").asText("得分点 " + (result.size() + 1)) : note, 120);
+                result.add(map("id", result.size() + 1, "check", name, "passed", check.path("passed").asBoolean(),
+                        "score", check.path("score").isNumber() ? check.path("score").numberValue() : null,
+                        "max", check.path("max").isNumber() ? check.path("max").numberValue() : null,
                         "status", text(check.get("status"), 32)));
             }
         } catch (IOException ignored) {
@@ -260,40 +267,105 @@ class TeachingAiService {
         return result;
     }
 
-    private List<Map<String, Object>> blocks(Map<String, Object> row) {
-        try (ZipFile zip = new ZipFile(storage.resolve((String) row.get("file_path")).toFile())) {
-            ZipEntry project = zip.getEntry("project.json");
-            if (project == null) throw new IOException();
-            try (InputStream input = zip.getInputStream(project)) {
-                JsonNode root = json.readTree(TeachingAiClient.readBounded(input, 2 * 1024 * 1024));
-                List<Map<String, Object>> out = new ArrayList<>();
-                collectBlocks(root.path("targets"), out);
-                for (JsonNode page : root) collectBlocks(page.path("targets"), out);
-                return out;
-            }
-        } catch (IOException e) {
-            throw new IllegalArgumentException("无法读取这份 Mind+ 作品，或作品数据过大");
+    private Map<String, Object> reviewBlocks(Long teacher, Map<String, Object> row) {
+        List<Map<String, Object>> checks = checks(row.get("detail"), 50);
+        List<Map<String, Object>> history = previousWorks(teacher, row);
+        boolean group = groupWork(row.get("lesson_id"), row.get("page_id"));
+        JsonNode advice = ai.generate(teacher, "你是八年级图形化编程教师。按老师指定的每个得分点给很短的中文积木操作建议。"
+                + "checks 的 passed、score 和 max 是平台结论，不得改判，不给出程序代码、代码行、opcode、代码区建议或完整答案。"
+                + "用『把某积木放到某积木里』『核对某个输入』这样的语言。历史仅比较同名得分点；小组作品只代表该组，不能归为个人完成。"
+                + "输出 {\"tips\":[{\"id\":1,\"suggestion\":\"一句积木操作建议\"}],\"comparison\":\"仅基于可比得分点的历史对照或空字符串\"}。",
+                map("type", "Mind+ 图形化积木", "title", clean(row.get("title"), 120), "workMode", group ? "小组共交" : "个人作品",
+                        "checks", checks, "history", history));
+        Map<Integer, String> tips = new HashMap<>();
+        for (JsonNode tip : advice.path("tips")) {
+            if (tips.size() >= checks.size()) break;
+            int id = tip.path("id").asInt(0);
+            String suggestion = plain(tip.path("suggestion"), 100);
+            if (id > 0 && id <= checks.size() && !suggestion.isEmpty()) tips.putIfAbsent(id, suggestion);
         }
+        List<Map<String, Object>> issues = new ArrayList<>();
+        StringBuilder comment = new StringBuilder(group ? "小组作品得分点" : "作品得分点");
+        for (Map<String, Object> point : checks) {
+            int id = (int) point.get("id");
+            boolean passed = Boolean.TRUE.equals(point.get("passed"));
+            String status = passed ? "已完成" : "未通过";
+            String score = point.get("max") == null ? "" : "（" + point.get("score") + "/" + point.get("max") + " 分）";
+            String suggestion = tips.getOrDefault(id, passed ? "" : "按任务单核对积木位置和输入。");
+            issues.add(map("location", point.get("check"), "evidence", status + score, "suggestion", suggestion));
+            if (comment.length() < 390) comment.append("\n").append(status).append("  ").append(clip(String.valueOf(point.get("check")), 38));
+        }
+        if (checks.isEmpty()) comment.append("\n当前作品没有可核对的自动评分记录，请教师查看积木。");
+        String previous = compareChecks(checks, history, group);
+        for (Map<String, Object> issue : issues) {
+            String suggestion = String.valueOf(issue.get("suggestion"));
+            if (String.valueOf(issue.get("evidence")).startsWith("未通过") && !suggestion.isEmpty()) {
+                comment.append("\n下一步  ").append(clip(suggestion, 72));
+                break;
+            }
+        }
+        if (comment.length() < 450) comment.append("\n历史对照  ").append(previous);
+        return map("comment", clip(comment.toString(), 512), "issues", issues, "suggestedScore", null,
+                "maxScore", row.get("max"), "revision", row.get("revision"), "workHistory", history, "comparison", previous);
     }
 
-    private void collectBlocks(JsonNode targets, List<Map<String, Object>> out) {
-        if (!targets.isArray()) return;
-        for (JsonNode target : targets) {
-            JsonNode blocks = target.path("blocks");
-            for (JsonNode block : blocks) {
-                if (out.size() >= 100) return;
-                String opcode = block.path("opcode").asText();
-                if (!opcode.matches("[A-Za-z0-9_]{1,150}")) continue;
-                List<String> inputs = new ArrayList<>();
-                Iterator<String> keys = block.path("inputs").fieldNames();
-                while (keys.hasNext() && inputs.size() < 12) {
-                    String name = keys.next();
-                    if (name.matches("[A-Za-z0-9_]{1,48}")) inputs.add(name);
+    @SuppressWarnings("unchecked")
+    private static String compareChecks(List<Map<String, Object>> current, List<Map<String, Object>> history, boolean grouped) {
+        if (history.isEmpty()) return "暂无可核对的历史作品。";
+        String mode = grouped ? "小组共交" : "个人提交";
+        for (Map<String, Object> older : history) {
+            if (!mode.equals(older.get("mode"))) continue;
+            List<Map<String, Object>> points = (List<Map<String, Object>>) older.get("checks");
+            int compared = 0;
+            List<String> changes = new ArrayList<>();
+            for (Map<String, Object> point : current) for (Map<String, Object> past : points) {
+                if (!point.get("check").equals(past.get("check"))) continue;
+                compared++;
+                if (!point.get("passed").equals(past.get("passed")) && changes.size() < 2) {
+                    changes.add(clip(String.valueOf(point.get("check")), 22) + "由"
+                            + (Boolean.TRUE.equals(past.get("passed")) ? "通过变为未通过" : "未通过变为通过"));
                 }
-                String parent = blocks.path(block.path("parent").asText()).path("opcode").asText();
-                out.add(map("opcode", opcode, "inputs", inputs, "parent", parent.matches("[A-Za-z0-9_]{1,150}") ? parent : ""));
+                break;
             }
+            if (compared > 0) return older.get("date") + "的" + mode + "有 " + compared + " 项得分点可比。"
+                    + (changes.isEmpty() ? "这些得分点的完成情况一致。" : String.join("，", changes) + "。");
         }
+        return "已有历史作品。尚缺同一交付方式、同名得分点的可比记录。";
+    }
+
+    private boolean groupWork(Object lesson, Object page) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM lesson_ai_group_page "
+                + "WHERE lesson_id=:lesson AND page_id=:page)", map("lesson", lesson, "page", page), Boolean.class));
+    }
+
+    private List<Map<String, Object>> previousWorks(Long teacher, Map<String, Object> current) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT to_char(l.started_at,'YYYY-MM-DD') AS date, p.title, s.auto_detail, "
+                + "CASE WHEN gp.page_id IS NULL THEN '个人提交' ELSE '小组共交' END AS mode "
+                + "FROM submission s JOIN lesson l ON l.id=s.lesson_id JOIN lesson current ON current.id=:lesson "
+                + "JOIN course_page p ON p.id=s.page_id "
+                + "LEFT JOIN lesson_ai_group_page gp ON gp.lesson_id=s.lesson_id AND gp.page_id=s.page_id "
+                + "LEFT JOIN lesson_attendance member ON member.lesson_id=s.lesson_id AND member.student_id=:student "
+                + "LEFT JOIN lesson_attendance author ON author.lesson_id=s.lesson_id AND author.student_id=s.student_id "
+                + "WHERE l.teacher_id=:teacher AND l.class_id=current.class_id AND l.started_at<current.started_at "
+                + "AND l.status='ENDED' AND (lower(s.file_name) LIKE '%.mp' OR lower(s.file_name) LIKE '%.mpcode') "
+                + "AND ((gp.page_id IS NULL AND s.student_id=:student) OR (gp.page_id IS NOT NULL AND member.group_no>0 "
+                + "AND member.group_no=author.group_no AND s.id=(SELECT other.id FROM submission other "
+                + "JOIN lesson_attendance teammate ON teammate.lesson_id=other.lesson_id AND teammate.student_id=other.student_id "
+                + "WHERE other.lesson_id=s.lesson_id AND other.page_id=s.page_id AND teammate.group_no=member.group_no "
+                + "ORDER BY other.submitted_at DESC, other.id DESC LIMIT 1))) "
+                + "ORDER BY l.started_at DESC, s.id DESC LIMIT 10",
+                map("teacher", teacher, "lesson", current.get("lesson_id"), "student", current.get("student_id")));
+        List<Map<String, Object>> history = new ArrayList<>();
+        for (Map<String, Object> row : rows) history.add(map("date", row.get("date"), "title", clean(row.get("title"), 110),
+                "mode", row.get("mode"), "checks", checks(row.get("auto_detail"), 30)));
+        return history;
+    }
+
+    static String plain(JsonNode value, int limit) {
+        String result = text(value, limit);
+        return result.contains("`") || result.matches("(?is).*\\b(import|def|print|console)\\s*[( .].*")
+                || result.matches("(?s).*[_a-zA-Z][a-zA-Z0-9_]+\\s*=\\s*[^=].*") ? "" : result;
     }
 
     private static boolean isPython(String kind) {
@@ -316,7 +388,7 @@ class TeachingAiService {
         return node != null && node.isTextual() ? clip(node.asText().trim(), limit) : "";
     }
 
-    private static String clean(Object value, int limit) {
+    static String clean(Object value, int limit) {
         return value == null ? "" : clip(redact(String.valueOf(value).replaceAll("<[^>]*>", " ")).trim(), limit);
     }
 

@@ -99,6 +99,7 @@ public class MpBlockService {
         out.put("project", starterJson(pageId));
         Map<String, Object> ctx = new LinkedHashMap<>();
         ctx.put("server", serverHost);
+        ctx.put("mqttPort", settings.getInt(SystemSettingService.MQTT_PORT));
         ctx.put("label", pg.get("courseName") + " · " + pg.get("title") + " · 起始程序（自动保存）");
         ctx.put("runMode", runMode(null));
         ctx.put("fileName", pg.get("title") + "_起始程序");
@@ -277,6 +278,7 @@ public class MpBlockService {
         out.put("project", project);
         Map<String, Object> ctx = new LinkedHashMap<>();
         ctx.put("server", serverHost);
+        ctx.put("mqttPort", settings.getInt(SystemSettingService.MQTT_PORT));
         ctx.put("label", "随时练习（自动保存）");
         ctx.put("runMode", runMode(lessons.activeMpRunModeForStudent(studentId)));
         ctx.put("fileName", "我的掌控板程序");
@@ -324,6 +326,7 @@ public class MpBlockService {
         int g = Integer.parseInt(v.get("组号"));
         ctx.put("mqttProject", proj);
         ctx.put("server", serverHost);
+        ctx.put("mqttPort", settings.getInt(SystemSettingService.MQTT_PORT));
         ctx.put("groupNo", g);
         ctx.put("groupLabel", v.get("组名"));
         ctx.put("pairNo", v.get("配对号"));

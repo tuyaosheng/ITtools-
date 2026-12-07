@@ -20,12 +20,17 @@ class TeachingAiController {
     private final TeacherAiProfiles profiles;
     private final TeachingAiSettings settings;
     private final TeachingAiClient client;
+    private final LessonAiOptions lessons;
+    private final ClassroomAiQueue queue;
 
-    TeachingAiController(TeachingAiService service, TeacherAiProfiles profiles, TeachingAiSettings settings, TeachingAiClient client) {
+    TeachingAiController(TeachingAiService service, TeacherAiProfiles profiles, TeachingAiSettings settings, TeachingAiClient client,
+                         LessonAiOptions lessons, ClassroomAiQueue queue) {
         this.service = service;
         this.profiles = profiles;
         this.settings = settings;
         this.client = client;
+        this.lessons = lessons;
+        this.queue = queue;
     }
 
     @GetMapping("/api/admin/ai/status")
@@ -60,6 +65,31 @@ class TeachingAiController {
     public ApiResponse<Map<String, Object>> testConnection() {
         settings.requireEnabled();
         return ApiResponse.ok(client.testConnection(CurrentUser.id()));
+    }
+
+    @GetMapping("/api/teacher/ai/lessons/{id}/options")
+    public ApiResponse<Map<String, Object>> lessonOptions(@PathVariable Long id) {
+        return ApiResponse.ok(lessons.teacher(CurrentUser.id(), id));
+    }
+
+    @PutMapping("/api/teacher/ai/lessons/{id}/options")
+    public ApiResponse<Map<String, Object>> saveLessonOptions(@PathVariable Long id, @RequestBody JsonNode body) {
+        return ApiResponse.ok(lessons.save(CurrentUser.id(), id, body));
+    }
+
+    @GetMapping("/api/student/ai/lessons/{id}/question")
+    public ApiResponse<Map<String, Object>> studentQuestionAvailability(@PathVariable Long id) {
+        return ApiResponse.ok(lessons.student(CurrentUser.id(), id));
+    }
+
+    @PostMapping("/api/student/ai/lessons/{id}/question")
+    public ApiResponse<Map<String, Object>> ask(@PathVariable Long id, @RequestBody JsonNode body) {
+        return ApiResponse.ok(lessons.ask(CurrentUser.id(), id, body.path("question").asText("")));
+    }
+
+    @GetMapping("/api/student/ai/reviews/mindplus/{id}/state")
+    public ApiResponse<Map<String, Object>> automaticState(@PathVariable Long id) {
+        return ApiResponse.ok(queue.studentReview(CurrentUser.id(), id));
     }
 
     @PostMapping("/api/teacher/ai/lessons/{id}/analysis")

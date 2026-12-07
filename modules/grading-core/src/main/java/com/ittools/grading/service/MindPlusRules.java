@@ -27,7 +27,7 @@ final class MindPlusRules {
         c.put("MP_BLOCK_IN", new String[]{"Mind+ 积木放在指定积木里面", "里面的积木（如 getSoundIntensity）", "外层积木（如 control_loop、control_if）", "", "mp,mpcode"});
         c.put("MP_COMPARE_FILLED", new String[]{"Mind+ 比较积木已填入数值", "比较积木（默认 大于|小于）", "至少几个比较积木填了数值（默认 1）", "不算填写的默认值（如 50，Mind+ 2 的比较积木默认就是 50）", "mp,mpcode"});
         c.put("MP_INPUT", new String[]{"Mind+ 指定积木的输入",
-                "积木的 opcode 或扩展 opcode 后缀", "输入名或路径，例如 CONDITION:operator_equals.OPERAND2",
+                "积木的 opcode 或扩展 opcode 后缀", "输入名或路径，例如 CONDITION:operator_equals.OPERAND2；field:名称可检查字段；多项路径与值用分号逐项对应",
                 "预期值（区分大小写），或 @ 后接所需积木 opcode 后缀", "mp,mpcode"});
         c.put("MP_VALUE", new String[]{"Mind+ 填写了数值或文字", "须出现的数值或文字（多个用 | 分隔，全部出现才得分，如 2000|警报）", "", "", "mp,mpcode"});
         c.put("MP_MQTT", new String[]{"Mind+ MQTT 设置正确（平台、服务器、主题）",
@@ -162,6 +162,10 @@ final class MindPlusRules {
         String[] segments = route.split("\\.");
         for (int i = 0; i < segments.length; i++) {
             String[] segment = segments[i].split(":", 2);
+            if ("field".equals(segment[0])) {
+                return i == segments.length - 1 && segment.length == 2
+                        && expected.equals(block.path("fields").path(segment[1]).path(0).asText(null));
+            }
             // Scratch inputs 中第 1 项是当前连接，第 2 项可能是被覆盖的默认值。
             JsonNode value = "next".equals(segment[0]) ? block.path("next") : block.path("inputs").path(segment[0]).path(1);
             if (i == segments.length - 1) {
@@ -229,8 +233,15 @@ final class MindPlusRules {
                 if (r.p1 == null || r.p2 == null || r.p3 == null) {
                     return new GradingEngine.Check(false, "请设置积木、输入位置和预期值");
                 }
-                boolean ok = p.blocks.values().stream().anyMatch(block ->
-                        exactOpcode(block.path("opcode").asText(), r.p1) && hasInput(p, block, r.p2, r.p3));
+                String[] paths = r.p2.split(";", -1);
+                String[] values = paths.length == 1 ? new String[]{r.p3} : r.p3.split(";", -1);
+                boolean ok = paths.length == values.length && p.blocks.values().stream().anyMatch(block -> {
+                    if (!exactOpcode(block.path("opcode").asText(), r.p1)) return false;
+                    for (int i = 0; i < paths.length; i++) {
+                        if (!hasInput(p, block, paths[i], values[i])) return false;
+                    }
+                    return true;
+                });
                 return new GradingEngine.Check(ok, ok ? "输入位置与内容正确" : "请核对任务单要求的积木位置和输入内容");
             }
             case "MP_VALUE": {

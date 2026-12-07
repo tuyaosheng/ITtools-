@@ -1,5 +1,33 @@
 <template>
   <section class="analysis">
+    <el-collapse v-if="options" class="ai-options">
+      <el-collapse-item name="options" title="本节课的 AI 设置">
+        <el-form label-position="top">
+          <el-form-item label="提交后立即 AI 批阅">
+            <el-switch v-model="options.autoReview" />
+            <span class="muted option-note">图形化作品提交成功后进入后台队列，评语生成后自动显示给学生。</span>
+          </el-form-item>
+          <el-form-item label="小组共交的作品页">
+            <el-select v-model="options.groupPageIds" multiple clearable placeholder="选择小组只交一份的作品页" style="width:min(100%,520px)">
+              <el-option v-for="page in options.workPages" :key="page.id" :label="page.title" :value="page.id" />
+            </el-select>
+            <p class="muted">标记过的课堂才按当时的小组汇总。同组作品用于小组对照。</p>
+          </el-form-item>
+          <el-form-item label="学生端顶部 AI 提问">
+            <el-switch v-model="options.questionEnabled" />
+            <el-input v-if="options.questionEnabled" v-model="options.questionScope" type="textarea" :rows="3"
+              maxlength="1500" show-word-limit placeholder="写清允许回答的知识点和任务范围" />
+          </el-form-item>
+          <el-form-item label="匿名弹幕先审核再显示">
+            <el-switch v-model="options.wallEnabled" />
+            <el-input v-if="options.wallEnabled" v-model="options.wallPolicy" type="textarea" :rows="3"
+              maxlength="1500" show-word-limit placeholder="写清允许展示的内容与课堂规则" />
+            <span class="muted option-note">适用于本节课新提交或修改的匿名文字弹幕。教师可在弹幕管理中复核。</span>
+          </el-form-item>
+          <el-button type="primary" :loading="savingOptions" @click="saveOptions">保存本节课设置</el-button>
+        </el-form>
+      </el-collapse-item>
+    </el-collapse>
     <div class="toolbar">
       <el-select v-model="history" aria-label="课堂分析范围" class="history-select">
         <el-option label="只分析本节课" :value="0" />
@@ -38,8 +66,13 @@
         <el-collapse-item title="查看平台统计依据" name="evidence">
           <el-table v-if="report.stats.works.length" :data="report.stats.works" size="small">
             <el-table-column label="作品任务" prop="title" />
+            <el-table-column label="统计单位" prop="mode" width="90" />
             <el-table-column label="已交／应交" width="110"><template #default="{ row }">{{ row.submitted }} / {{ row.expected }}</template></el-table-column>
-            <el-table-column label="常见未通过项"><template #default="{ row }"><div v-for="check in row.checks" :key="check.check">{{ check.check }} · {{ check.failed }} 份</div></template></el-table-column>
+            <el-table-column label="得分点"><template #default="{ row }">
+              <div v-for="check in row.checks" :key="check.check">
+                {{ check.check }} · {{ check.failed }}{{ check.checked == null ? ' 份未通过' : ' / ' + check.checked + ' 未通过' }}
+              </div>
+            </template></el-table-column>
           </el-table>
           <el-table v-if="report.stats.python.length" :data="report.stats.python" size="small">
             <el-table-column label="Python 题目" prop="title" />
@@ -74,6 +107,12 @@ import { fmtTime } from '../../utils/format'
 
 const props = defineProps<{ lesson: { id: number; endedAt?: string } }>()
 const available = ref<boolean>()
+type Options = {
+  autoReview: boolean; groupPageIds: number[]; workPages: { id: number; title: string }[]
+  questionEnabled: boolean; questionScope: string; wallEnabled: boolean; wallPolicy: string
+}
+const options = ref<Options>()
+const savingOptions = ref(false)
 const busy = ref(false)
 const saving = ref(false)
 const history = ref(5)
@@ -98,15 +137,31 @@ function fill(value: Report) {
 
 onMounted(async () => {
   try {
-    const [enabled, saved] = await Promise.all([
-      api.get<boolean>('/teacher/ai/available'), api.get<Report | null>(`${endpoint}/report`)
+    const [enabled, saved, settings] = await Promise.all([
+      api.get<boolean>('/teacher/ai/available'), api.get<Report | null>(`${endpoint}/report`),
+      api.get<Options>(`${endpoint}/options`)
     ])
+    options.value = settings
     available.value = enabled
     if (saved) fill(saved)
   } catch (err) {
     error.value = errMsg(err, '无法读取 AI 配置状态')
   }
 })
+
+async function saveOptions() {
+  if (!options.value) return
+  savingOptions.value = true
+  error.value = ''
+  try {
+    options.value = await api.put(`${endpoint}/options`, options.value)
+    ElMessage.success('本节课 AI 设置已保存')
+  } catch (err) {
+    error.value = errMsg(err, '保存 AI 设置失败')
+  } finally {
+    savingOptions.value = false
+  }
+}
 
 async function analyze() {
   busy.value = true
@@ -144,4 +199,5 @@ async function save() {
 .toolbar, .counts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .muted { color: var(--el-text-color-secondary); font-size: 12px; }
 .history-select { width: 190px; }
+.option-note { display: block; margin-left: 10px; }
 </style>

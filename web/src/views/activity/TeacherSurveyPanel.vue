@@ -77,6 +77,9 @@
         <ul v-else class="wall-manage-list">
           <li v-for="comment in allComments" :key="comment.id">
             <span>{{ comment.text }}</span>
+            <el-tag v-if="wallStates[comment.state]" size="small" :type="comment.hidden ? 'warning' : 'success'">
+              {{ wallStates[comment.state] }}
+            </el-tag>
             <el-button size="small" :type="comment.hidden ? 'default' : 'danger'" plain
               :disabled="saving" @click="moderate(comment)">{{ comment.hidden ? '恢复展示' : '移除弹幕' }}</el-button>
           </li>
@@ -137,11 +140,15 @@ const saving = ref(false)
 const wallItemId = ref('')
 const wallItems = computed<{ id: string; stem: string }[]>(() => data.value?.config?.nameMode === 'NONE'
   ? items.value.filter((item: any) => item.qtype === 'FILL' && !item.numeric) : [])
-type Comment = { id: string; text: string; hidden: boolean }
+type Comment = { id: string; text: string; hidden: boolean; state: string }
+const wallStates: Record<string, string> = {
+  PENDING: '等待 AI 审核', RUNNING: 'AI 审核中', APPROVED: 'AI 已通过',
+  REJECTED: 'AI 未通过', FAILED: 'AI 暂不可用', MANUAL: '教师已处理',
+}
 const allComments = computed<Comment[]>(() => {
   const stats = data.value?.results?.items?.find((item: any) => item.id === wallItemId.value)
   return (stats?.texts || []).map((row: any) => ({
-    id: row.wallId, text: String(row.text ?? '').trim(), hidden: row.wallHidden === true,
+    id: row.wallId, text: String(row.text ?? '').trim(), hidden: row.wallHidden === true, state: row.wallAiState ?? '',
   })).filter((comment: Comment) => comment.id && comment.text)
 })
 const wallComments = computed(() => allComments.value.filter(comment => !comment.hidden))

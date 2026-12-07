@@ -257,6 +257,14 @@ public class HomeworkService {
                             "late", late, "as", auto == null ? null : auto.get("score"), "am", auto == null ? null : auto.get("max"),
                             "ad", auto == null ? null : auto.get("detail"), "ti", title, "ss", selfScore, "id", old.get(0).get("id")));
         }
+        if (Arrays.asList("mp", "mpcode").contains(ext)) {
+            jdbc.update("INSERT INTO lesson_ai_review_job(submission_id,revision) "
+                    + "SELECT s.id,md5(concat_ws('|',s.file_path,s.submitted_at,s.auto_detail)) FROM submission s "
+                    + "JOIN lesson_ai_options o ON o.lesson_id=s.lesson_id AND o.auto_review "
+                    + "WHERE s.lesson_id=:lesson AND s.page_id=:page AND s.student_id=:student "
+                    + "ON CONFLICT (submission_id) DO UPDATE SET revision=EXCLUDED.revision,state='PENDING',attempts=0,next_at=now()",
+                    p("lesson", lessonId, "page", pageId, "student", studentId));
+        }
         return studentView(studentId, lessonId, pageId);
     }
 

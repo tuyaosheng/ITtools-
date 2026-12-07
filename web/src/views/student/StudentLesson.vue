@@ -12,6 +12,7 @@
           <template v-if="lesson.myAttendance?.groupNo"> · {{ lesson.myAttendance.groupLabel || `第 ${lesson.myAttendance.groupNo} 组` }}</template>
         </div>
       </div>
+      <ClassroomAiQuestion :lesson-id="lesson.id" :active="lesson.status === 'ACTIVE'" />
     </el-card>
 
     <!-- 掌控板编程要放下积木区和场景，右侧工具栏挪到下面 -->
@@ -68,6 +69,7 @@ import { api, errMsg } from '../../api/client'
 import { pageTypes } from '../../modules/pageTypes'
 import { closedFeatures, studentTools } from '../../modules/consoleTabs'
 import PageContent from '../../components/PageContent.vue'
+import ClassroomAiQuestion from '../../components/ClassroomAiQuestion.vue'
 
 const route = useRoute()
 const id = Number(route.params.id)

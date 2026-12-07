@@ -3,6 +3,8 @@ package com.ittools.ai;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ittools.platform.storage.FileStorageService;
+import com.ittools.homework.service.HomeworkService;
+import org.springframework.mock.web.MockMultipartFile;
 import com.ittools.support.AbstractPostgresIT;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +46,7 @@ class TeachingAiIT extends AbstractPostgresIT {
     @Autowired PasswordEncoder passwords;
     @Autowired FileStorageService storage;
     @Autowired TeacherAiProfiles profiles;
+    @Autowired HomeworkService homework;
     @MockBean TeachingAiClient ai;
 
     @DynamicPropertySource
@@ -61,7 +64,7 @@ class TeachingAiIT extends AbstractPostgresIT {
         long klass = insert("INSERT INTO klass(school_year_id,name) VALUES (?, 'AI Class')", year);
         long student = insert("INSERT INTO users(role,name,xjh,student_no,password_hash,class_id,enroll_year_id) "
                 + "VALUES ('STUDENT','Example Learner','AI208201','35',?,?,?)", hash, klass, year);
-        insert("INSERT INTO users(role,name,xjh,password_hash,class_id,enroll_year_id) "
+        long partner = insert("INSERT INTO users(role,name,xjh,password_hash,class_id,enroll_year_id) "
                 + "VALUES ('STUDENT','Other Learner','AI208202',?,?,?)", hash, klass, year);
         long course = insert("INSERT INTO course(teacher_id,name) VALUES (?, 'AI Course')", teacher);
         long past = insert("INSERT INTO lesson(course_id,teacher_id,class_id,status,started_at,ended_at) "
@@ -89,6 +92,12 @@ class TeachingAiIT extends AbstractPostgresIT {
         }
         String path = storage.storeBytes(program, "ai-it", "student.mpcode").getRelPath();
         try {
+            jdbc.update("UPDATE lesson_attendance SET group_no=1 WHERE lesson_id=? AND student_id=?", past, student);
+            jdbc.update("INSERT INTO lesson_attendance(lesson_id,student_id,status,group_no) VALUES (?,?,'PRESENT',1)", past, partner);
+            jdbc.update("INSERT INTO lesson_ai_group_page(lesson_id,page_id) VALUES (?,?)", past, workPage);
+            insert("INSERT INTO submission(lesson_id,page_id,student_id,file_path,file_name,file_size,auto_score,auto_max,auto_detail) "
+                            + "VALUES (?,?,?,?,'group.mpcode',?,10,10,?)", past, workPage, partner, path, program.length,
+                    "[{\"name\":\"显示积木\",\"passed\":true}]");
             long mindplus = insert("INSERT INTO submission(lesson_id,page_id,student_id,file_path,file_name,file_size,auto_score,auto_max,auto_detail) "
                     + "VALUES (?,?,?,?,'student.mpcode',?,5,10,?)", lesson, workPage, student, path, program.length,
                     "[{\"name\":\"显示积木\",\"passed\":false}]");
@@ -100,8 +109,15 @@ class TeachingAiIT extends AbstractPostgresIT {
                     assertThat(evidence).contains("\"pending\":1", "\"failed\":1", "\"current\":1");
                     return json.readTree("{\"summary\":\"观察任务完成情况\",\"trend\":\"对照同一班\",\"comment\":\"本节继续练习\",\"observations\":[\"核对显示积木\"],\"actions\":[\"演示验证\"]}");
                 }
-                if (evidence.contains("Mind+")) assertThat(evidence).contains("control_forever", "looks_say");
-                else assertThat(evidence).contains("print(1)", "隐藏测试点 1");
+                if (evidence.contains("teacherScope")) {
+                    return json.readTree(evidence.contains("\"question\":\"光照如何测\"") ? "{\"related\":true,\"answer\":\"用光敏传感器测量。\"}" : "{\"related\":false}");
+                }
+                if (evidence.contains("teacherPolicy")) {
+                    return json.readTree(evidence.contains("\"message\":\"刷广告\"") ? "{\"allow\":false}" : "{\"allow\":true}");
+                }
+                if (evidence.contains("Mind+")) {
+                    assertThat(evidence).contains("显示积木", "小组共交").doesNotContain("control_forever", "looks_say");
+                } else assertThat(evidence).contains("print(1)", "隐藏测试点 1");
                 return json.readTree("{\"comment\":\"请验证当前输出\",\"issues\":[{\"evidence\":\"未通过检查\"}],\"suggestedScore\":7}");
             });
 
@@ -156,7 +172,12 @@ class TeachingAiIT extends AbstractPostgresIT {
             String studentReview = "/api/student/ai/reviews/";
             for (String work : new String[]{"python/" + python, "mindplus/" + mindplus}) {
                 JsonNode draft = data(call(owner, HttpMethod.POST, teacherReview + work, null));
-                assertThat(draft.path("suggestedScore").asInt()).isEqualTo(7);
+                if (work.startsWith("python")) assertThat(draft.path("suggestedScore").asInt()).isEqualTo(7);
+                else {
+                    assertThat(draft.path("suggestedScore").isNull()).isTrue();
+                    assertThat(draft.path("workHistory").get(0).path("mode").asText()).isEqualTo("小组共交");
+                    assertThat(draft.path("issues").get(0).path("evidence").asText()).isEqualTo("未通过");
+                }
                 assertThat(data(call(studentSession, HttpMethod.GET, studentReview + work, null)).isNull()).isTrue();
                 JsonNode edited = json.createObjectNode().put("revision", draft.path("revision").asText()).put("comment", "确认后的评语");
                 assertThat(call(outsider, HttpMethod.PUT, teacherReview + work, edited).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -179,11 +200,55 @@ class TeachingAiIT extends AbstractPostgresIT {
             }
             assertThat(jdbc.queryForObject("SELECT score FROM py_submission WHERE id=?", Integer.class, python)).isEqualTo(5);
             assertThat(jdbc.queryForObject("SELECT teacher_score IS NULL FROM submission WHERE id=?", Boolean.class, mindplus)).isTrue();
+            String options = "/api/teacher/ai/lessons/" + lesson + "/options";
+            assertThat(data(call(owner, HttpMethod.GET, options, null)).path("autoReview").asBoolean()).isFalse();
+            assertThat(call(outsider, HttpMethod.GET, options, null).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            JsonNode switches = json.readTree("{\"autoReview\":true,\"groupPageIds\":[],\"questionEnabled\":true,"
+                    + "\"questionScope\":\"光照传感器与花盆\",\"wallEnabled\":true,\"wallPolicy\":\"只讨论花盆，禁止广告\"}");
+            data(call(owner, HttpMethod.PUT, options, switches));
+            String question = "/api/student/ai/lessons/" + lesson + "/question";
+            assertThat(data(call(studentSession, HttpMethod.POST, question,
+                    json.createObjectNode().put("question", "光照如何测"))).path("answered").asBoolean()).isTrue();
+            assertThat(data(call(anotherStudent, HttpMethod.POST, question,
+                    json.createObjectNode().put("question", "足球明星"))).path("answered").asBoolean()).isFalse();
+
+            homework.submit(student, lesson, workPage,
+                    new MockMultipartFile("file", "student.mpcode", "application/zip", program), null, "127.0.0.1");
+            awaitState("SELECT state FROM lesson_ai_review_job WHERE submission_id=?", mindplus, "DONE");
+            JsonNode auto = data(call(studentSession, HttpMethod.GET, studentReview + "mindplus/" + mindplus + "/state", null));
+            assertThat(auto.path("automatic").asBoolean()).isTrue();
+            assertThat(auto.path("comment").asText()).contains("作品得分点");
+
+            long wall = insert("INSERT INTO course_page(course_id,seq,title,page_type) VALUES (?,3,'弹幕','SURVEY')", course);
+            data(call(owner, HttpMethod.PUT, "/api/teacher/activity/pages/" + wall + "/survey",
+                    json.readTree("{\"nameMode\":\"NONE\",\"studentWall\":true,\"items\":[{\"id\":\"txt\",\"qtype\":\"FILL\",\"stem\":\"记录发现\"}]}")));
+            String survey = "/api/student/activity/lessons/" + lesson + "/pages/" + wall + "/survey";
+            data(call(studentSession, HttpMethod.PUT, survey, json.readTree("{\"answers\":{\"txt\":\"花盆现场读数发生变化\"}}")));
+            data(call(anotherStudent, HttpMethod.PUT, survey, json.readTree("{\"answers\":{\"txt\":\"刷广告\"}}")));
+            long permitted = jdbc.queryForObject("SELECT wall_id FROM survey_answer WHERE lesson_id=? AND page_id=? AND student_id=?",
+                    Long.class, lesson, wall, student);
+            long filtered = jdbc.queryForObject("SELECT wall_id FROM survey_answer WHERE lesson_id=? AND page_id=? AND student_id=?",
+                    Long.class, lesson, wall, partner);
+            awaitState("SELECT wall_ai_state FROM survey_answer WHERE wall_id=?", permitted, "APPROVED");
+            awaitState("SELECT wall_ai_state FROM survey_answer WHERE wall_id=?", filtered, "REJECTED");
+            assertThat(data(call(studentSession, HttpMethod.GET, survey + "/wall", null)).toString())
+                    .contains("花盆现场读数发生变化").doesNotContain("刷广告");
             data(call(owner, HttpMethod.DELETE, profile, null));
             assertThat(data(call(owner, HttpMethod.GET, profile, null)).path("hasApiKey").asBoolean()).isFalse();
         } finally {
             storage.delete(path);
         }
+    }
+
+    private void awaitState(String sql, long id, String expected) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 12000;
+        String state;
+        do {
+            state = jdbc.queryForObject(sql, String.class, id);
+            if (expected.equals(state)) return;
+            Thread.sleep(120);
+        } while (System.currentTimeMillis() < deadline);
+        assertThat(state).isEqualTo(expected);
     }
 
     private long insert(String sql, Object... params) {

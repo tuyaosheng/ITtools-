@@ -819,7 +819,9 @@
       var easy = s.platform === 'easy iot';
       var cfg = (easy ? c.easy_iot : c.siot) || {};
       var server = easy ? (cfg.Server === 'China' ? 'iot.dfrobot.com.cn' : 'iot.dfrobot.com') : cfg.Server;
-      var port = Number(cfg.Port);
+      var options = this.options || {};
+      if (!easy && server === '{{服务器IP}}') server = options.mqttServer;
+      var port = Number(!easy && cfg.Port === '{{MQTT端口}}' ? options.mqttPort : cfg.Port);
       if (!Number.isInteger(port) || port < 1 || port > 65535) port = 1883;
       this.addInit('mqtt', 'siot.init(client_id="' + cid + '",server=' + JSON.stringify(String(server || '')) +
         ',port=' + port + ',user=' + JSON.stringify(String((easy ? cfg.Username : cfg.User) || '')) +
