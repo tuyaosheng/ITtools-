@@ -180,7 +180,8 @@ public class TeacherClassroomController {
         return ApiResponse.ok(lessons.start(CurrentUser.id(), b.reqLng("courseId", "课程"), b.reqLng("classId", "班级"),
                 b.lng("groupModelId"), b.intv("groupCount"), b.intv("maxSize"),
                 b.has("joinOpen") ? b.bool("joinOpen", false) : null,
-                b.str("mpLayout"), b.str("coursewareLayout"), b.str("mpExtensions")));
+                b.str("mpLayout"), b.str("coursewareLayout"), b.str("mpExtensions"),
+                b.bool("mpDictionaryKeysText", true), b.bool("mpDictionaryValuesText", true)));
     }
 
     @GetMapping("/lessons")
@@ -226,6 +227,13 @@ public class TeacherClassroomController {
     public ApiResponse<Map<String, Object>> setMpRunMode(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         Object m = body.get("mode");
         return ApiResponse.ok(lessons.setMpRunMode(CurrentUser.id(), id, m == null ? null : String.valueOf(m)));
+    }
+
+    @PutMapping("/lessons/{id}/mp-dictionary-input")
+    public ApiResponse<Map<String, Object>> setDictionaryInput(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Body b = Body.of(body);
+        return ApiResponse.ok(lessons.setDictionaryInput(CurrentUser.id(), id,
+                b.bool("mpDictionaryKeysText", true), b.bool("mpDictionaryValuesText", true)));
     }
 
     /** 撤销课堂（原 coursemanage“撤销”）：清除本堂课全部学习记录。 */

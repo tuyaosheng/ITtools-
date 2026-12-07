@@ -24,6 +24,13 @@
               </el-select>
               <Hint>学生打开每个实验时会采用这节课的默认运行方式。用实物时，编辑器按实验主板运行程序。需要虚拟设备时可在编辑器里切到模拟运行。</Hint>
             </span>
+            <span class="feat-item">
+              字典手填内容
+              <el-checkbox :model-value="lesson.mpDictionaryKeysText" :disabled="savingDictionaryInput"
+                @change="(value: unknown) => setDictionaryInput('mpDictionaryKeysText', value === true)">键按字符串</el-checkbox>
+              <el-checkbox :model-value="lesson.mpDictionaryValuesText" :disabled="savingDictionaryInput"
+                @change="(value: unknown) => setDictionaryInput('mpDictionaryValuesText', value === true)">值按字符串</el-checkbox>
+            </span>
           </div>
         </div>
         <div class="stats">
@@ -258,7 +265,7 @@
                   <el-button v-if="showDemo" size="small" @click="demoPanel?.requestFullscreen()">全屏</el-button>
                 </div>
                 <div v-if="showDemo" ref="demoPanel" class="demo-panel">
-                  <iframe :key="demoRevision" :src="`/mpblocks/index.html?demoPage=${currentPage.id}&extensions=${encodeURIComponent(lesson.mpExtensions || '')}`"
+                  <iframe :key="demoRevision" :src="`/mpblocks/index.html?demoPage=${currentPage.id}&extensions=${encodeURIComponent(lesson.mpExtensions || '')}&dictionaryKeysText=${lesson.mpDictionaryKeysText ? 1 : 0}&dictionaryValuesText=${lesson.mpDictionaryValuesText ? 1 : 0}`"
                     title="学生视角模拟演示" />
                   <aside v-if="demoGuide" class="demo-guide"><strong>{{ demoGuide.title }}</strong><PageContent :page="demoGuide" /></aside>
                 </div>
@@ -370,6 +377,24 @@ async function setMpRunMode(mode: string) {
     ElMessage.success('已设置，学生重新打开图形化编程后生效')
   } catch (err) {
     ElMessage.error(errMsg(err))
+  }
+}
+
+const savingDictionaryInput = ref(false)
+async function setDictionaryInput(key: 'mpDictionaryKeysText' | 'mpDictionaryValuesText', value: boolean) {
+  savingDictionaryInput.value = true
+  try {
+    const updated = await api.put(`/teacher/lessons/${id}/mp-dictionary-input`, {
+      mpDictionaryKeysText: lesson.value.mpDictionaryKeysText,
+      mpDictionaryValuesText: lesson.value.mpDictionaryValuesText,
+      [key]: value,
+    })
+    Object.assign(lesson.value, updated)
+    ElMessage.success('已设置，学生重新打开图形化编程后生效')
+  } catch (err) {
+    ElMessage.error(errMsg(err))
+  } finally {
+    savingDictionaryInput.value = false
   }
 }
 

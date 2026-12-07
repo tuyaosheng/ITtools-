@@ -232,9 +232,9 @@ public class CoursewareService {
         }
     }
 
-    /** 学生端解析互动网页右侧绑定的做题/任务单页面状态。 */
+    /** 解析互动网页右侧绑定的做题/任务单页面。 */
     @Transactional(readOnly = true)
-    public Map<String, Object> studentSideTask(Long studentId, Long lessonId, Long pageId, List<Map<String, Object>> openStudentPages) {
+    public Map<String, Object> linkedSideTask(Long pageId) {
         Map<String, Object> cfg = config(pageId);
         Object rawTitle = cfg.get("sidePageTitle");
         Map<String, Object> out = new LinkedHashMap<>();
@@ -254,14 +254,6 @@ public class CoursewareService {
         Long targetId = ((Number) t.get("id")).longValue();
         out.put("pageId", targetId);
         out.put("pageType", t.get("pageType"));
-        boolean open = false;
-        for (Map<String, Object> sp : openStudentPages) {
-            if (((Number) sp.get("id")).longValue() == targetId) {
-                open = true;
-                break;
-            }
-        }
-        out.put("open", open);
         return out;
     }
 

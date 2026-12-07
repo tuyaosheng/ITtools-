@@ -47,6 +47,17 @@ public class ActivityController {
         return ApiResponse.ok(svc.teacherSurvey(CurrentUser.id(), lessonId, pageId, scope));
     }
 
+    @GetMapping("/api/teacher/activity/lessons/{lessonId}/pages/{pageId}/survey-demo")
+    public ApiResponse<Map<String, Object>> surveyDemo(@PathVariable Long lessonId, @PathVariable Long pageId) {
+        return ApiResponse.ok(svc.surveyDemo(CurrentUser.id(), lessonId, pageId, null));
+    }
+
+    @PutMapping("/api/teacher/activity/lessons/{lessonId}/pages/{pageId}/survey-demo")
+    public ApiResponse<Map<String, Object>> checkSurveyDemo(@PathVariable Long lessonId, @PathVariable Long pageId,
+                                                             @RequestBody Map<String, Object> answers) {
+        return ApiResponse.ok(svc.surveyDemo(CurrentUser.id(), lessonId, pageId, answers));
+    }
+
     @PutMapping("/api/teacher/activity/lessons/{lessonId}/pages/{pageId}/survey/wall/{wallId}")
     public ApiResponse<Map<String, Object>> setSurveyWallHidden(@PathVariable Long lessonId, @PathVariable Long pageId,
                                                                 @PathVariable Long wallId, @RequestBody Map<String, Object> body) {

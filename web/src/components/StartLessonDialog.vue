@@ -25,6 +25,13 @@
           <el-option v-for="option in layouts" :key="option.value" v-bind="option" />
         </el-select>
       </el-form-item>
+      <el-form-item label="字典手填内容">
+        <div>
+          <el-checkbox v-model="mpDictionaryKeysText">键按字符串</el-checkbox>
+          <el-checkbox v-model="mpDictionaryValuesText">值按字符串</el-checkbox>
+          <div class="opt-note">关闭后按 Python 字面量处理。接进来的数值和变量积木保持原类型。</div>
+        </div>
+      </el-form-item>
       <el-form-item label="默认编程扩展">
         <el-select v-model="extensions" class="full" multiple filterable collapse-tags collapse-tags-tooltip placeholder="按起始程序显示所需扩展">
           <el-option v-for="option in extensionOptions" :key="option.value" v-bind="option" />
@@ -62,6 +69,8 @@ const form = reactive<{ courseId?: number; classId?: number; groupModelId?: numb
 const groups = ref({ groupCount: 0, maxSize: 0, joinOpen: false })
 const mpLayout = ref('AUTO')
 const coursewareLayout = ref('AUTO')
+const mpDictionaryKeysText = ref(true)
+const mpDictionaryValuesText = ref(true)
 const extensions = ref<string[]>([])
 const layouts = [
   { value: 'AUTO', label: '窄窗口自动铺满' },
@@ -92,6 +101,8 @@ function applyCourseDefaults() {
 
 async function load() {
   form.courseId = props.courseId
+  mpDictionaryKeysText.value = true
+  mpDictionaryValuesText.value = true
   loading.value = true
   try {
     const [c, k, g] = await Promise.all([api.get('/teacher/courses'), api.get('/teacher/classes'), api.get('/teacher/lab/group-models')])
@@ -114,6 +125,7 @@ async function start() {
       ...form, ...groups.value,
       mpLayout: mpLayout.value, coursewareLayout: coursewareLayout.value,
       mpExtensions: extensions.value.join(','),
+      mpDictionaryKeysText: mpDictionaryKeysText.value, mpDictionaryValuesText: mpDictionaryValuesText.value,
     })
     ElMessage.success('已开课')
     emit('update:modelValue', false)
@@ -128,5 +140,6 @@ async function start() {
 
 <style scoped>
 .full { width: 100%; }
+.opt-note { color: var(--el-text-color-secondary); font-size: 12px; line-height: 1.5; }
 .opt-sub { float: right; color: var(--el-text-color-secondary); font-size: 12px; margin-left: 12px; }
 </style>

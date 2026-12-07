@@ -47,7 +47,7 @@
             @input="(v: string) => (answers[it.id] = onlyNumber(v))" />
           <el-input v-else v-model="answers[it.id]" type="textarea" :rows="2" maxlength="500" show-word-limit />
         </el-form-item>
-        <el-button type="primary" :loading="sending" :disabled="!active" @click="submit">{{ data.submitted ? '保存并重新检验' : '提交并检验' }}</el-button>
+        <el-button type="primary" :loading="sending" :disabled="!active" @click="submit">{{ demo ? '检验演示答案' : data.submitted ? '保存并重新检验' : '提交并检验' }}</el-button>
         <el-button v-if="editing" @click="editing = false">取消</el-button>
         <span v-if="!active" class="muted ml">课堂已结束，不能再提交</span>
       </el-form>
@@ -67,14 +67,16 @@ import SurveyResults from './SurveyResults.vue'
 import SurveyMatch from './SurveyMatch.vue'
 import StudentSurveyWall from './StudentSurveyWall.vue'
 
-const props = defineProps<{ lessonId: number; page: any; lesson?: any }>()
+const props = defineProps<{ lessonId: number; page: any; lesson?: any; demo?: boolean }>()
 const data = ref<any>(null)
 const answers = reactive<Record<string, any>>({})
 const editing = ref(false)
 const sending = ref(false)
-const active = computed(() => props.lesson?.status !== 'ENDED')
+const active = computed(() => props.demo || props.lesson?.status !== 'ENDED')
 const letter = (j: number) => String.fromCharCode(65 + j)
-const url = () => `/student/activity/lessons/${props.lessonId}/pages/${props.page.id}/survey`
+const url = () => props.demo
+  ? `/teacher/activity/lessons/${props.lessonId}/pages/${props.page.id}/survey-demo`
+  : `/student/activity/lessons/${props.lessonId}/pages/${props.page.id}/survey`
 
 const fbOf = (id: string) => data.value?.feedback?.items?.[id]
 const hasWrong = computed(() => {
@@ -88,7 +90,8 @@ const summaryType = computed(() => {
 })
 const summaryTitle = computed(() => {
   const fb = data.value?.feedback
-  if (!fb) return '你已提交，谢谢参与！'
+  if (!fb) return props.demo ? '演示完成' : '你已提交，谢谢参与！'
+  if (props.demo) return `演示检验：答对 ${fb.correctCount} / ${fb.gradedCount} 题`
   if (fb.correctCount === fb.gradedCount) return `太棒了！已提交，全部 ${fb.gradedCount} 道检验题均答对！`
   return `已提交：答对 ${fb.correctCount} / ${fb.gradedCount} 题，还有 ${fb.gradedCount - fb.correctCount} 题可订正。`
 })
@@ -137,8 +140,12 @@ function fill(d: any) {
 async function submit() {
   sending.value = true
   try {
-    fill(await api.put(url(), { answers }))
+    fill(await api.put(url(), props.demo ? answers : { answers }))
     editing.value = false
+    if (props.demo) {
+      ElMessage.success('演示完成')
+      return
+    }
     const fb = data.value?.feedback
     if (fb) {
       ElMessage[fb.correctCount === fb.gradedCount ? 'success' : 'warning'](`已提交：答对 ${fb.correctCount} / ${fb.gradedCount} 题`)

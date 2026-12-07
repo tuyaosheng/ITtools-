@@ -339,6 +339,8 @@ public class MpBlockService {
         ctx.put("fileName", String.valueOf(page.get("title")));
         ctx.put("runMode", runMode(l.get("mpRunMode")));
         ctx.put("extensions", l.get("mpExtensions"));
+        ctx.put("mpDictionaryKeysText", l.get("mpDictionaryKeysText"));
+        ctx.put("mpDictionaryValuesText", l.get("mpDictionaryValuesText"));
         return ctx;
     }
 }

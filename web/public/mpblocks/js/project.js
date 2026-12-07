@@ -352,16 +352,17 @@
     toProject: toProject,
     load: loadProject,
     // 存成 .mpcode：project.json + 平台附带的 Python 代码（ittools.code）
-    toMpcode: function (ws, code) {
+    toMpcode: function (ws, code, opts) {
       var p = toProject(ws, { code: code, savedAt: new Date().toISOString() });
-      // Mind+ expects explicit quotes in its dictionary literal input fields.
+      // Mind+ 的字典输入按 Python 源码读取。导出时写入课堂选择的字面量。
       if (window.MP_IS_PY) {
         var cg = window.MPCodegenPy;
         Object.values(p.targets[0].blocks).forEach(function (block) {
           Object.keys(block.inputs).forEach(function (name) {
-            if (!cg.dictionaryKeyInput(block.opcode, name)) return;
             block.inputs[name].slice(1).forEach(function (literal) {
-              if (Array.isArray(literal) && literal[0] === 10) literal[1] = cg.dictionaryKeyLiteral(literal[1]);
+              if (!Array.isArray(literal) || literal[0] !== 10) return;
+              var value = cg.dictionaryLiteral(block.opcode, name, literal[1], opts);
+              if (value !== null) literal[1] = value;
             });
           });
         });

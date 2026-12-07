@@ -31,16 +31,25 @@
     return (type === 'dictionary_init' && /^DICTIONARY_KEY_\d+$/.test(input)) ||
       (/^dictionary_(isInclude|getValue|setValue|deleteKey)$/.test(type) && input === 'KEY');
   }
-  function dictionaryKeyLiteral(value) {
-    var key = String(value).trim();
-    if (!key || /^(["']).*\1$/.test(key)) return key;
-    return JSON.stringify(key);
+  function dictionaryLiteral(type, input, value, opts) {
+    var key = dictionaryKeyInput(type, input);
+    var dictValue = (type === 'dictionary_init' && /^DICTIONARY_VALUE_\d+$/.test(input)) ||
+      (type === 'dictionary_setValue' && input === 'VALUE');
+    if (!key && !dictValue) return null;
+    var source = String(value);
+    var trimmed = source.trim();
+    if ((key && !trimmed) || (opts && (key ? opts.dictionaryKeysText : opts.dictionaryValuesText) === false)) {
+      return key ? trimmed : source;
+    }
+    if (/^(["'])[\s\S]*\1$/.test(trimmed)) return trimmed;
+    return JSON.stringify(key ? trimmed : source);
   }
   var UID_OUTPUT = '__ITTOOLS_RFID_UID__:';
 
   function Gen(ws, opts) {
     this.ws = ws;
     this.sim = !!(opts && opts.sim);
+    this.options = opts;
     this.captureRfidUid = !!(opts && opts.captureRfidUid);
     this.prompts = [];
     this.imports = {};
@@ -131,7 +140,8 @@
     if (t === 'colour_palette' || t === 'colour_picker') return String(b.getFieldValue('COLOUR') || '#FF7D00').toUpperCase().replace('#', '0x');
     if (t === 'text' || t === 'mp_text_q') {
       var v = b.getFieldValue('TEXT') || '';
-      if (dictionaryKeyInput(parentType, inputName)) return dictionaryKeyLiteral(v);
+      var dictionary = dictionaryLiteral(parentType, inputName, v, this.options);
+      if (dictionary !== null) return dictionary;
       var sp = specShadow(parentType, inputName);
       var sym = t === 'mp_text_q' || dynQuoted(parentType, inputName) ? '""' : (sp && sp.symbol) || '';
       if (sym === '""') return '"' + (isNum(v) ? v : escStr(v)) + '"';
@@ -1091,8 +1101,7 @@
   };
 
   window.MPCodegenPy = {
-    dictionaryKeyInput: dictionaryKeyInput,
-    dictionaryKeyLiteral: dictionaryKeyLiteral,
+    dictionaryLiteral: dictionaryLiteral,
     uidOutputPrefix: UID_OUTPUT,
     generate: function (ws, opts) {
       var g = new Gen(ws, opts);

@@ -46,6 +46,11 @@ public class CoursewareController {
     public ApiResponse<Map<String, Object>> teacherView(@PathVariable Long pageId) {
         Map<String, Object> m = new LinkedHashMap<>(courseware.publicConfig(pageId));
         m.put("htmlFiles", courseware.htmlFiles(CurrentUser.id(), pageId));
+        Map<String, Object> sideTask = courseware.linkedSideTask(pageId);
+        if (!sideTask.isEmpty()) {
+            sideTask.put("open", sideTask.containsKey("pageId"));
+            m.put("sideTask", sideTask);
+        }
         return ApiResponse.ok(m);
     }
 
@@ -81,8 +86,14 @@ public class CoursewareController {
         Long studentId = CurrentUser.id();
         lessons.studentPage(studentId, lessonId, pageId);
         Map<String, Object> out = new LinkedHashMap<>(courseware.publicConfig(pageId));
-        Map<String, Object> sideTask = courseware.studentSideTask(studentId, lessonId, pageId, lessons.studentPages(studentId, lessonId));
-        if (!sideTask.isEmpty()) out.put("sideTask", sideTask);
+        Map<String, Object> sideTask = courseware.linkedSideTask(pageId);
+        if (!sideTask.isEmpty()) {
+            Object targetId = sideTask.get("pageId");
+            boolean open = targetId != null && lessons.studentPages(studentId, lessonId).stream()
+                    .anyMatch(page -> ((Number) page.get("id")).longValue() == ((Number) targetId).longValue());
+            sideTask.put("open", open);
+            out.put("sideTask", sideTask);
+        }
         return ApiResponse.ok(out);
     }
 

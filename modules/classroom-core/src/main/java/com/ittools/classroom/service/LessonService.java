@@ -40,6 +40,7 @@ public class LessonService {
                     + "l.status, l.started_at AS \"startedAt\", l.ended_at AS \"endedAt\", l.group_model_id AS \"groupModelId\", "
                     + "gm.name AS \"groupModelName\", l.summary, l.term_id AS \"termId\", l.disabled_features AS \"disabledFeatures\", l.mqtt_project AS \"mqttProject\", l.mp_run_mode AS \"mpRunMode\", "
                     + "l.mp_layout AS \"mpLayout\", l.courseware_layout AS \"coursewareLayout\", l.mp_extensions AS \"mpExtensions\", "
+                    + "l.mp_dictionary_keys_text AS \"mpDictionaryKeysText\", l.mp_dictionary_values_text AS \"mpDictionaryValuesText\", "
                     + "(SELECT COUNT(*) FROM lesson_attendance a WHERE a.lesson_id = l.id AND a.status = 'PRESENT') AS \"presentCount\", "
                     + "(SELECT COUNT(*) FROM lesson_attendance a WHERE a.lesson_id = l.id AND a.status = 'ABSENT') AS \"absentCount\", "
                     + "(SELECT COUNT(*) FROM lesson_attendance a WHERE a.lesson_id = l.id AND a.status = 'LEAVE') AS \"leaveCount\", "
@@ -60,7 +61,8 @@ public class LessonService {
     @Transactional
     public Map<String, Object> start(Long teacherId, Long courseId, Long classId, Long groupModelId,
                                      Integer groupCount, Integer maxSize, Boolean joinOpen,
-                                     String mpLayout, String coursewareLayout, String mpExtensions) {
+                                     String mpLayout, String coursewareLayout, String mpExtensions,
+                                     boolean dictionaryKeysText, boolean dictionaryValuesText) {
         Map<String, Object> course = courses.getReadable(teacherId, courseId);
         courses.requireOwner(teacherId, courseId);
         if (Boolean.TRUE.equals(course.get("archived"))) {
@@ -85,11 +87,12 @@ public class LessonService {
             throw new IllegalArgumentException("默认扩展设置无效");
         }
         Long id = jdbc.queryForObject(
-                "INSERT INTO lesson(course_id, teacher_id, class_id, term_id, group_model_id, group_count, group_max_size, group_join_open, mp_layout, courseware_layout, mp_extensions) "
-                        + "SELECT :c, :t, :k, COALESCE(c.term_id, :cur), :g, :count, :maxSize, :joinOpen, :mp, :cw, :ext FROM course c WHERE c.id = :c RETURNING id",
+                "INSERT INTO lesson(course_id, teacher_id, class_id, term_id, group_model_id, group_count, group_max_size, group_join_open, mp_layout, courseware_layout, mp_extensions, mp_dictionary_keys_text, mp_dictionary_values_text) "
+                        + "SELECT :c, :t, :k, COALESCE(c.term_id, :cur), :g, :count, :maxSize, :joinOpen, :mp, :cw, :ext, :keysText, :valuesText FROM course c WHERE c.id = :c RETURNING id",
                 p("c", courseId, "t", teacherId, "k", classId, "cur", terms.currentTermId(), "g", groupModelId,
                         "count", count, "maxSize", size, "joinOpen", open,
-                        "mp", editorLayout(mpLayout), "cw", editorLayout(coursewareLayout), "ext", extensions), Long.class);
+                        "mp", editorLayout(mpLayout), "cw", editorLayout(coursewareLayout), "ext", extensions,
+                        "keysText", dictionaryKeysText, "valuesText", dictionaryValuesText), Long.class);
         assignMqttProject(id, classId);
         return get(id);
     }
@@ -205,6 +208,14 @@ public class LessonService {
         String m = mode == null || mode.trim().isEmpty() ? null : mode.trim().toUpperCase(java.util.Locale.ROOT);
         if (m != null && !"HARDWARE".equals(m) && !"SIM".equals(m)) throw new IllegalArgumentException("无效的运行方式：" + mode);
         jdbc.update("UPDATE lesson SET mp_run_mode = CAST(:m AS VARCHAR) WHERE id = :l", p("m", m, "l", lessonId));
+        return get(lessonId);
+    }
+
+    @Transactional
+    public Map<String, Object> setDictionaryInput(Long teacherId, Long lessonId, boolean keysText, boolean valuesText) {
+        requireTeacher(teacherId, lessonId);
+        jdbc.update("UPDATE lesson SET mp_dictionary_keys_text = :k, mp_dictionary_values_text = :v WHERE id = :l",
+                p("k", keysText, "v", valuesText, "l", lessonId));
         return get(lessonId);
     }
 

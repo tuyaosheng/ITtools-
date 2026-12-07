@@ -4,7 +4,8 @@
     <template v-else-if="url">
       <div class="bar">
         <b v-if="expanded" class="title">{{ page.title }}</b>
-        <span v-if="hasSide && !expanded" class="muted">左边操作互动网页，右边实时做题检验；点“铺满窗口”视野更宽。</span>
+        <span v-if="hasSide && isTeacherView" class="muted">课堂演示 · 演示作答不记入学生成绩</span>
+        <span v-else-if="hasSide && !expanded" class="muted">左边操作互动网页，右边做任务单。</span>
         <span class="grow" />
         <el-button size="small" :type="expanded ? 'primary' : 'default'" :plain="expanded" @click="setExpanded(!expanded)">
           {{ expanded ? '退出铺满（Esc）' : '铺满窗口' }}
@@ -28,14 +29,20 @@
           </div>
           <div v-show="!sideFolded" class="side-body">
             <el-alert v-if="activityCompleted && sideTask.open" type="success" :closable="false"
-              title="左侧互动已完成，请完成右侧任务单并提交。" />
+               :title="isTeacherView ? '左侧互动已完成，可以演示右侧作答。' : '左侧互动已完成，请完成右侧任务单并提交。'" />
             <el-alert v-if="sideTask.missing" type="warning" :closable="false" title="找不到关联的做题/任务单页面，请告诉老师" />
             <el-alert v-else-if="!sideTask.open" type="info" :closable="false" :title="`老师还没打开《${sideTask.title}》，打开后即可作答`">
               <el-button size="small" @click="load">刷新</el-button>
             </el-alert>
             <template v-else-if="sidePage">
               <PageContent :page="sidePage" />
-              <StudentSurveyPage v-if="sidePage.pageType === 'SURVEY' && lessonId" :lesson-id="lessonId" :page="sidePage" :lesson="lesson" />
+              <StudentSurveyPage v-if="sidePage.pageType === 'SURVEY' && lessonId" :key="sidePage.id"
+                :lesson-id="lessonId" :page="sidePage" :lesson="lesson" :demo="isTeacherView" />
+              <template v-else-if="sidePage.pageType === 'QUIZ' && isTeacherView">
+                <el-empty v-if="!quizQuestions.length" description="此页还没有关联试卷或试题" />
+                <QuestionItem v-for="(q, i) in quizQuestions" :key="q.id" :q="q" :index="i" v-model="quizAnswers[q.id]" />
+                <el-button v-if="quizQuestions.length" size="small" @click="quizAnswers = {}">清空演示作答</el-button>
+              </template>
               <StudentQuizPage v-else-if="sidePage.pageType === 'QUIZ' && lessonId" :lesson-id="lessonId" :page="sidePage" />
             </template>
           </div>
@@ -52,6 +59,7 @@ import { useAuthStore } from '../../stores/auth'
 import PageContent from '../../components/PageContent.vue'
 import StudentSurveyPage from './StudentSurveyPage.vue'
 import StudentQuizPage from '../quiz/StudentQuizPage.vue'
+import QuestionItem from '../quiz/QuestionItem.vue'
 
 /** 课件包 / 互动网页在沙箱 iframe 中播放；可按课程配置在右侧同步显示任务单（SURVEY）、测验（QUIZ）或图文页。 */
 const props = defineProps<{ page: any; lessonId?: number; lesson?: any; teacher?: boolean }>()
@@ -64,12 +72,15 @@ const loaded = ref(false)
 const expanded = ref(false)
 const sideTask = ref<any>(null)
 const sidePage = ref<any>(null)
+const quizQuestions = ref<any[]>([])
+const quizAnswers = ref<Record<number, unknown>>({})
+let requestId = 0
 const sideFolded = ref(false)
 const dragging = ref(false)
 let autoCheckedPage: number | null = null
 
 const isTeacherView = computed(() => !!(props.teacher || auth.user?.role === 'TEACHER' || !props.lessonId))
-const hasSide = computed(() => !isTeacherView.value && !!sideTask.value?.title)
+const hasSide = computed(() => !!props.lessonId && !!sideTask.value?.title)
 const sideBadge = computed(() => sideTask.value?.pageType === 'QUIZ' ? '随堂检验' : '任务单')
 
 const readSideW = () => {
@@ -125,16 +136,28 @@ function handleActivityMessage(event: MessageEvent) {
 }
 
 async function load() {
+  const request = ++requestId
   loaded.value = false
   sideTask.value = null
   sidePage.value = null
+  quizQuestions.value = []
+  quizAnswers.value = {}
   const c = isTeacherView.value
     ? await api.get(`/teacher/courseware/pages/${props.page.id}`)
     : await api.get(`/student/courseware/lessons/${props.lessonId}/pages/${props.page.id}`)
+  if (request !== requestId) return
   url.value = c.url ? encodeURI(c.url) : ''
   sideTask.value = c.sideTask || null
-  if (!isTeacherView.value && sideTask.value?.open && sideTask.value.pageId && props.lessonId) {
-    sidePage.value = await api.get(`/student/lessons/${props.lessonId}/pages/${sideTask.value.pageId}`)
+  if (sideTask.value?.open && sideTask.value.pageId && props.lessonId) {
+    const role = isTeacherView.value ? 'teacher' : 'student'
+    const page = await api.get(`/${role}/lessons/${props.lessonId}/pages/${sideTask.value.pageId}`)
+    if (request !== requestId) return
+    sidePage.value = page
+    if (isTeacherView.value && page.pageType === 'QUIZ' && page.refId) {
+      const paper = await api.get(`/teacher/quiz/papers/${page.refId}`)
+      if (request !== requestId) return
+      quizQuestions.value = paper.questions || []
+    }
   }
   loaded.value = true
   if (!isTeacherView.value && autoCheckedPage !== props.page.id) {

@@ -382,9 +382,39 @@ public class ActivityService {
         if (!"ACTIVE".equals(l.get("status"))) throw new IllegalArgumentException("课堂已结束");
         lessons.studentPage(studentId, lessonId, pageId);
         Map<String, Object> cfg = config(pageId);
+        for (Map.Entry<String, Object> answer : normalizeSurveyAnswers(cfg, answers).entrySet()) {
+            try {
+                jdbc.update("INSERT INTO survey_answer(lesson_id, page_id, item_id, student_id, answer) VALUES (:l, :p, :i, :s, :a) "
+                                + "ON CONFLICT (lesson_id, page_id, item_id, student_id) DO UPDATE SET answer = EXCLUDED.answer, answered_at = now()",
+                        p("l", lessonId, "p", pageId, "i", answer.getKey(), "s", studentId, "a", json.writeValueAsString(answer.getValue())));
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
+    /** 按学生规则检验教师演示的答案，不写入作答记录。 */
+    @Transactional(readOnly = true)
+    public Map<String, Object> surveyDemo(Long teacherId, Long lessonId, Long pageId, Map<String, Object> answers) {
+        lessons.requireTeacher(teacherId, lessonId);
+        if (!"SURVEY".equals(lessons.requirePageOfLesson(lessonId, pageId).get("pageType"))) {
+            throw new IllegalArgumentException("页面类型不匹配");
+        }
+        Map<String, Object> cfg = config(pageId);
+        Map<String, Object> mine = answers == null ? java.util.Collections.emptyMap() : normalizeSurveyAnswers(cfg, answers);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("items", studentVisibleItems(cfg));
+        out.put("answers", mine);
+        out.put("submitted", !mine.isEmpty());
+        out.put("feedback", buildFeedback(cfg, mine));
+        return out;
+    }
+
+    private static Map<String, Object> normalizeSurveyAnswers(Map<String, Object> cfg, Map<String, Object> answers) {
         List<Map<String, Object>> its = items(cfg);
         if (its.isEmpty()) throw new IllegalArgumentException("教师还没有设置调查题目");
         if (answers == null) answers = new HashMap<>();
+        Map<String, Object> normalized = new LinkedHashMap<>();
         for (Map<String, Object> it : its) {
             String id = String.valueOf(it.get("id"));
             Object a = answers.get(id);
@@ -422,14 +452,9 @@ public class ActivityService {
                     }
                     norm = txt;
             }
-            try {
-                jdbc.update("INSERT INTO survey_answer(lesson_id, page_id, item_id, student_id, answer) VALUES (:l, :p, :i, :s, :a) "
-                                + "ON CONFLICT (lesson_id, page_id, item_id, student_id) DO UPDATE SET answer = EXCLUDED.answer, answered_at = now()",
-                        p("l", lessonId, "p", pageId, "i", id, "s", studentId, "a", json.writeValueAsString(norm)));
-            } catch (IOException e) {
-                throw new IllegalStateException(e);
-            }
+            normalized.put(id, norm);
         }
+        return normalized;
     }
 
     private static boolean validLetter(String s, int n) {

@@ -118,7 +118,11 @@
     host = {
       load: async function () {
         var result = await api('GET', '/api/teacher/mpblocks/pages/' + encodeURIComponent(demoPage) + '/starter');
-        return { project: result.project, context: { label: '教师模拟演示', runMode: 'SIM', extensions: params.get('extensions') } };
+        return { project: result.project, context: {
+          label: '教师模拟演示', runMode: 'SIM', extensions: params.get('extensions'),
+          mpDictionaryKeysText: params.get('dictionaryKeysText') !== '0',
+          mpDictionaryValuesText: params.get('dictionaryValuesText') !== '0'
+        } };
       }
     };
   } else if (!host && CTX.lesson && CTX.page && params.get('student')) {
@@ -544,8 +548,14 @@
   var HOLD = { on: false, releaseAt: 0 };
   var lastCpp = '';
   // lastCode 始终是 MicroPython（存进作品里）；Mind+ 方式时代码区显示 C++（和 Mind+ 上传模式生成的一样）
+  function codeOptions(extra) {
+    return Object.assign({
+      dictionaryKeysText: CTX.mpDictionaryKeysText !== false,
+      dictionaryValuesText: CTX.mpDictionaryValuesText !== false
+    }, extra);
+  }
   function refreshCode() {
-    var r = CG.generate(workspace);
+    var r = CG.generate(workspace, codeOptions());
     lastCode = r.code;
     var shown = r.code, warnings = r.warnings;
     if (upMode() === 'mindplus' && window.MPCppGen && window.MPCppGen.ready()) {
@@ -676,7 +686,7 @@
     var input = dictionary && dictionary.type === 'dictionary_init' && dictionary.getInputTargetBlock(uidTransfer.input);
     var field = input && input.isShadow() && input.getField('TEXT');
     if (!field) { toast('找不到字典的第二个键，请检查这处输入框，或手动填入 ' + uid, 5000); return; }
-    field.setValue(uid);
+    field.setValue(CTX.mpDictionaryKeysText === false ? JSON.stringify(uid) : uid);
     refreshCode();
     dirty = true;
     scheduleSave();
@@ -784,7 +794,7 @@
   }
   $('btnSaveAs').onclick = function () {
     refreshCode();
-    download(window.MPProject.toMpcode(workspace, lastCode), (CTX.fileName || (IS_PY ? '行空板程序' : '掌控板程序')) + '.' + BOARD.ext);
+    download(window.MPProject.toMpcode(workspace, lastCode, codeOptions()), (CTX.fileName || (IS_PY ? '行空板程序' : '掌控板程序')) + '.' + BOARD.ext);
   };
 
   // ---------------- 上传方式：Mind+ 方式（学生机上的掌控板助手本机编译）/ MicroPython 方式（浏览器串口）----------------
@@ -931,7 +941,7 @@
   }
   function runSim() {
     if (SIM.running) { window.MPSim.stop(); return; }
-    var r = CG.generate(workspace, { sim: true, captureRfidUid: capturesUid() });
+    var r = CG.generate(workspace, codeOptions({ sim: true, captureRfidUid: capturesUid() }));
     uidOutputTail = '';
     outBuf = '';
     appendOut('');
@@ -1033,7 +1043,7 @@
     uidOutputTail = '';
     appendOut('');
     try {
-      var code = capturesUid() ? CG.generate(workspace, { captureRfidUid: true }).code : lastCode;
+      var code = capturesUid() ? CG.generate(workspace, codeOptions({ captureRfidUid: true })).code : lastCode;
       var job = await api('POST', '/api/mpagent/client/jobs', { code: code, kind: 'unihiker' });
       UH.job = job.id;
       UH.msg = '发给助手…';
@@ -1175,7 +1185,7 @@
     refreshCode();
     try {
       $('btnSubmit').disabled = true;
-      var r = await host.submit(window.MPProject.toMpcode(workspace, lastCode), lastCode);
+      var r = await host.submit(window.MPProject.toMpcode(workspace, lastCode, codeOptions()), lastCode);
       toast(r && r.message ? r.message : '作品已提交', 4000);
     } catch (err) {
       toast('提交失败：' + (err.message || err), 5000);
