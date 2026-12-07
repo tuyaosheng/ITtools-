@@ -49,7 +49,11 @@
     <iframe v-else-if="kind === 'frame' || kind === 'doc'" class="fp-frame" :src="frameSrc" />
 
     <!-- 图片 -->
-    <div v-else-if="kind === 'image'" class="fp-image"><img :src="fileUrl" /></div>
+    <div v-else-if="kind === 'image'" class="fp-image">
+      <button type="button" :aria-label="'放大图片：' + fileName" @click="openImagePreview(fileUrl, fileName)">
+        <img :src="fileUrl" :alt="fileName" />
+      </button>
+    </div>
 
     <!-- 音频 -->
     <audio v-else-if="kind === 'audio'" class="fp-audio" controls :src="fileUrl" />
@@ -70,6 +74,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import DOMPurify from 'dompurify'
 import { ElMessage } from 'element-plus'
 import { http } from '../api/http'
+import { openImagePreview } from './imagePreview'
 
 /** 资料课件在线显示：PPT（带动画的演示，或按张出图）、Word、Excel、PDF、图片、文本等。 */
 const props = defineProps<{
@@ -375,6 +380,7 @@ watch(() => [props.fileUrl, props.fileName], load)
 .fp-thumbs img.on { border-color: var(--el-color-primary); opacity: 1; }
 .fp-frame { width: 100%; height: 70vh; border: 0; background: #fff; }
 .fp-image { text-align: center; padding: 8px; }
+.fp-image button { border: 0; padding: 0; background: transparent; cursor: zoom-in; }
 .fp-image img { max-width: 100%; max-height: 70vh; }
 .fp-audio { width: 100%; margin: 12px 0; }
 .fp-docx { max-height: 75vh; overflow: auto; background: #eee; }
