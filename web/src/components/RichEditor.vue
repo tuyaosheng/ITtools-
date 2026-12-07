@@ -22,15 +22,23 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { safeHtml } from '../utils/format'
+import { editableCourseHtml, renderEditableCourseMedia } from '../utils/courseMedia'
 
-const props = defineProps<{ modelValue?: string | null }>()
+const props = defineProps<{ modelValue?: string | null; courseId?: number; mediaRevision?: number }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: string): void }>()
 const area = ref<HTMLDivElement>()
 const source = ref(false)
 const html = ref(props.modelValue || '')
+const detailsStates = new WeakMap<HTMLDetailsElement, boolean>()
 
 function render() {
-  if (area.value && area.value.innerHTML !== html.value) area.value.innerHTML = safeHtml(html.value)
+  if (area.value) {
+    const rendered = safeHtml(renderEditableCourseMedia(html.value, props.courseId, props.mediaRevision))
+    if (area.value.innerHTML !== rendered) {
+      area.value.innerHTML = rendered
+      if (props.courseId) area.value.querySelectorAll('details').forEach(el => detailsStates.set(el, el.open))
+    }
+  }
 }
 
 watch(() => props.modelValue, v => {
@@ -40,10 +48,11 @@ watch(() => props.modelValue, v => {
   }
 })
 
+watch(() => [props.courseId, props.mediaRevision], render)
 onMounted(render)
 
 function onInput() {
-  html.value = area.value?.innerHTML || ''
+  html.value = area.value ? editableCourseHtml(area.value, props.courseId, detailsStates) : ''
   emit('update:modelValue', html.value)
 }
 
@@ -79,6 +88,6 @@ async function toggleSource() {
 .toolbar button:hover, .toolbar button.on { border-color: var(--el-border-color); background: var(--el-bg-color); }
 .spacer { flex: 1; }
 .area { min-height: 180px; padding: 10px 12px; outline: none; line-height: 1.8; }
-.area :deep(img) { max-width: 100%; }
+.area :deep(img), .area :deep(video) { max-width: 100%; }
 .source { width: 100%; min-height: 180px; border: none; padding: 10px; font-family: monospace; box-sizing: border-box; outline: none; }
 </style>

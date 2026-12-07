@@ -39,7 +39,7 @@
         <el-empty v-if="!current" description="选择左侧页面" />
         <template v-else-if="!isOwner">
           <h3>{{ current.title }}</h3>
-          <PageContent :page="current" />
+          <PageContent :page="viewPage" />
         </template>
         <el-form v-else :model="current" label-width="90px">
           <el-form-item label="页面类型">
@@ -51,7 +51,7 @@
           </el-form-item>
           <el-form-item label="标题"><el-input v-model="current.title" /></el-form-item>
           <el-form-item label="说明/内容">
-            <RichEditor v-model="current.content" />
+            <RichEditor :key="current.id ?? 'new'" v-model="current.content" :course-id="course.id" :media-revision="mediaRevision" />
           </el-form-item>
           <el-form-item v-if="['LINK', 'VIDEO'].includes(current.pageType)" :label="current.pageType === 'LINK' ? '网址' : '视频地址'">
             <el-input v-model="current.linkUrl" placeholder="https://..." />
@@ -63,6 +63,7 @@
               <el-upload :show-file-list="false" :http-request="uploadFile" :disabled="!current.id">
                 <el-button size="small">{{ current.fileName ? '替换' : '上传' }}文件</el-button>
               </el-upload>
+              <el-button v-if="attachmentPage" size="small" @click="attachmentVisible = true">预览附件</el-button>
               <span v-if="!current.id" class="muted">（先保存页面再上传）</span>
             </div>
           </el-form-item>
@@ -113,6 +114,9 @@
         </el-form>
       </el-card>
     </div>
+    <el-dialog v-model="attachmentVisible" :title="attachmentPage?.fileName || '附件预览'" width="min(1050px, 96vw)" destroy-on-close>
+      <PageContent v-if="attachmentPage" :key="attachmentPage.filePath" :page="attachmentPage" />
+    </el-dialog>
     <StartLessonDialog v-model="startVisible" :course-id="course.id" />
     <el-dialog v-model="videosVisible" title="课程视频" width="min(640px, 95vw)">
       <p>替换后，引用这个视频的课件和导学案会播放新文件。已经打开的课堂页面刷新后即可看到。</p>
@@ -154,6 +158,7 @@ import StartLessonDialog from '../../components/StartLessonDialog.vue'
 import Hint from '../../components/Hint.vue'
 import GroupDefaultsFields from '../../components/GroupDefaultsFields.vue'
 import { readMqttPage, writeMqttPage } from '../../utils/mqttPage'
+import { resolveCourseMedia } from '../../utils/courseMedia'
 
 // 页面可见角色：后端存 "门铃,显示"，编辑时用数组
 const toList = (s?: string | null) => (s ? s.split(',').map(x => x.trim()).filter(Boolean) : [])
@@ -170,6 +175,15 @@ const auth = useAuthStore()
 const course = ref<any>(null)
 const pages = ref<any[]>([])
 const current = ref<any>(null)
+const mediaRevision = ref(0)
+const attachmentVisible = ref(false)
+const viewPage = computed(() => current.value && ({
+  ...current.value,
+  content: resolveCourseMedia(current.value.content || '', course.value?.id, mediaRevision.value),
+}))
+const attachmentPage = computed(() => current.value?.filePath && current.value.pageType !== 'SCRATCH'
+  ? { ...current.value, content: null, linkUrl: null }
+  : null)
 const saving = ref(false)
 const papers = ref<any[]>([])
 const pyProblems = ref<any[]>([])
@@ -200,6 +214,7 @@ async function replaceVideo(name: string, opt: UploadRequestOptions) {
   replacingVideo.value = name
   try {
     await api.upload(`/teacher/courses/${course.value.id}/videos/replace`, opt.file, { name })
+    mediaRevision.value = Date.now()
     ElMessage.success('已替换视频')
   } catch (err) {
     ElMessage.error(errMsg(err))
