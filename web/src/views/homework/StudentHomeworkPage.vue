@@ -205,7 +205,9 @@ function setCover(v: boolean) {
   cover.value = v
   if (!v) { try { sessionStorage.setItem(COVER_KEY, '1') } catch { /* 无痕 */ } }
 }
-function onKey(e: KeyboardEvent) { if (e.key === 'Escape' && cover.value && !document.fullscreenElement) setCover(false) }
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing && cover.value && !document.fullscreenElement) setCover(false)
+}
 window.addEventListener('keydown', onKey)
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 function autoCover() {
@@ -241,7 +243,12 @@ function startDrag(e: MouseEvent) {
 function onMpbMessage(e: MessageEvent) {
   if (e.origin !== location.origin) return
   if (e.data?.type === 'mpblocks-submitted') load()
-  if (e.source !== mpbFrame.value?.contentWindow || e.data?.type !== 'mpblocks-rfid-uid') return
+  if (!mpbFrame.value || e.source !== mpbFrame.value.contentWindow) return
+  if (e.data?.type === 'mpblocks-exit-expanded' && cover.value && !document.fullscreenElement) {
+    setCover(false)
+    return
+  }
+  if (e.data?.type !== 'mpblocks-rfid-uid') return
   if (String(e.data.lesson) !== String(props.lessonId) || String(e.data.page) !== String(props.page.id)) return
   const uid = e.data.uid
   if (typeof uid === 'string' && (!uid || /^[0-9a-f]{4,20}$/i.test(uid))) rfidUid.value = uid

@@ -125,14 +125,18 @@ function autoExpandIfNarrow() {
 }
 
 function handleEscape(event: KeyboardEvent) {
-  if (event.key === 'Escape' && expanded.value) setExpanded(false)
+  if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing && expanded.value) setExpanded(false)
 }
 
 function handleActivityMessage(event: MessageEvent) {
-  if (!hasSide.value || !frameRef.value || event.source !== frameRef.value.contentWindow
-    || event.data?.type !== 'ittools-courseware-completed') return
-  activityCompleted.value = true
-  sideFolded.value = false
+  if (!frameRef.value || event.source !== frameRef.value.contentWindow) return
+  const type = event.data?.type
+  if (type === 'ittools-courseware-exit-expanded' && expanded.value) {
+    setExpanded(false)
+  } else if (type === 'ittools-courseware-completed' && hasSide.value) {
+    activityCompleted.value = true
+    sideFolded.value = false
+  }
 }
 
 async function load() {

@@ -262,6 +262,12 @@
 
   undoButton.onclick = function () { undoWorkspace(false); };
 
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || document.fullscreenElement
+      || !$('modal').hidden || window.parent === window) return;
+    window.parent.postMessage({ type: 'mpblocks-exit-expanded' }, location.origin);
+  });
+
   // Scratch Blocks 也监听了旧式 keyCode；接管这些组合键，避免一次按键执行两遍。
   document.addEventListener('keydown', function (e) {
     if (READONLY || !(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing) return;
