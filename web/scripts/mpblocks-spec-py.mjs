@@ -123,17 +123,37 @@ blocks.push(
   { type: 'ittools_rfid_when_card_read', cat: 'rfid', colour: '#AF4B73', shape: 'hat',
     lines: [{ text: '当 RFID / NFC 读到卡片', args: [] }] },
   { type: 'ittools_rfid_card_id', cat: 'rfid', colour: '#AF4B73', shape: 'reporter',
-    lines: [{ text: '读到的卡号', args: [] }] },
-  ...[
-    ['initSerialNfcIIC', 'stack', '初始化RFID/NFC模块接口 I2C 地址0x24'],
-    ['scanSerialNfc', 'boolean', '检测到卡片?'],
-    ['readSerialNfcUid', 'reporter', '读取RFID/NFC模块 UID(string)']
-  ].map(([opcode, shape, text]) => ({
-    type: 'ext-DFRobot-DFR0231@0.0.2_' + opcode, cat: 'rfid', colour: '#5867D6', shape,
-    lines: [{ text, args: [] }]
-  }))
+    lines: [{ text: '读到的卡号', args: [] }] }
 )
 
-const head = '// 自动生成，不要手改：node scripts/mpblocks-spec-py.mjs（数据来自本机 Mind+ 2.0.7 的 Python 积木模式：行空板 M10、pinpong、MQTT-py、DHT、舵机、超声波、灯带）\n'
+// DFR0231 的 Python 扩展库本地导出版本为 0.0.2。
+const nfc = read('ext_DFR0231.json')
+const nfcPrefix = 'ext-DFRobot-DFR0231@0.0.2_'
+for (const [name, options] of Object.entries(nfc.menus)) {
+  menus[nfcPrefix + 'menu_' + name] = { field: name, options: options.map(value => [value, value]), colour: nfc.color1 }
+}
+for (const item of nfc.blocks) {
+  const args = []
+  const text = item.text.replace('UID(srting)', 'UID(string)').replace(/\[(\w+)\]/g, (_, name) => {
+    const input = item.arguments[name]
+    let shadow
+    if (input.menu) {
+      shadow = { type: nfcPrefix + 'menu_' + input.menu, fields: { [input.menu]: input.defaultValue } }
+    } else if (input.type === 'slider') {
+      shadow = { type: 'math_nfc_byte', fields: { NUM: input.defaultValue } }
+    } else {
+      shadow = { type: 'text', fields: { TEXT: input.defaultValue }, quote: true, symbol: input.inputParams.symbol }
+    }
+    args.push({ type: 'input_value', name, shadow })
+    return ' %' + args.length + ' '
+  }).replace(/ +/g, ' ').trim()
+  blocks.push({
+    type: nfcPrefix + item.opcode, cat: 'rfid', colour: nfc.color1,
+    shape: { command: 'stack', reporter: 'reporter', Boolean: 'boolean' }[item.blockType],
+    lines: [{ text, args }]
+  })
+}
+
+const head = '// 自动生成，不要手改：node scripts/mpblocks-spec-py.mjs（数据来自本机 Mind+ 2.0.7 的 Python 积木模式：行空板 M10、pinpong、MQTT-py、DHT、舵机、超声波、灯带、RFID/NFC）\n'
 fs.writeFileSync(out, head + 'window.MP_SPEC_PY = ' + JSON.stringify({ blocks, menus }, null, 1) + ';\n')
 console.log('blocks', blocks.length, 'menus', Object.keys(menus).length, '→', out)

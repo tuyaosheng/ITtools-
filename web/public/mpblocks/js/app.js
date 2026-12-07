@@ -627,22 +627,51 @@
   var uidStorageKey = '';
   var uidOutputTail = '';
   var UID_PATTERN = /^[0-9a-f]{4,20}$/i;
+  function readCapturedUid() {
+    if (!uidStorageKey) return '';
+    try {
+      var uid = localStorage.getItem(uidStorageKey) || '';
+      return UID_PATTERN.test(uid) ? uid : '';
+    } catch (e) { return ''; }
+  }
+
+  function reportUidToTaskSheet() {
+    if (!uidTransfer || uidTransfer.role !== 'fill' || window.parent === window) return;
+    window.parent.postMessage({
+      type: 'mpblocks-rfid-uid',
+      lesson: CTX.lesson,
+      page: CTX.page,
+      uid: readCapturedUid()
+    }, location.origin);
+  }
+
+  window.addEventListener('storage', function (event) {
+    if (event.key === uidStorageKey) reportUidToTaskSheet();
+  });
+  window.addEventListener('message', function (event) {
+    if (event.origin === location.origin && event.source === window.parent && event.data?.type === 'mpblocks-rfid-uid-request') {
+      reportUidToTaskSheet();
+    }
+  });
+
   async function setupUidTransfer() {
     if (!IS_PY || !studentHost() || !CTX.lesson || !CTX.page || !STARTER) return;
     var flow = STARTER.ittools && STARTER.ittools.rfidTransfer;
     if (!flow || !/^[a-z0-9-]{1,48}$/.test(flow.channel) || !['capture', 'fill'].includes(flow.role)) return;
-    if (flow.role === 'fill') $('btnUseRfidUid').hidden = false;
     try {
       var me = await api('GET', '/api/auth/me');
       if (!me || !me.userId || me.role !== 'STUDENT') return;
       uidStorageKey = 'mpblocks.rfid.' + me.userId + '.' + CTX.lesson + '.' + flow.channel;
       uidTransfer = flow;
+      if (flow.role === 'fill') {
+        $('btnUseRfidUid').hidden = false;
+        reportUidToTaskSheet();
+      }
     } catch (e) { /* 手工填写仍可用 */ }
   }
   $('btnUseRfidUid').onclick = function () {
-    var uid = '';
-    try { if (uidStorageKey) uid = localStorage.getItem(uidStorageKey) || ''; } catch (e) { /* 手工填写仍可用 */ }
-    if (!UID_PATTERN.test(uid)) { toast('请先在实验一运行并刷卡，看到串口输出后再回来。', 4500); return; }
+    var uid = readCapturedUid();
+    if (!uid) { toast('请先在实验一运行并刷卡，看到串口输出后再回来。', 4500); return; }
     var dictionary = workspace.getBlockById(uidTransfer.blockId);
     var input = dictionary && dictionary.type === 'dictionary_init' && dictionary.getInputTargetBlock(uidTransfer.input);
     var field = input && input.isShadow() && input.getField('TEXT');

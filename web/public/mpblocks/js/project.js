@@ -9,7 +9,7 @@
 
   'use strict';
   var H = 'dev-DFRobot-handpyEsp32@0.0.6';
-  var PRIM = { math_number: 4, math_positive_number: 5, math_whole_number: 6, math_integer: 7, math_angle: 8, math_slider: 4, text: 10, mp_text_q: 10 };
+  var PRIM = { math_number: 4, math_positive_number: 5, math_whole_number: 6, math_integer: 7, math_angle: 8, math_slider: 4, math_nfc_byte: 4, text: 10, mp_text_q: 10 };
   var PRIM_FIELD = { 4: 'NUM', 5: 'NUM', 6: 'NUM', 7: 'NUM', 8: 'NUM', 10: 'TEXT' };
 
   // ---------------- 工作区 → project.json ----------------

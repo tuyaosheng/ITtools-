@@ -461,6 +461,7 @@ def _rfid_on_read(callback):
 
 _nfc_pending = None
 _nfc_uid = 'no card!'
+_nfc_data = {}
 
 def _nfc_offer(card):
     global _nfc_pending
@@ -470,17 +471,31 @@ def _nfc_init_scan():
     _on_event('nfc_scan', _nfc_offer)
     _op('rfid', 'scan')
 
-def _nfc_scan():
+def _nfc_scan(expected_uid=''):
     global _nfc_pending, _nfc_uid
     if _nfc_pending is None:
         _nfc_uid = 'no card!'
         return False
     _nfc_uid, _nfc_pending = _nfc_pending, None
     _op('rfid', 'ready')
-    return True
+    return expected_uid == '' or _nfc_uid == expected_uid
+
+def _nfc_read_data(block, index=None):
+    if _nfc_uid == 'no card!':
+        return 'no card!'
+    data = _nfc_data.get((_nfc_uid, int(block)), [0] * 16)
+    if index is None:
+        return ''.join('0x{:02x} '.format(value) for value in data)
+    return data[int(index) - 1]
+
+def _nfc_write_data(block, index, value):
+    if _nfc_uid != 'no card!':
+        data = _nfc_data.setdefault((_nfc_uid, int(block)), [0] * 16)
+        data[int(index) - 1] = int(value) & 255
 
 _mod('ittools_rfid', on_read=_rfid_on_read, card_id=lambda: _rfid_value,
-     init_scan=_nfc_init_scan, scan=_nfc_scan, read_uid=lambda: _nfc_uid)
+     init_scan=_nfc_init_scan, scan=_nfc_scan, read_uid=lambda: _nfc_uid,
+     read_data=_nfc_read_data, write_index_data=_nfc_write_data)
 
 # ---------- siot（MQTT）：由页面连接 WebSocket broker ----------
 class _Msg:

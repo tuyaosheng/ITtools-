@@ -39,7 +39,7 @@ var loaded = false, prepared = '';
 function load(board) {
   try {
     if (!loaded) {
-      importScripts('/pyrunner/brython.min.js', '/pyrunner/brython_stdlib.js', 'mock_common.js', 'mock_handpy.js', 'mock_unihiker.js');
+      importScripts('/pyrunner/brython.min.js', '/pyrunner/brython_stdlib.js', 'mock_common.js', 'mock_handpy.js', 'mock_unihiker.js?v=20261207-rfid');
       loaded = true;
     }
     // 把这块板子的库先跑一遍（只做一次），运行学生程序时就不用再等

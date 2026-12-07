@@ -892,6 +892,18 @@
   };
   GEN[DFR0231 + 'scanSerialNfc'] = function () { return nfcReader(this) + '.scan()'; };
   GEN[DFR0231 + 'readSerialNfcUid'] = function () { return nfcReader(this) + '.read_uid()'; };
+  GEN[DFR0231 + 'scanSerialNfcUid'] = function (b, p) {
+    return [nfcReader(this) + '.scan(' + (p.TEXT.code || '""') + ')', ORDER_ATOMIC];
+  };
+  GEN[DFR0231 + 'readSerialNfcAll'] = function (b, p) {
+    return [nfcReader(this) + '.read_data(' + (p.DATABLOCK.code || '1') + ')', ORDER_ATOMIC];
+  };
+  GEN[DFR0231 + 'readSerialNfc'] = function (b, p) {
+    return [nfcReader(this) + '.read_data(' + (p.DATABLOCK.code || '1') + ', ' + (p.BYTES.code || '1') + ')', ORDER_ATOMIC];
+  };
+  GEN[DFR0231 + 'writeSerialNfc'] = function (b, p) {
+    return nfcReader(this) + '.write_index_data(' + (p.DATABLOCK.code || '1') + ', ' + (p.BYTES.code || '1') + ', ' + (p.VALUE.code || '0') + ')';
+  };
 
   GEN.ittools_rfid_when_card_read = function () {
     if (this.sim) {

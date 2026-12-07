@@ -192,6 +192,7 @@
       this.jsonInit({ message0: '%1', args0: [{ type: 'field_number', name: 'NUM', value: 0 }], output: 'Number', outputShape: Blockly.OUTPUT_SHAPE_ROUND, colour: '#FFFFFF', colourSecondary: '#FFFFFF', colourTertiary: '#FFFFFF' });
     }
   };
+  shadowBlock('math_nfc_byte', { message0: '%1', args0: [{ type: 'field_number', name: 'NUM', value: 200, min: 0, max: 255, precision: 1 }], output: 'Number', outputShape: Blockly.OUTPUT_SHAPE_ROUND, colour: '#FFFFFF', colourSecondary: '#FFFFFF', colourTertiary: '#FFFFFF' });
   Blockly.Blocks['piano'] = {
     init: function () {
       this.jsonInit({ message0: '%1', args0: [{ type: 'field_dropdown', name: 'PIANO', options: PIANO }], output: 'Number', outputShape: Blockly.OUTPUT_SHAPE_ROUND, extensions: ['colours_more'] });
@@ -264,7 +265,7 @@
   }
   Object.keys(SPEC.menus).forEach(function (t) {
     var m = SPEC.menus[t];
-    var uc = '#00C4DD';
+    var uc = m.colour || '#00C4DD';
     defineMenu(t, m.field, m.options, window.MP_IS_PY ? [uc, uc, darken(uc)] : COLOURS.handpy);
   });
 
@@ -417,6 +418,118 @@
   };
 
   // ---------------- 能加减参数的积木（Python 模式的“合并”“格式化字符串 %”）：mutation 里存个数 count，和 Mind+ 一样 ----------------
+  function shadowText(input) {
+    var target = input.connection.targetBlock();
+    var shadow = input.connection.getShadowDom();
+    var field = shadow && shadow.querySelector('field');
+    return target && target.isShadow() ? target.getFieldValue('TEXT') : field && field.textContent;
+  }
+
+  function connectTextShadow(block, input, value, quoted) {
+    var shadowDom = document.createElement('shadow');
+    shadowDom.setAttribute('type', quoted ? 'mp_text_q' : 'text');
+    var field = document.createElement('field');
+    field.setAttribute('name', 'TEXT');
+    field.textContent = value;
+    shadowDom.appendChild(field);
+    var shadow = Blockly.Xml.domToBlock(shadowDom, block.workspace);
+    input.connection.setShadowDom(shadowDom);
+    input.connection.connect(shadow.outputConnection);
+  }
+
+  // 字典每一行有两个独立的值插槽。增删最后一行时保留前面所有连接。
+  function dictionaryBlock() {
+    Blockly.Blocks.dictionary_init = {
+      init: function () {
+        var block = this;
+        this.count_ = 0;
+        this.setColour('#c952e1', '#c952e1', darken('#c952e1'));
+        this.setOutput(true, null);
+        this.setOutputShape(Blockly.OUTPUT_SHAPE_ROUND);
+        this.appendDummyInput('HEAD')
+          .appendField(new Blockly.FieldImage(iconOf('dictionary_init'), 27, 35))
+          .appendField(new Blockly.FieldVerticalSeparator(), 'SEPARATOR')
+          .appendField('字典').appendField('{');
+        this.appendDummyInput('ADD_DELETE_ROW').appendField('}')
+          .appendField(new FieldButton(ICONS.plus, 24, 24, '+', function () { block.change_(1); }))
+          .appendField(new FieldButton(ICONS.minus, 24, 24, '-', function () { block.change_(-1); }));
+        this.setPairCount_(1);
+      },
+      setPairCount_: function (count, inputValue) {
+        var rendered = this.rendered;
+        this.rendered = false;
+        try {
+          while (this.count_ > count) {
+            var removed = --this.count_;
+            this.removeInput('DICTIONARY_KEY_' + removed);
+            this.removeInput('COLON_' + removed);
+            this.removeInput('DICTIONARY_VALUE_' + removed);
+          }
+          while (this.count_ < count) {
+            var i = this.count_++;
+            var key = this.appendValueInput('DICTIONARY_KEY_' + i);
+            var colon = this.appendDummyInput('COLON_' + i).appendField(':');
+            var value = this.appendValueInput('DICTIONARY_VALUE_' + i);
+            key.mpRowBreak = i > 0;
+            this.moveInputBefore(key.name, 'ADD_DELETE_ROW');
+            this.moveInputBefore(colon.name, 'ADD_DELETE_ROW');
+            this.moveInputBefore(value.name, 'ADD_DELETE_ROW');
+          }
+          this.getInput('ADD_DELETE_ROW').mpRowBreak = count > 1;
+          this.inputsInline = count <= 1;
+          if (inputValue && !this.isInsertionMarker()) {
+            for (var j = 0; j < count; j++) {
+              ['KEY', 'VALUE'].forEach(function (part) {
+                var input = this.getInput('DICTIONARY_' + part + '_' + j);
+                var saved = inputValue(part.toLowerCase(), j, input.name);
+                if (saved !== null && !input.connection.targetBlock()) connectTextShadow(this, input, saved);
+              }, this);
+            }
+          }
+        } finally {
+          this.rendered = rendered;
+        }
+        if (rendered) this.render();
+      },
+      mutationToDom: function () {
+        var m = document.createElement('mutation');
+        m.setAttribute('count', this.count_);
+        for (var i = 0; i < this.count_; i++) {
+          var key = shadowText(this.getInput('DICTIONARY_KEY_' + i));
+          var value = shadowText(this.getInput('DICTIONARY_VALUE_' + i));
+          if (key != null) m.setAttribute('key' + i, key);
+          if (value != null) m.setAttribute('value' + i, value);
+        }
+        return m;
+      },
+      domToMutation: function (xml) {
+        var count = parseInt(xml.getAttribute('count'), 10);
+        var explicit = new Set(Array.from(xml.parentNode && xml.parentNode.children || []).filter(function (child) {
+          return child.nodeName.toLowerCase() === 'value';
+        }).map(function (child) { return child.getAttribute('name'); }));
+        this.setPairCount_(isNaN(count) ? 1 : Math.max(0, count), function (part, i, name) {
+          return explicit.has(name) ? null : xml.getAttribute(part + i);
+        });
+      },
+      change_: function (delta) {
+        if (this.isInFlyout || this.count_ + delta < 0) return;
+        var oldCount = this.count_;
+        var old = Blockly.Xml.domToText(this.mutationToDom());
+        var group = Blockly.Events.getGroup();
+        if (!group) Blockly.Events.setGroup(true);
+        try {
+          this.setPairCount_(oldCount + delta, function (part, i) {
+            if (i < oldCount) return null;
+            return part === 'key' ? '"number' + (i + 1) + '"' : '0';
+          });
+          Blockly.Events.fire(new Blockly.Events.BlockChange(this, 'mutation', null, old, Blockly.Xml.domToText(this.mutationToDom())));
+        } finally {
+          if (!group) Blockly.Events.setGroup(false);
+        }
+      }
+    };
+  }
+
   function dynamicBlock(type, opts) {
     Blockly.Blocks[type] = {
       init: function () {
@@ -432,15 +545,9 @@
         m.setAttribute('count', this.count_);
         if (opts.collection) {
           for (var i = 0; i < this.count_; i++) {
-            var names = opts.pairs ? ['DICTIONARY_KEY_', 'DICTIONARY_VALUE_'] : ['INPUT_'];
-            names.forEach(function (prefix, n) {
-              var input = this.getInput(prefix + i);
-              var target = input.connection.targetBlock();
-              var shadow = input.connection.getShadowDom();
-              var field = shadow && shadow.querySelector('field');
-              var value = target && target.isShadow() ? target.getFieldValue('TEXT') : field && field.textContent;
-              if (value != null) m.setAttribute(opts.pairs ? (n ? 'value' : 'key') + i : 'val' + i, value);
-            }, this);
+            var name = 'INPUT_' + i;
+            var value = shadowText(this.getInput(name));
+            if (value != null) m.setAttribute('val' + i, value);
           }
         }
         return m;
@@ -485,19 +592,10 @@
           this.appendDummyInput('SEP').appendField(opts.sep || '');
         }
         var inputs = [];
-        if (opts.pairs) this.appendDummyInput('BRACKET').appendField('{');
         for (var i = 0; i < this.count_; i++) {
-          if (opts.pairs) {
-            if (i) this.appendDummyInput('COMMA_' + i).appendField(',');
-            inputs.push({ input: this.appendValueInput('DICTIONARY_KEY_' + i), attr: 'key' + i, value: '"number' + (i + 1) + '"' });
-            this.appendDummyInput('COLON_' + i).appendField(':');
-            inputs.push({ input: this.appendValueInput('DICTIONARY_VALUE_' + i), attr: 'value' + i, value: '0' });
-          } else {
-            inputs.push({ input: this.appendValueInput('INPUT_' + i), attr: 'val' + i, value: '' });
-          }
+          inputs.push({ input: this.appendValueInput('INPUT_' + i), attr: 'val' + i, value: '' });
         }
         var btns = this.appendDummyInput('ADD_DELETE_ROW');
-        if (opts.pairs) btns.appendField('}');
         var plus = new FieldButton(ICONS.plus, 20, 20, '+', function () { self.change_(1); });
         if (opts.collection) btns.appendField(plus);
         if (opts.collection || this.count_ > opts.min) btns.appendField(new FieldButton(ICONS.minus, 20, 20, '-', function () { self.change_(-1); }));
@@ -513,15 +611,7 @@
           var connection = item.input.connection;
           var savedValue = opts.collection && mutation ? mutation.getAttribute(item.attr) : null;
           if (self.isInsertionMarker() || connection.targetBlock() || (!self.addShadows_ && savedValue === null)) return;
-          var shadowDom = document.createElement('shadow');
-          shadowDom.setAttribute('type', opts.quoted ? 'mp_text_q' : 'text');
-          var field = document.createElement('field');
-          field.setAttribute('name', 'TEXT');
-          field.textContent = savedValue === null ? item.value : savedValue;
-          shadowDom.appendChild(field);
-          var shadow = Blockly.Xml.domToBlock(shadowDom, self.workspace);
-          connection.setShadowDom(shadowDom);
-          connection.connect(shadow.outputConnection);
+          connectTextShadow(self, item.input, savedValue === null ? item.value : savedValue, opts.quoted);
         });
       },
       change_: function (d) {
@@ -547,7 +637,7 @@
     dynamicBlock('data_formatstring2f', { label: '格式化字符串', first: 'STRING1', sep: '%', def: 1, min: 1, colour: '#8f1bf9' });
     dynamicBlock('list_init', { label: '列表', def: 3, min: 0, colour: '#4cb5b1', collection: true });
     dynamicBlock('tuple_init', { label: '元组', def: 3, min: 0, colour: '#ffaa2e', collection: true });
-    dynamicBlock('dictionary_init', { label: '字典', def: 1, min: 0, colour: '#c952e1', pairs: true, collection: true });
+    dictionaryBlock();
     dynamicBlock('set_init', { label: '集合', def: 1, min: 0, colour: '#48bef9', collection: true });
   }
 })();

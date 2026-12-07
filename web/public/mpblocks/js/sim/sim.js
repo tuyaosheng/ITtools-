@@ -503,7 +503,7 @@
   }
 
   function newWorker() {
-    var w = new Worker(BASE + 'worker.js');
+    var w = new Worker(BASE + 'worker.js?v=20261207-rfid');
     Sim.workerReady = false;
     w.onmessage = function (e) {
       var d = e.data || {};

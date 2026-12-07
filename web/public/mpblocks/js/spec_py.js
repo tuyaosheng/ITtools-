@@ -1,4 +1,4 @@
-// 自动生成，不要手改：node scripts/mpblocks-spec-py.mjs（数据来自本机 Mind+ 2.0.7 的 Python 积木模式：行空板 M10、pinpong、MQTT-py、DHT、舵机、超声波、灯带）
+// 自动生成，不要手改：node scripts/mpblocks-spec-py.mjs（数据来自本机 Mind+ 2.0.7 的 Python 积木模式：行空板 M10、pinpong、MQTT-py、DHT、舵机、超声波、灯带、RFID/NFC）
 window.MP_SPEC_PY = {
  "blocks": [
   {
@@ -9440,14 +9440,101 @@ window.MP_SPEC_PY = {
    ]
   },
   {
-   "type": "ext-DFRobot-DFR0231@0.0.2_scanSerialNfc",
+   "type": "ext-DFRobot-DFR0231@0.0.2_writeSerialNfc",
    "cat": "rfid",
    "colour": "#5867D6",
-   "shape": "boolean",
+   "shape": "stack",
    "lines": [
     {
-     "text": "检测到卡片?",
-     "args": []
+     "text": "RFID/NFC模块 数据块 %1 第 %2 字节写入 %3",
+     "args": [
+      {
+       "type": "input_value",
+       "name": "DATABLOCK",
+       "shadow": {
+        "type": "ext-DFRobot-DFR0231@0.0.2_menu_datablockMenu",
+        "fields": {
+         "datablockMenu": "1"
+        }
+       }
+      },
+      {
+       "type": "input_value",
+       "name": "BYTES",
+       "shadow": {
+        "type": "ext-DFRobot-DFR0231@0.0.2_menu_bytesMenu",
+        "fields": {
+         "bytesMenu": "1"
+        }
+       }
+      },
+      {
+       "type": "input_value",
+       "name": "VALUE",
+       "shadow": {
+        "type": "math_nfc_byte",
+        "fields": {
+         "NUM": 200
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ext-DFRobot-DFR0231@0.0.2_readSerialNfcAll",
+   "cat": "rfid",
+   "colour": "#5867D6",
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "读取RFID/NFC模块 数据块 %1 所有数据(string)",
+     "args": [
+      {
+       "type": "input_value",
+       "name": "DATABLOCK",
+       "shadow": {
+        "type": "ext-DFRobot-DFR0231@0.0.2_menu_datablockMenu",
+        "fields": {
+         "datablockMenu": "1"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ext-DFRobot-DFR0231@0.0.2_readSerialNfc",
+   "cat": "rfid",
+   "colour": "#5867D6",
+   "shape": "reporter",
+   "lines": [
+    {
+     "text": "读取RFID/NFC模块 数据块 %1 第 %2 字节(number)",
+     "args": [
+      {
+       "type": "input_value",
+       "name": "DATABLOCK",
+       "shadow": {
+        "type": "ext-DFRobot-DFR0231@0.0.2_menu_datablockMenu",
+        "fields": {
+         "datablockMenu": "1"
+        }
+       }
+      },
+      {
+       "type": "input_value",
+       "name": "BYTES",
+       "shadow": {
+        "type": "ext-DFRobot-DFR0231@0.0.2_menu_bytesMenu",
+        "fields": {
+         "bytesMenu": "1"
+        }
+       }
+      }
+     ]
     }
    ]
   },
@@ -9459,6 +9546,43 @@ window.MP_SPEC_PY = {
    "lines": [
     {
      "text": "读取RFID/NFC模块 UID(string)",
+     "args": []
+    }
+   ]
+  },
+  {
+   "type": "ext-DFRobot-DFR0231@0.0.2_scanSerialNfcUid",
+   "cat": "rfid",
+   "colour": "#5867D6",
+   "shape": "boolean",
+   "lines": [
+    {
+     "text": "检测到卡片 UID: %1 ？",
+     "args": [
+      {
+       "type": "input_value",
+       "name": "TEXT",
+       "shadow": {
+        "type": "text",
+        "fields": {
+         "TEXT": "4978ef9c"
+        },
+        "quote": true,
+        "symbol": "\"\""
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ext-DFRobot-DFR0231@0.0.2_scanSerialNfc",
+   "cat": "rfid",
+   "colour": "#5867D6",
+   "shape": "boolean",
+   "lines": [
+    {
+     "text": "检测到卡片？",
      "args": []
     }
    ]
@@ -9960,6 +10084,270 @@ window.MP_SPEC_PY = {
      "P10"
     ]
    ]
+  },
+  "ext-DFRobot-DFR0231@0.0.2_menu_datablockMenu": {
+   "field": "datablockMenu",
+   "options": [
+    [
+     "1",
+     "1"
+    ],
+    [
+     "2",
+     "2"
+    ],
+    [
+     "4",
+     "4"
+    ],
+    [
+     "5",
+     "5"
+    ],
+    [
+     "6",
+     "6"
+    ],
+    [
+     "8",
+     "8"
+    ],
+    [
+     "9",
+     "9"
+    ],
+    [
+     "10",
+     "10"
+    ],
+    [
+     "12",
+     "12"
+    ],
+    [
+     "13",
+     "13"
+    ],
+    [
+     "14",
+     "14"
+    ],
+    [
+     "16",
+     "16"
+    ],
+    [
+     "17",
+     "17"
+    ],
+    [
+     "18",
+     "18"
+    ],
+    [
+     "20",
+     "20"
+    ],
+    [
+     "21",
+     "21"
+    ],
+    [
+     "22",
+     "22"
+    ],
+    [
+     "24",
+     "24"
+    ],
+    [
+     "25",
+     "25"
+    ],
+    [
+     "26",
+     "26"
+    ],
+    [
+     "28",
+     "28"
+    ],
+    [
+     "29",
+     "29"
+    ],
+    [
+     "30",
+     "30"
+    ],
+    [
+     "32",
+     "32"
+    ],
+    [
+     "33",
+     "33"
+    ],
+    [
+     "34",
+     "34"
+    ],
+    [
+     "36",
+     "36"
+    ],
+    [
+     "37",
+     "37"
+    ],
+    [
+     "38",
+     "38"
+    ],
+    [
+     "40",
+     "40"
+    ],
+    [
+     "41",
+     "41"
+    ],
+    [
+     "42",
+     "42"
+    ],
+    [
+     "44",
+     "44"
+    ],
+    [
+     "45",
+     "45"
+    ],
+    [
+     "46",
+     "46"
+    ],
+    [
+     "48",
+     "48"
+    ],
+    [
+     "49",
+     "49"
+    ],
+    [
+     "50",
+     "50"
+    ],
+    [
+     "52",
+     "52"
+    ],
+    [
+     "53",
+     "53"
+    ],
+    [
+     "54",
+     "54"
+    ],
+    [
+     "56",
+     "56"
+    ],
+    [
+     "57",
+     "57"
+    ],
+    [
+     "58",
+     "58"
+    ],
+    [
+     "60",
+     "60"
+    ],
+    [
+     "61",
+     "61"
+    ],
+    [
+     "62",
+     "62"
+    ]
+   ],
+   "colour": "#5867D6"
+  },
+  "ext-DFRobot-DFR0231@0.0.2_menu_bytesMenu": {
+   "field": "bytesMenu",
+   "options": [
+    [
+     "1",
+     "1"
+    ],
+    [
+     "2",
+     "2"
+    ],
+    [
+     "3",
+     "3"
+    ],
+    [
+     "4",
+     "4"
+    ],
+    [
+     "5",
+     "5"
+    ],
+    [
+     "6",
+     "6"
+    ],
+    [
+     "7",
+     "7"
+    ],
+    [
+     "8",
+     "8"
+    ],
+    [
+     "9",
+     "9"
+    ],
+    [
+     "10",
+     "10"
+    ],
+    [
+     "11",
+     "11"
+    ],
+    [
+     "12",
+     "12"
+    ],
+    [
+     "13",
+     "13"
+    ],
+    [
+     "14",
+     "14"
+    ],
+    [
+     "15",
+     "15"
+    ],
+    [
+     "16",
+     "16"
+    ]
+   ],
+   "colour": "#5867D6"
   }
  }
 };

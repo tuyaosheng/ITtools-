@@ -20,7 +20,7 @@
         </div>
         <div class="mpb-row">
         <!-- 同源 iframe：串口权限要显式放行，否则连不上掌控板 -->
-        <iframe :src="mpbSrc" class="mpb-frame" :class="{ dragging }" allow="serial; fullscreen; clipboard-write" />
+        <iframe ref="mpbFrame" :src="mpbSrc" class="mpb-frame" @load="requestRfidUid" :class="{ dragging }" allow="serial; fullscreen; clipboard-write" />
         <div v-if="task?.title && !taskFolded" class="task-resizer" title="拖动调整任务单宽度" @mousedown.prevent="startDrag" />
         <!-- 老师在作品页设置里选了任务单：右边一栏看步骤、填读数，不用切换页面 -->
         <aside v-if="task?.title" class="task" :class="{ folded: taskFolded }" :style="taskFolded ? undefined : { width: taskW + 'px' }">
@@ -34,6 +34,11 @@
               <el-button size="small" @click="loadTask">刷新</el-button>
             </el-alert>
             <template v-else-if="taskPage">
+              <section v-if="rfidUid !== null" class="rfid-uid" aria-live="polite">
+                <strong>实验一读到的卡号</strong>
+                <code v-if="rfidUid">{{ rfidUid }}</code>
+                <span v-else>请在同一浏览器完成实验一并刷卡，读到的编号会显示在这里。</span>
+              </section>
               <PageContent :page="taskPage" />
               <StudentSurveyPage v-if="taskPage.pageType === 'SURVEY'" :lesson-id="lessonId" :page="taskPage" :lesson="lesson" />
               <StudentQuizPage v-else-if="taskPage.pageType === 'QUIZ'" :lesson-id="lessonId" :page="taskPage" />
@@ -185,6 +190,12 @@ const base = () => `/student/homework/lessons/${props.lessonId}/pages/${props.pa
 // 平台图形化编程（掌控板）
 const mpbSrc = computed(() => `/mpblocks/index.html?lesson=${props.lessonId}&page=${props.page.id}`)
 const mpbWrap = ref<HTMLElement>()
+const mpbFrame = ref<HTMLIFrameElement>()
+const rfidUid = ref<string | null>(null)
+function requestRfidUid() {
+  mpbFrame.value?.contentWindow?.postMessage({ type: 'mpblocks-rfid-uid-request' }, location.origin)
+}
+watch(mpbSrc, () => { rfidUid.value = null }, { flush: 'sync' })
 function mpbFull() { mpbWrap.value?.requestFullscreen?.() }
 // 铺满窗口：编辑器（加上任务单）在课堂页面里太窄时自动打开；学生关掉后本页不再自动打开
 const cover = ref(false)
@@ -228,7 +239,12 @@ function startDrag(e: MouseEvent) {
 }
 // 编辑器里交了作品：刷新下面的提交结果
 function onMpbMessage(e: MessageEvent) {
-  if (e.origin === location.origin && e.data?.type === 'mpblocks-submitted') load()
+  if (e.origin !== location.origin) return
+  if (e.data?.type === 'mpblocks-submitted') load()
+  if (e.source !== mpbFrame.value?.contentWindow || e.data?.type !== 'mpblocks-rfid-uid') return
+  if (String(e.data.lesson) !== String(props.lessonId) || String(e.data.page) !== String(props.page.id)) return
+  const uid = e.data.uid
+  if (typeof uid === 'string' && (!uid || /^[0-9a-f]{4,20}$/i.test(uid))) rfidUid.value = uid
 }
 window.addEventListener('message', onMpbMessage)
 onBeforeUnmount(() => window.removeEventListener('message', onMpbMessage))
@@ -309,6 +325,9 @@ onMounted(load)
 </script>
 
 <style scoped>
+.rfid-uid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 12px; padding: 10px 12px; background: var(--el-color-primary-light-9); border: 1px solid var(--el-color-primary-light-7); border-radius: 8px; }
+.rfid-uid code { font-size: 1.05em; font-weight: 700; overflow-wrap: anywhere; }
+
 .peer-preview { width: 100%; height: min(54vh, 640px); border: 1px solid var(--el-border-color); }
 .peer-review-form { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
 .peer-review-form label { white-space: nowrap; }
