@@ -109,6 +109,12 @@ public class ActivityController {
         return ApiResponse.ok(svc.studentSurveyWall(CurrentUser.id(), lessonId, pageId));
     }
 
+    @PutMapping("/api/student/activity/lessons/{lessonId}/pages/{pageId}/survey/wall/{wallId}/like")
+    public ApiResponse<Void> likeSurveyWall(@PathVariable Long lessonId, @PathVariable Long pageId, @PathVariable Long wallId) {
+        svc.likeSurveyWall(CurrentUser.id(), lessonId, pageId, wallId);
+        return ApiResponse.ok(null);
+    }
+
     @GetMapping("/api/student/activity/lessons/{lessonId}/pages/{pageId}/take")
     public ApiResponse<Map<String, Object>> studentTake(@PathVariable Long lessonId, @PathVariable Long pageId) {
         return ApiResponse.ok(svc.studentTake(CurrentUser.id(), lessonId, pageId));

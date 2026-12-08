@@ -69,6 +69,12 @@
       <el-switch v-model="studentWall" />
       <span class="muted ml">本班学生可匿名查看，教师撤下的内容会隐藏</span>
     </el-form-item>
+    <el-form-item v-if="nameMode === 'NONE' && studentWall" label="展示方式">
+      <el-radio-group v-model="wallRank">
+        <el-radio :value="false">滚动弹幕</el-radio>
+        <el-radio :value="true">论证墙 · 点赞排行榜</el-radio>
+      </el-radio-group>
+    </el-form-item>
     <el-form-item label="显示名字">
       <el-radio-group v-model="nameMode">
         <el-radio value="NONE">不显示</el-radio>
@@ -108,6 +114,7 @@ const nameMode = ref('NONE')
 const showResult = ref(true)
 const showAnswer = ref(true)
 const studentWall = ref(false)
+const wallRank = ref(false)
 const sidebarOnly = ref(false)
 const hasAnswers = ref(false)
 const answered = ref<string[]>([])
@@ -135,6 +142,7 @@ async function load() {
   showResult.value = c.showResult !== false
   showAnswer.value = c.showAnswer !== false
   studentWall.value = c.studentWall === true
+  wallRank.value = c.wallRank === true
   sidebarOnly.value = !!c.sidebarOnly
   hasAnswers.value = c.hasAnswers
   answered.value = c.answeredItems || []
@@ -185,6 +193,7 @@ async function save() {
       showResult: showResult.value,
       showAnswer: showAnswer.value,
       studentWall: nameMode.value === 'NONE' && studentWall.value,
+      wallRank: wallRank.value,
       sidebarOnly: sidebarOnly.value,
       items: items.value.map(x => ({
         id: x.id,

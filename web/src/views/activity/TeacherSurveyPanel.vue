@@ -16,7 +16,7 @@
       </el-radio-group>
       <span v-if="scope === 'GRADE'" class="muted">同年级 {{ data.lessons }} 个课堂的汇总，不显示学生名字</span>
       <el-button size="small" @click="load">刷新</el-button>
-      <el-button v-if="wallItems.length && scope === 'CLASS'" size="small" type="primary" @click="openWall">弹幕投屏</el-button>
+      <el-button v-if="wallItems.length && scope === 'CLASS'" size="small" type="primary" @click="openWall">{{ ranked ? '论证墙投屏' : '弹幕投屏' }}</el-button>
     </div>
     <el-empty v-if="!items.length" description="还没有设置题目" />
     <template v-else>
@@ -59,13 +59,14 @@
       </div>
       <SurveyResults v-else :items="items" :results="data.results" :total="scope === 'CLASS' ? data.classSize : undefined" />
     </template>
-    <el-dialog v-model="wallOpen" title="本班匿名弹幕" fullscreen append-to-body destroy-on-close>
+    <el-dialog v-model="wallOpen" :title="ranked ? '本班论证墙 · 点赞排行榜' : '本班匿名弹幕'" fullscreen append-to-body destroy-on-close>
       <div class="wall-controls">
         <el-select v-if="wallItems.length > 1" v-model="wallItemId" aria-label="选择投屏题目">
           <el-option v-for="item in wallItems" :key="item.id" :label="item.stem" :value="item.id" />
         </el-select>
         <span>{{ wallComments.length }} 条展示中</span>
-        <el-button v-if="!managing" @click="paused = !paused">{{ paused ? '恢复滚动' : '暂停滚动' }}</el-button>
+        <span v-if="ranked">共 {{ wallComments.reduce((sum, comment) => sum + comment.likes, 0) }} 个赞</span>
+        <el-button v-if="!ranked && !managing" @click="paused = !paused">{{ paused ? '恢复滚动' : '暂停滚动' }}</el-button>
         <el-button @click="managing = !managing">{{ managing ? '返回投屏' : '管理弹幕' }}</el-button>
         <el-button @click="load">刷新</el-button>
         <el-button @click="wallOpen = false">退出投屏</el-button>
@@ -86,6 +87,12 @@
         </ul>
       </template>
       <el-empty v-else-if="!wallComments.length" :description="allComments.length ? '当前没有展示中的弹幕' : '等学生提交理由后，这里会出现弹幕'" />
+      <ol v-else-if="ranked" class="wall-manage-list">
+        <li v-for="(comment, index) in wallComments" :key="comment.id">
+          <span>{{ index + 1 }}. {{ comment.text }}</span>
+          <el-tag type="primary">{{ comment.likes }} 赞</el-tag>
+        </li>
+      </ol>
       <div v-else class="comment-wall" :class="{ paused }">
         <div v-for="(lane, index) in wallLanes" :key="index" class="wall-lane" :style="{ '--duration': (16 + lane.length * 7 + index * 3) + 's' }">
           <div class="wall-track">
@@ -140,7 +147,8 @@ const saving = ref(false)
 const wallItemId = ref('')
 const wallItems = computed<{ id: string; stem: string }[]>(() => data.value?.config?.nameMode === 'NONE'
   ? items.value.filter((item: any) => item.qtype === 'FILL' && !item.numeric) : [])
-type Comment = { id: string; text: string; hidden: boolean; state: string }
+const ranked = computed(() => data.value?.config?.wallRank === true && data.value?.config?.studentWall === true)
+type Comment = { id: string; text: string; hidden: boolean; state: string; likes: number }
 const wallStates: Record<string, string> = {
   PENDING: '等待 AI 审核', RUNNING: 'AI 审核中', APPROVED: 'AI 已通过',
   REJECTED: 'AI 未通过', FAILED: 'AI 暂不可用', MANUAL: '教师已处理',
@@ -148,10 +156,13 @@ const wallStates: Record<string, string> = {
 const allComments = computed<Comment[]>(() => {
   const stats = data.value?.results?.items?.find((item: any) => item.id === wallItemId.value)
   return (stats?.texts || []).map((row: any) => ({
-    id: row.wallId, text: String(row.text ?? '').trim(), hidden: row.wallHidden === true, state: row.wallAiState ?? '',
+    id: row.wallId, text: String(row.text ?? '').trim(), hidden: row.wallHidden === true, state: row.wallAiState ?? '', likes: Number(row.likes || 0),
   })).filter((comment: Comment) => comment.id && comment.text)
 })
-const wallComments = computed(() => allComments.value.filter(comment => !comment.hidden))
+const wallComments = computed(() => {
+  const visible = allComments.value.filter(comment => !comment.hidden)
+  return ranked.value ? visible.sort((a, b) => b.likes - a.likes || Number(a.id) - Number(b.id)) : visible
+})
 const wallLanes = computed(() => {
   const count = Math.min(4, wallComments.value.length)
   return Array.from({ length: count }, (_, index) => wallComments.value.filter((_, i) => i % count === index))

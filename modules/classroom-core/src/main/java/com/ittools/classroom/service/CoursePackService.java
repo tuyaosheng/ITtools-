@@ -233,7 +233,10 @@ public class CoursePackService {
                     }
                     seq++;
                     Long ref = null;
-                    if (pg.get("refId") instanceof Number && ("QUIZ".equals(type) || "PYTHON".equals(type))) {
+                    boolean inlinePaper = "QUIZ".equals(type) && pg.get("extensions") instanceof Map
+                            && ((Map<?, ?>) pg.get("extensions")).get("quiz") instanceof Map
+                            && ((Map<?, ?>) ((Map<?, ?>) pg.get("extensions")).get("quiz")).get("paper") instanceof Map;
+                    if (!inlinePaper && pg.get("refId") instanceof Number && ("QUIZ".equals(type) || "PYTHON".equals(type))) {
                         String table = "QUIZ".equals(type) ? "paper" : "py_problem";
                         Long n = jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE id = :id AND (teacher_id = :t OR shared)",
                                 p("id", ((Number) pg.get("refId")).longValue(), "t", teacherId), Long.class);

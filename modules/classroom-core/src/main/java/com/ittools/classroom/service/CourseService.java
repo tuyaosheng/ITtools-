@@ -194,10 +194,16 @@ public class CourseService {
         requireOwner(teacherId, courseId);
         String type = validType((String) f.get("pageType"));
         Integer seq = jdbc.queryForObject("SELECT COALESCE(MAX(seq), 0) + 1 FROM course_page WHERE course_id = :c", p("c", courseId), Integer.class);
+        String config = null;
+        Object preset = f.get("surveyWallPreset");
+        if ("SURVEY".equals(type) && ("DANMAKU".equals(preset) || "RANK".equals(preset))) {
+            config = "{\"nameMode\":\"NONE\",\"showResult\":false,\"showAnswer\":false,\"studentWall\":true,\"wallRank\":"
+                    + "RANK".equals(preset) + ",\"items\":[{\"id\":\"comment\",\"qtype\":\"FILL\",\"stem\":\"写下你的一句话看法。\"}]}";
+        }
         Long id = jdbc.queryForObject(
-                "INSERT INTO course_page(course_id, seq, title, page_type, content, link_url, student_visible, score, ref_id, visible_roles) "
-                        + "VALUES (:c, :seq, :title, :type, :content, :link, :vis, :score, :ref, :roles) RETURNING id",
-                pageParams(f).addValue("c", courseId).addValue("seq", seq).addValue("type", type), Long.class);
+                "INSERT INTO course_page(course_id, seq, title, page_type, content, link_url, student_visible, score, ref_id, visible_roles, config) "
+                        + "VALUES (:c, :seq, :title, :type, :content, :link, :vis, :score, :ref, :roles, :cfg) RETURNING id",
+                pageParams(f).addValue("c", courseId).addValue("seq", seq).addValue("type", type).addValue("cfg", config), Long.class);
         return page(id);
     }
 

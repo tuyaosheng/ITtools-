@@ -18,7 +18,15 @@
         <template #header>
           <div class="card-head">
             <span>课程页面（{{ pages.length }}）</span>
-            <el-button v-if="isOwner" size="small" type="primary" @click="newPage">添加页面</el-button>
+            <el-dropdown v-if="isOwner" split-button size="small" type="primary" @click="newPage()" @command="newPage">
+              添加页面
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="DANMAKU">匿名弹幕墙</el-dropdown-item>
+                  <el-dropdown-item command="RANK">论证墙 · 点赞排行榜</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </div>
         </template>
         <el-empty v-if="!pages.length" description="还没有页面" :image-size="50" />
@@ -261,8 +269,10 @@ function select(p: any) {
   current.value = withList(p)
 }
 
-function newPage() {
-  current.value = withList({ title: '新页面', pageType: 'TEXT', content: '', studentVisible: true, score: 0 })
+function newPage(preset?: 'DANMAKU' | 'RANK') {
+  const title = preset === 'RANK' ? '论证墙' : preset === 'DANMAKU' ? '匿名弹幕墙' : '新页面'
+  current.value = withList({ title, pageType: preset ? 'SURVEY' : 'TEXT', content: '', studentVisible: true,
+    score: 0, surveyWallPreset: preset })
 }
 
 async function save() {

@@ -1,6 +1,6 @@
 <template>
   <div v-if="data">
-    <StudentSurveyWall v-if="data.studentWall" :url="url() + '/wall'" />
+    <StudentSurveyWall v-if="data.studentWall" :url="url() + '/wall'" :ranked="data.wallRank" :active="active" />
     <el-empty v-if="!data.items.length" description="教师还没有设置题目" />
     <template v-else>
       <el-alert v-if="data.submitted && !editing" :type="summaryType" :closable="false" show-icon :title="summaryTitle" class="mb">
@@ -47,7 +47,7 @@
             @input="(v: string) => (answers[it.id] = onlyNumber(v))" />
           <el-input v-else v-model="answers[it.id]" type="textarea" :rows="2" maxlength="500" show-word-limit />
         </el-form-item>
-        <el-button type="primary" :loading="sending" :disabled="!active" @click="submit">{{ demo ? '检验演示答案' : data.submitted ? '保存并重新检验' : '提交并检验' }}</el-button>
+        <el-button type="primary" :loading="sending" :disabled="!active" @click="submit">{{ demo ? '检验演示答案' : data.wallRank ? (data.submitted ? '保存发言' : '提交发言') : data.submitted ? '保存并重新检验' : '提交并检验' }}</el-button>
         <el-button v-if="editing" @click="editing = false">取消</el-button>
         <span v-if="!active" class="muted ml">课堂已结束，不能再提交</span>
       </el-form>

@@ -183,7 +183,10 @@ public class ActivityService {
         cfg.put("nameMode", nameMode);
         cfg.put("showResult", !Boolean.FALSE.equals(body.get("showResult")));
         cfg.put("showAnswer", !Boolean.FALSE.equals(body.get("showAnswer")));
-        if ("NONE".equals(nameMode) && Boolean.TRUE.equals(body.get("studentWall"))) cfg.put("studentWall", true);
+        if ("NONE".equals(nameMode) && Boolean.TRUE.equals(body.get("studentWall"))) {
+            cfg.put("studentWall", true);
+            if (Boolean.TRUE.equals(body.get("wallRank"))) cfg.put("wallRank", true);
+        }
         boolean sidebarOnly = body.containsKey("sidebarOnly")
                 ? Boolean.TRUE.equals(body.get("sidebarOnly"))
                 : Boolean.TRUE.equals(existingCfg.get("sidebarOnly"));
@@ -313,6 +316,7 @@ public class ActivityService {
         out.put("submitted", !mine.isEmpty());
         out.put("feedback", buildFeedback(cfg, mine));
         out.put("studentWall", studentWallEnabled(cfg));
+        out.put("wallRank", studentWallEnabled(cfg) && Boolean.TRUE.equals(cfg.get("wallRank")));
         boolean show = !mine.isEmpty() && !Boolean.FALSE.equals(cfg.get("showResult"));
         out.put("results", show ? results(Arrays.asList(lessonId), pageId, cfg, "ALL".equals(cfg.get("nameMode")), false) : null);
         return out;
@@ -332,12 +336,34 @@ public class ActivityService {
         for (Map<String, Object> item : items(cfg)) {
             if ("FILL".equals(item.get("qtype")) && !Boolean.TRUE.equals(item.get("numeric"))) ids.add(String.valueOf(item.get("id")));
         }
-        List<Map<String, Object>> rows = jdbc.queryForList("SELECT CAST(wall_id AS TEXT) AS id, answer FROM survey_answer "
-                        + "WHERE lesson_id = :l AND page_id = :p AND item_id IN (:ids) AND NOT wall_hidden "
-                        + "ORDER BY answered_at DESC, wall_id DESC LIMIT 120",
-                p("l", lessonId, "p", pageId, "ids", ids));
+        boolean ranked = Boolean.TRUE.equals(cfg.get("wallRank"));
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT CAST(a.wall_id AS TEXT) AS id, a.answer"
+                        + (ranked ? ", a.student_id = :s AS mine, EXISTS (SELECT 1 FROM survey_wall_like v WHERE v.wall_id = a.wall_id "
+                            + "AND v.student_id = :s) AS liked, (SELECT COUNT(*) FROM survey_wall_like v WHERE v.wall_id = a.wall_id) AS likes" : "")
+                        + " FROM survey_answer a WHERE a.lesson_id = :l AND a.page_id = :p AND a.item_id IN (:ids) AND NOT a.wall_hidden "
+                        + (ranked ? "ORDER BY likes DESC, a.wall_id" : "ORDER BY a.answered_at DESC, a.wall_id DESC LIMIT 120"),
+                p("l", lessonId, "p", pageId, "ids", ids, "s", studentId));
         for (Map<String, Object> row : rows) row.put("text", parse((String) row.remove("answer")));
         return rows;
+    }
+
+    @Transactional
+    public void likeSurveyWall(Long studentId, Long lessonId, Long pageId, Long wallId) {
+        Map<String, Object> lesson = lessons.requireStudent(studentId, lessonId);
+        lessons.studentPage(studentId, lessonId, pageId);
+        Map<String, Object> cfg = config(pageId);
+        if (!"ACTIVE".equals(lesson.get("status")) || !studentWallEnabled(cfg) || !Boolean.TRUE.equals(cfg.get("wallRank"))) {
+            throw new IllegalArgumentException("当前不能点赞");
+        }
+        List<String> textItems = items(cfg).stream()
+                .filter(it -> "FILL".equals(it.get("qtype")) && !Boolean.TRUE.equals(it.get("numeric")))
+                .map(it -> String.valueOf(it.get("id"))).collect(java.util.stream.Collectors.toList());
+        List<Long> visible = jdbc.queryForList("SELECT wall_id FROM survey_answer WHERE wall_id = :w AND lesson_id = :l "
+                + "AND page_id = :p AND item_id IN (:ids) AND student_id <> :s AND NOT wall_hidden FOR UPDATE",
+                p("w", wallId, "l", lessonId, "p", pageId, "ids", textItems, "s", studentId), Long.class);
+        if (visible.isEmpty()) throw new IllegalArgumentException("这条发言不可点赞");
+        jdbc.update("INSERT INTO survey_wall_like(wall_id,student_id) VALUES (:w,:s) ON CONFLICT DO NOTHING",
+                p("w", wallId, "s", studentId));
     }
 
     /** 提交/修改调查（课堂进行中可修改）。全部题目都要作答。 */
@@ -355,6 +381,13 @@ public class ActivityService {
             String id = String.valueOf(item.get("id"));
             boolean screen = moderate && "FILL".equals(item.get("qtype")) && !Boolean.TRUE.equals(item.get("numeric"));
             try {
+                if ("FILL".equals(item.get("qtype")) && Boolean.TRUE.equals(cfg.get("wallRank"))) {
+                    String next = json.writeValueAsString(normalized.get(id));
+                    List<Long> changed = jdbc.queryForList("SELECT wall_id FROM survey_answer WHERE lesson_id = :l AND page_id = :p "
+                            + "AND item_id = :i AND student_id = :s AND answer <> :a FOR UPDATE",
+                            p("l", lessonId, "p", pageId, "i", id, "s", studentId, "a", next), Long.class);
+                    if (!changed.isEmpty()) jdbc.update("DELETE FROM survey_wall_like WHERE wall_id IN (:ids)", p("ids", changed));
+                }
                 jdbc.update("INSERT INTO survey_answer(lesson_id,page_id,item_id,student_id,answer,wall_hidden,wall_ai_state,wall_ai_at) "
                                 + "VALUES (:l,:p,:i,:s,:a,:screen,CASE WHEN :screen THEN 'PENDING' END,CASE WHEN :screen THEN now() END) "
                                 + "ON CONFLICT (lesson_id,page_id,item_id,student_id) DO UPDATE SET answer=EXCLUDED.answer,answered_at=now(), "
@@ -445,7 +478,10 @@ public class ActivityService {
     /** 统计：判断/单选/多选按选项计数，填空列出内容（按设置附带学生名）。 */
     private Map<String, Object> results(List<Long> lessonIds, Long pageId, Map<String, Object> cfg, boolean withNames, boolean withWall) {
         List<Map<String, Object>> rows = lessonIds.isEmpty() ? new ArrayList<>() : jdbc.queryForList(
-                "SELECT a.item_id, a.answer, a.student_id, a.wall_id, a.wall_hidden, a.wall_ai_state, u.name FROM survey_answer a JOIN users u ON u.id = a.student_id "
+                 "SELECT a.item_id, a.answer, a.student_id, a.wall_id, a.wall_hidden, a.wall_ai_state, u.name"
+                        + (withWall && Boolean.TRUE.equals(cfg.get("wallRank"))
+                            ? ", (SELECT COUNT(*) FROM survey_wall_like v WHERE v.wall_id = a.wall_id) AS likes" : "")
+                        + " FROM survey_answer a JOIN users u ON u.id = a.student_id "
                         + "WHERE a.page_id = :p AND a.lesson_id IN (:ls) ORDER BY u.student_no NULLS LAST, u.name", p("p", pageId, "ls", lessonIds));
         Set<Object> respondents = new HashSet<>();
         Map<String, List<Map<String, Object>>> byItem = new HashMap<>();
@@ -471,6 +507,7 @@ public class ActivityService {
                         t.put("wallId", a.get("wall_id").toString());
                         t.put("wallHidden", a.get("wall_hidden"));
                         t.put("wallAiState", a.get("wall_ai_state"));
+                        if (a.containsKey("likes")) t.put("likes", a.get("likes"));
                     }
                     texts.add(t);
                 }
