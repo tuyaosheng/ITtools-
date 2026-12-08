@@ -63,12 +63,19 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useAuthStore } from '../../stores/auth'
+import { readAnswerDraft, writeAnswerDraft } from '../../utils/answerDraft'
 import SurveyResults from './SurveyResults.vue'
 import SurveyMatch from './SurveyMatch.vue'
 import StudentSurveyWall from './StudentSurveyWall.vue'
 
 const props = defineProps<{ lessonId: number; page: any; lesson?: any; demo?: boolean }>()
 const data = ref<any>(null)
+const auth = useAuthStore()
+const draftKey = computed(() => !props.demo && auth.user?.userId
+  ? `ittools:survey-draft:${auth.user.userId}:${props.lessonId}:${props.page.id}` : '')
+let writingKey = ''
+let applying = false
 const answers = reactive<Record<string, any>>({})
 const editing = ref(false)
 const sending = ref(false)
@@ -133,14 +140,22 @@ function promptFor(item: { prompts?: { when: Record<string, string>; text: strin
 const onlyNumber = (v: string) => v.replace(/[^\d.]/g, '').replace(/\./, '#').replace(/\./g, '').replace('#', '.')
 
 function fill(d: any) {
+  applying = true
   data.value = d
+  for (const id of Object.keys(answers)) delete answers[id]
   for (const it of d.items) answers[it.id] = d.answers[it.id] ?? (it.qtype === 'MULTI' ? [] : '')
+  applying = false
 }
 
 async function submit() {
   sending.value = true
   try {
-    fill(await api.put(url(), props.demo ? answers : { answers }))
+    const target = url()
+    const key = writingKey
+    const saved = await api.put(target, props.demo ? answers : { answers })
+    writeAnswerDraft(key, null)
+    if (url() !== target) return
+    fill(saved)
     editing.value = false
     if (props.demo) {
       ElMessage.success('演示完成')
@@ -160,11 +175,30 @@ async function submit() {
 }
 
 async function load() {
-  editing.value = false
-  fill(await api.get(url()))
+  const target = url()
+  const key = draftKey.value
+  const saved = await api.get(target)
+  if (target !== url() || key !== draftKey.value) return
+  writingKey = ''
+  const draft = active.value ? readAnswerDraft(key) : null
+  editing.value = !!saved.submitted && !!draft
+  fill(saved)
+  if (draft) {
+    for (const it of saved.items) {
+      if (Object.prototype.hasOwnProperty.call(draft, it.id)) answers[it.id] = draft[it.id]
+    }
+  }
+  writingKey = key
 }
 
-watch(() => props.page.id, load)
+watch(answers, () => {
+  if (!applying && active.value && (!data.value?.submitted || editing.value)) writeAnswerDraft(writingKey, answers)
+}, { flush: 'sync' })
+watch(() => [props.lessonId, props.page.id], () => {
+  writingKey = ''
+  data.value = null
+  load()
+})
 onMounted(load)
 </script>
 

@@ -24,7 +24,7 @@
             <template v-if="m.quizTried">{{ m.quizScore ?? 0 }} 分，没达到 {{ data.passScore }} 分</template>
             <template v-else>还没做</template>
           </li>
-          <li v-for="t in m.missingItems" :key="t.title">{{ t.title }}：{{ t.type === 'SURVEY' ? '还没提交' : '还没交，或者分数不够' }}</li>
+          <li v-for="t in m.missingItems" :key="t.title">{{ t.title }}：{{ t.type === 'SURVEY' ? '还未提交或还有错题' : '还没交，或者分数不够' }}</li>
         </ul>
       </div>
       <!-- 配对的搭档组：一组没完成时，另一组能看到对方还差什么 -->

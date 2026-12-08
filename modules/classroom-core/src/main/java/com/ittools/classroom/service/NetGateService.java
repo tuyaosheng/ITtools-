@@ -1,5 +1,8 @@
 package com.ittools.classroom.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ittools.lab.service.NetworkControlService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,7 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -37,13 +42,15 @@ public class NetGateService {
     private final LessonService lessons;
     private final NetworkControlService network;
     private final ApplicationEventPublisher events;
+    private final ObjectMapper json;
 
     public NetGateService(NamedParameterJdbcTemplate jdbc, LessonService lessons, NetworkControlService network,
-                          ApplicationEventPublisher events) {
+                          ApplicationEventPublisher events, ObjectMapper json) {
         this.jdbc = jdbc;
         this.lessons = lessons;
         this.network = network;
         this.events = events;
+        this.json = json;
     }
 
     // ================= 教师：规则与名单 =================
@@ -60,7 +67,7 @@ public class NetGateService {
         return l.get(0);
     }
 
-    /** 本堂课规则要求的页面（id、标题、类型）：作品页要达标，任务单要提交过。按课程页面顺序。 */
+    /** 本堂课规则要求的页面（id、标题、类型）：作品页要达标，任务单要提交并通过检验。按课程页面顺序。 */
     private List<Map<String, Object>> requiredPages(Long lessonId) {
         return jdbc.queryForList("SELECT p.id, p.title, p.page_type AS \"pageType\", p.visible_roles AS \"visibleRoles\" FROM lesson_net_gate_page gp JOIN course_page p ON p.id = gp.page_id "
                 + "WHERE gp.lesson_id = :l ORDER BY p.seq, p.id", p("l", lessonId));
@@ -282,7 +289,7 @@ public class NetGateService {
             m.put("quizScore", q == null ? null : q.get("best_score"));
             m.put("quizTried", q != null && ((Number) q.get("tries")).intValue() > 0);
             m.put("missing", r.get("missing"));
-            // 还差的每一项带上类型：任务单只看交没交，作品还要达到分数
+            // 还差的每一项带上类型：有参考答案的任务单必须答对，作品须达到分数
             List<Map<String, Object>> items = new ArrayList<>();
             @SuppressWarnings("unchecked") List<String> miss = (List<String>) r.get("missing");
             for (Map<String, Object> pg : requiredPages(lessonId)) {
@@ -502,14 +509,63 @@ public class NetGateService {
         return pairs(lessonId);
     }
 
-    /** 已提交的任务单（课堂调查页），"学生id:页面id"。调查要全部填完才能提交，有作答记录就是交过。 */
+    /** 任务单必须完成全部题目，带参考答案的题目还要全部答对。 */
     private Set<String> sheetsDone(Long lessonId) {
-        Set<String> out = new HashSet<>();
-        for (Map<String, Object> r : jdbc.queryForList("SELECT DISTINCT a.student_id, a.page_id FROM survey_answer a "
-                + "JOIN lesson_net_gate_page gp ON gp.lesson_id = a.lesson_id AND gp.page_id = a.page_id WHERE a.lesson_id = :l", p("l", lessonId))) {
-            out.add(r.get("student_id") + ":" + r.get("page_id"));
+        Map<Long, List<Map<String, Object>>> items = new HashMap<>();
+        for (Map<String, Object> row : jdbc.queryForList("SELECT cp.id, cp.config FROM lesson_net_gate_page gp "
+                + "JOIN course_page cp ON cp.id = gp.page_id WHERE gp.lesson_id = :l AND cp.page_type = 'SURVEY'",
+                p("l", lessonId))) {
+            items.put(((Number) row.get("id")).longValue(), surveyItems((String) row.get("config")));
         }
-        return out;
+        if (items.isEmpty()) return new HashSet<>();
+        Map<Long, Map<Long, Map<String, Object>>> answers = new HashMap<>();
+        for (Map<String, Object> row : jdbc.queryForList("SELECT a.student_id, a.page_id, a.item_id, a.answer FROM survey_answer a "
+                + "JOIN lesson_net_gate_page gp ON gp.lesson_id = a.lesson_id AND gp.page_id = a.page_id WHERE a.lesson_id = :l", p("l", lessonId))) {
+            long pageId = ((Number) row.get("page_id")).longValue();
+            long studentId = ((Number) row.get("student_id")).longValue();
+            answers.computeIfAbsent(pageId, k -> new HashMap<>()).computeIfAbsent(studentId, k -> new HashMap<>())
+                    .put((String) row.get("item_id"), surveyValue((String) row.get("answer")));
+        }
+        Set<String> done = new HashSet<>();
+        for (Map.Entry<Long, List<Map<String, Object>>> page : items.entrySet()) {
+            if (page.getValue().isEmpty()) continue;
+            for (Map.Entry<Long, Map<String, Object>> student : answers.getOrDefault(page.getKey(), Collections.emptyMap()).entrySet()) {
+                Map<String, Object> given = student.getValue();
+                boolean passed = page.getValue().stream().allMatch(item -> {
+                    Object answer = given.get(String.valueOf(item.get("id")));
+                    return answer != null && !Boolean.FALSE.equals(SurveyAnswerGrade.judgeAnswer(item, answer));
+                });
+                if (passed) done.add(student.getKey() + ":" + page.getKey());
+            }
+        }
+        return done;
+    }
+
+    private List<Map<String, Object>> surveyItems(String config) {
+        if (config == null) return Collections.emptyList();
+        try {
+            JsonNode items = json.readTree(config).path("items");
+            return items.isArray() ? json.convertValue(items, new TypeReference<List<Map<String, Object>>>() {})
+                    : Collections.emptyList();
+        } catch (IOException e) {
+            return Collections.emptyList();
+        }
+    }
+
+    private Object surveyValue(String value) {
+        try {
+            return json.readValue(value, Object.class);
+        } catch (IOException e) {
+            return value;
+        }
+    }
+
+    /** 提交或订正任务单后，立即按最新作答重新计算开网状态。 */
+    public void onSheetSubmitted(Long lessonId, Long pageId, Long studentId) {
+        boolean required = Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM lesson_net_gate_page gp "
+                + "JOIN lesson_net_gate g ON g.lesson_id = gp.lesson_id WHERE gp.lesson_id=:l AND gp.page_id=:p AND g.enabled)",
+                p("l", lessonId, "p", pageId), Boolean.class));
+        if (required) afterCommit(() -> reconcile(lessonId, studentId));
     }
 
     /** 学生 → 作品页 → 该页的提交（得分、是否被发回）。 */

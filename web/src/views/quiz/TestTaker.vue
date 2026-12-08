@@ -65,11 +65,19 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useAuthStore } from '../../stores/auth'
+import { readAnswerDraft, writeAnswerDraft } from '../../utils/answerDraft'
 import QuestionItem from './QuestionItem.vue'
 import { kindLabel } from './labels'
 
 const props = defineProps<{ loadUrl: string }>()
 const data = ref<any>(null)
+const auth = useAuthStore()
+function keyFor(d: any) {
+  return auth.user?.userId && d?.attempt?.id
+    ? `ittools:quiz-draft:${auth.user.userId}:${d.test.id}:${d.attempt.id}:${d.attempt.started_at}` : ''
+}
+let applying = false
 const answers = reactive<Record<number, any>>({})
 const saving = ref(false)
 const now = ref(Date.now())
@@ -94,25 +102,39 @@ const remainText = computed(() => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 })
 
-function apply(d: any, keepAnswers = false) {
-  data.value = d
-  if (keepAnswers) {
-    d.questions.forEach((q: any) => { if (answers[q.id] === undefined && q.given != null) answers[q.id] = q.given })
+function apply(d: any, keepAnswers = false, restoreDraft = false) {
+  const key = keyFor(d)
+  if (keepAnswers && key === keyFor(data.value) && d.attempt?.status !== 'SUBMITTED') {
+    data.value = d
     return
   }
+  applying = true
+  data.value = d
   Object.keys(answers).forEach(k => delete answers[Number(k)])
-  d.questions.forEach((q: any) => { if (q.given != null) answers[q.id] = q.given })
+  const draft = restoreDraft && d.attempt?.status !== 'SUBMITTED' ? readAnswerDraft(key) : null
+  for (const q of d.questions) {
+    if (draft && Object.prototype.hasOwnProperty.call(draft, q.id)) answers[q.id] = draft[q.id]
+    else if (q.given != null) answers[q.id] = q.given
+  }
+  if (d.attempt?.status === 'SUBMITTED') writeAnswerDraft(key, null)
+  applying = false
 }
 
 async function load(keepAnswers = false) {
-  apply(await api.get(props.loadUrl), keepAnswers)
+  const url = props.loadUrl
+  const current = data.value
+  const loaded = await api.get(url)
+  if (props.loadUrl === url && (!keepAnswers || (data.value === current && !saving.value))) apply(loaded, keepAnswers, true)
 }
 
 async function save(submit: boolean) {
   saving.value = true
   try {
     const list = data.value.questions.map((q: any) => ({ questionId: q.id, answer: answers[q.id] ?? null }))
-    apply(await api.put(`/student/quiz/tests/${data.value.test.id}`, { answers: list, submit }))
+    const key = keyFor(data.value)
+    const result = await api.put(`/student/quiz/tests/${data.value.test.id}`, { answers: list, submit })
+    if (submit) writeAnswerDraft(key, null)
+    apply(result)
     ElMessage.success(submit ? '已提交' : '已暂存')
   } catch (err) {
     ElMessage.error(errMsg(err))
@@ -146,7 +168,13 @@ watch(remainMs, v => {
   if (data.value?.test.timeLimit && data.value?.attempt?.status === 'IN_PROGRESS' && data.value.canEdit && v <= 0) save(true)
 })
 
-watch(() => props.loadUrl, () => load())
+watch(answers, () => {
+  if (!applying && data.value?.canEdit) writeAnswerDraft(keyFor(data.value), answers)
+}, { flush: 'sync' })
+watch(() => props.loadUrl, () => {
+  data.value = null
+  load()
+})
 onMounted(async () => {
   await load()
   timer = window.setInterval(() => { now.value = Date.now() }, 1000)

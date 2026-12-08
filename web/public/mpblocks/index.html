@@ -16,6 +16,7 @@
       <button id="btnSaveAs" title="把程序保存到电脑（.mpcode，Mind+ 也能打开）">另存为</button>
       <button id="btnExtensions" type="button">扩展</button>
       <button id="btnUndo" type="button" title="撤销上一步积木编辑（Ctrl+Z / ⌘Z）" aria-keyshortcuts="Control+Z Meta+Z" disabled>撤销</button>
+      <button id="btnRedo" type="button" title="重做上一次撤销（Ctrl+Y / Ctrl+Shift+Z / ⌘⇧Z）" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" disabled>重做</button>
       <input id="fileInput" type="file" accept=".mpcode,.mp,.sb3,.json" hidden>
     </div>
     <div class="grow"></div>
@@ -87,6 +88,6 @@
 <script src="js/flash.js"></script>
 <script src="vendor/mqtt/mqtt.min.js"></script>
 <script src="js/sim/sim.js?v=20261207-rfid"></script>
-<script src="js/app.js?v=20261207-dict"></script>
+<script src="js/app.js?v=20261208-undo"></script>
 </body>
 </html>

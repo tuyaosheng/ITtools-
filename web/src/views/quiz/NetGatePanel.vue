@@ -17,7 +17,7 @@
             <el-option v-for="p in homeworkPages" :key="p.id" :label="p.title" :value="p.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="还要交的任务单">
+        <el-form-item label="必须完成的任务单">
           <el-select v-model="form.sheetIds" multiple collapse-tags collapse-tags-tooltip clearable class="w260" placeholder="不选则不看任务单" :disabled="saving">
             <el-option v-for="p in surveyPages" :key="p.id" :label="p.title" :value="p.id" />
           </el-select>
@@ -64,7 +64,7 @@
       </div>
       <Hint>启用后，没达标的学生会进入白名单（或断网，看上面的选择），交卷分数 ≥ 达标分数、所选作品每个都达标就自动开网（作品得分优先用老师打的分，否则用自动评分；被发回的不算）；每人可交卷的次数 = 每人机会 + 你额外给的。
         没达标且还有机会的学生，在测验页点“重新作答”重做；机会用完需要你加机会或直接放行。下课后会自动恢复所有人的网络。需要先启用网络控制器。
-        任务单（课堂调查页）只看交没交，不看对错。
+        所选任务单需提交。有参考答案的题目全部答对后才算完成，可订正后重新提交。
         选择“小组全员完成才开网”后，锁定分组才开始按组判定。同组出席的同学都达标才一起开网，没进组的同学请老师安排。手动放行的学生算已完成，手动放行只开他自己的网。
         再打开“作品组内有人交就算”：每个作品页组里有一位出席的同学达标就算全组完成，测验和任务单仍要每人完成。
         课程页设了“只给某角色的组看”时，别的角色的组不用做那一页（表里显示“不用做”）。

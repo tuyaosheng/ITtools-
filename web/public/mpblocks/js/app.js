@@ -245,10 +245,13 @@
     } }]);
   };
   var undoButton = $('btnUndo');
+  var redoButton = $('btnRedo');
   undoButton.hidden = READONLY;
+  redoButton.hidden = READONLY;
 
   function updateUndoButton() {
     undoButton.disabled = READONLY || !workspace.hasUndoStack();
+    redoButton.disabled = READONLY || !workspace.redoStack_.length;
   }
 
   function undoWorkspace(redo) {
@@ -261,6 +264,7 @@
   }
 
   undoButton.onclick = function () { undoWorkspace(false); };
+  redoButton.onclick = function () { undoWorkspace(true); };
 
   window.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || document.fullscreenElement
