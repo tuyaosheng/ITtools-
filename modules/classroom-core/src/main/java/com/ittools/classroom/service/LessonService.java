@@ -359,7 +359,9 @@ public class LessonService {
     @Transactional
     public Map<String, Object> join(Long studentId, Long lessonId, String ip) {
         Map<String, Object> l = requireStudent(studentId, lessonId);
-        if (!"ACTIVE".equals(l.get("status"))) throw new IllegalArgumentException("课堂已结束");
+        // 签到读取预分组和老师批量排组使用同一把课堂锁。
+        String status = jdbc.queryForObject("SELECT status FROM lesson WHERE id = :l FOR UPDATE", p("l", lessonId), String.class);
+        if (!"ACTIVE".equals(status)) throw new IllegalArgumentException("课堂已结束");
         Map<String, Object> ws = lab.workstationByIp(ip);
         String pc = (String) ws.get("pcName");
         Integer group = 0;

@@ -161,7 +161,7 @@ class GroupPairingIT extends AbstractPostgresIT {
             String[] names = {"一号", "二号", "三号", "四号", "五号", "六号"};
             List<HttpHeaders> st = new ArrayList<>();
             for (int i = 0; i < names.length; i++) {
-                call(admin, HttpMethod.POST, "/api/admin/users", map("role", "STUDENT", "name", names[i], "studentNo", "0" + (i + 1),
+                call(admin, HttpMethod.POST, "/api/admin/users", map("role", "STUDENT", "name", names[i], "studentNo", new String[]{"1", "2", "3", "4", "10", "11"}[i],
                         "xjh", "PR000" + i, "classId", classId, "enrollYearId", yearId, "password", "pr-pass-1"));
                 st.add(session("{\"loginType\":\"STUDENT_XJH\",\"xjh\":\"PR000" + i + "\",\"password\":\"pr-pass-1\"}"));
             }
@@ -202,6 +202,11 @@ class GroupPairingIT extends AbstractPostgresIT {
             JsonNode ov = call(t, HttpMethod.POST, tg + "/by-number", map("size", 3, "mode", "INTERLEAVED"));
             assertThat(ov.get("groups").size()).isEqualTo(2);
             assertThat(names(ov.get("groups").get(0))).containsExactly("一号", "三号", "五号");
+            ov = call(t, HttpMethod.POST, tg + "/by-number", map("size", 4, "mode", "CONSECUTIVE"));
+            assertThat(ov.get("maxSize").asInt()).isEqualTo(4);
+            assertThat(ov.get("groups").size()).isEqualTo(2);
+            assertThat(names(ov.get("groups").get(0))).containsExactly("一号", "二号", "三号", "四号");
+            assertThat(names(ov.get("groups").get(1))).containsExactly("五号", "六号");
             ov = call(t, HttpMethod.POST, tg + "/by-number", map("size", 3, "mode", "CONSECUTIVE"));
             assertThat(names(ov.get("groups").get(0))).containsExactly("一号", "二号", "三号");
             assertThat(names(ov.get("groups").get(1))).containsExactly("四号", "五号", "六号");

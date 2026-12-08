@@ -40,12 +40,12 @@
       <span class="vote">
         组长推选 <el-switch :model-value="data.voteOpen" size="small" @change="(v: any) => settings({ voteOpen: v })" />
       </span>
+      <el-button type="primary" plain size="small" @click="byNumVisible = true">按学号快速分组</el-button>
       <el-dropdown trigger="click" @command="moreCmd">
         <el-button size="small">更多操作 ▾</el-button>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item command="autoLeaders">按票数设组长</el-dropdown-item>
-            <el-dropdown-item command="byNumber">按学号分组…</el-dropdown-item>
             <el-dropdown-item command="random">随机分组</el-dropdown-item>
             <el-dropdown-item command="history">加载历史分组</el-dropdown-item>
             <el-dropdown-item command="clear" divided><span class="danger">清空全部分组</span></el-dropdown-item>
@@ -141,20 +141,29 @@
       </div>
     </div>
 
-    <el-dialog v-model="byNumVisible" title="按学号分组" :width="isMobile ? '94%' : '460px'" append-to-body>
+    <el-dialog v-model="byNumVisible" title="按学号快速分组" :width="isMobile ? '94%' : '460px'" append-to-body>
       <el-form label-width="90px">
         <el-form-item label="每组人数"><el-input-number v-model="byNum.size" :min="1" :max="20" /></el-form-item>
         <el-form-item label="排法">
           <el-radio-group v-model="byNum.mode">
-            <el-radio value="CONSECUTIVE">挨着排（1-2-3、4-5-6）</el-radio>
+            <el-radio value="CONSECUTIVE">连续排（{{ byNumConsecutiveExample }}）</el-radio>
             <el-radio value="INTERLEAVED">间隔排（{{ byNumExample }}）</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
-      <div class="muted">全班 {{ total }} 人（含还没进课的）按学号排好，分成 {{ byNumGroups }} 组；除不尽时前几组多一人。还没进课的学生进课后自动在组里。现有分组、组长和角色会被清掉。</div>
+      <div class="muted" v-if="byNumGroups > 30">需要 {{ byNumGroups }} 组。每班最多 30 组，请增加每组人数。</div>
+      <div class="muted" v-else>
+        全班 {{ total }} 人按学号分成 {{ byNumGroups }} 组。
+        <template v-if="byNum.mode === 'CONSECUTIVE' && byNumRemainder">最后一组 {{ byNumRemainder }} 人。</template>
+        <template v-if="byNum.mode === 'INTERLEAVED'">间隔排时各组人数尽量均衡。</template>
+        还没进课的学生签到后会自动入组。
+      </div>
+      <p v-if="data.groups.some((group: any) => group.members.length || group.leaderId || group.role || group.name)" class="muted">
+        确认后会重新排本节课的分组，现有组长、角色和自定义组名会清除。
+      </p>
       <template #footer>
         <el-button @click="byNumVisible = false">取消</el-button>
-        <el-button type="primary" @click="doByNumber">分组</el-button>
+        <el-button type="primary" :loading="byNumBusy" :disabled="!byNum.size || !total || byNumGroups > 30" @click="doByNumber">确认分组</el-button>
       </template>
     </el-dialog>
 
@@ -222,7 +231,16 @@ const pairList = computed(() => {
 const noPair = computed(() => (data.value?.groups || []).filter((g: any) => !g.pairNo))
 const byNumVisible = ref(false)
 const byNum = ref({ size: 3, mode: 'CONSECUTIVE' })
-const byNumGroups = computed(() => Math.max(1, Math.floor(total.value / (byNum.value.size || 1))))
+const byNumBusy = ref(false)
+const byNumSize = computed(() => byNum.value.size || 1)
+const byNumRemainder = computed(() => total.value % byNumSize.value)
+const byNumGroups = computed(() => total.value === 0 ? 0 : byNum.value.mode === 'CONSECUTIVE'
+  ? Math.ceil(total.value / byNumSize.value)
+  : Math.min(30, Math.max(1, Math.floor(total.value / byNumSize.value))))
+const byNumConsecutiveExample = computed(() => {
+  const size = byNumSize.value
+  return size === 1 ? '1、2 各一组' : '1 至 ' + size + ' 一组'
+})
 const byNumExample = computed(() => { const n = byNumGroups.value; return `1、${1 + n}、${1 + 2 * n}` })
 const roleVisible = ref(false)
 const roleForm = ref<any>({})
@@ -262,8 +280,18 @@ async function saveRole() {
 }
 
 async function doByNumber() {
-  await run(api.post(`${base}/by-number`, byNum.value), '已按学号分组')
-  byNumVisible.value = false
+  if (byNumBusy.value || !byNum.value.size || !total.value || byNumGroups.value > 30) return
+  byNumBusy.value = true
+  try {
+    const result = await api.post(base + '/by-number', byNum.value)
+    apply(result, true)
+    byNumVisible.value = false
+    ElMessage.success('已按学号分成 ' + result.groupCount + ' 组')
+  } catch (err) {
+    ElMessage.error(errMsg(err, '按学号分组失败'))
+  } finally {
+    byNumBusy.value = false
+  }
 }
 
 async function load() {
@@ -307,7 +335,6 @@ async function confirm(msg: string) {
 async function moreCmd(c: string) {
   if (c === 'autoLeaders') run(api.post(`${base}/auto-leaders`), '已按票数确定组长')
   else if (c === 'history') openHistory()
-  else if (c === 'byNumber') byNumVisible.value = true
   else if (c === 'random') {
     if (!count.value) { ElMessage.warning('请先填写组数'); return }
     if (await confirm(`把已进课的学生随机均分到 ${count.value} 个组？现有分组和组长会被清空`)) {
