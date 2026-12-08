@@ -9,6 +9,8 @@ import com.ittools.classroom.service.SurveyAnswerGrade;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -36,13 +38,15 @@ public class ActivityService {
     private final LessonService lessons;
     private final CourseService courses;
     private final NetGateService netGate;
+    private final LessonEvents events;
     private final ObjectMapper json = new ObjectMapper();
 
-    public ActivityService(NamedParameterJdbcTemplate jdbc, LessonService lessons, CourseService courses, NetGateService netGate) {
+    public ActivityService(NamedParameterJdbcTemplate jdbc, LessonService lessons, CourseService courses, NetGateService netGate, LessonEvents events) {
         this.jdbc = jdbc;
         this.lessons = lessons;
         this.courses = courses;
         this.netGate = netGate;
+        this.events = events;
     }
 
     // ================= 配置读写 =================
@@ -362,8 +366,17 @@ public class ActivityService {
                 + "AND page_id = :p AND item_id IN (:ids) AND student_id <> :s AND NOT wall_hidden FOR UPDATE",
                 p("w", wallId, "l", lessonId, "p", pageId, "ids", textItems, "s", studentId), Long.class);
         if (visible.isEmpty()) throw new IllegalArgumentException("这条发言不可点赞");
-        jdbc.update("INSERT INTO survey_wall_like(wall_id,student_id) VALUES (:w,:s) ON CONFLICT DO NOTHING",
-                p("w", wallId, "s", studentId));
+        if (jdbc.update("INSERT INTO survey_wall_like(wall_id,student_id) VALUES (:w,:s) ON CONFLICT DO NOTHING",
+                p("w", wallId, "s", studentId)) > 0) notifyWallChanged(lessonId, pageId);
+    }
+
+    private void notifyWallChanged(Long lessonId, Long pageId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                events.toClass(lessonId, "survey-wall-changed", pageId);
+            }
+        });
     }
 
     /** 提交/修改调查（课堂进行中可修改）。全部题目都要作答。 */
@@ -400,6 +413,7 @@ public class ActivityService {
             }
         }
         netGate.onSheetSubmitted(lessonId, pageId, studentId);
+        if (studentWallEnabled(cfg)) notifyWallChanged(lessonId, pageId);
     }
 
     /** 按学生规则检验教师演示的答案，不写入作答记录。 */
@@ -649,6 +663,7 @@ public class ActivityService {
                 p("h", hidden, "l", lessonId, "p", pageId, "w", wallId, "items", textItems)) == 0) {
             throw new IllegalArgumentException("弹幕不存在");
         }
+        if (studentWallEnabled(cfg)) notifyWallChanged(lessonId, pageId);
     }
 
     // ================= 随机抽题 =================

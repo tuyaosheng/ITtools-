@@ -106,6 +106,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useLessonChannel } from '../../api/realtime'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
 import SurveyResults from './SurveyResults.vue'
@@ -174,6 +175,7 @@ function openWall() {
   wallOpen.value = true
 }
 let timer: number | undefined
+let wallRefresh: number | undefined
 let request = 0
 const surveyUrl = computed(() => `/teacher/activity/lessons/${props.lessonId}/pages/${props.page.id}/survey`)
 
@@ -206,7 +208,12 @@ watch(surveyUrl, () => { ++request; wallOpen.value = false; data.value = null; f
 watch(wallItems, allowed => {
   if (wallOpen.value && !allowed.some(item => item.id === wallItemId.value)) wallOpen.value = false
 })
-onBeforeUnmount(() => { ++request; window.clearInterval(timer) })
+useLessonChannel(props.lessonId, false, event => {
+  if (event.type !== 'survey-wall-changed' || event.data !== Number(props.page.id) || scope.value !== 'CLASS') return
+  window.clearTimeout(wallRefresh)
+  wallRefresh = window.setTimeout(load, 120)
+})
+onBeforeUnmount(() => { ++request; window.clearInterval(timer); window.clearTimeout(wallRefresh) })
 </script>
 
 <style scoped>

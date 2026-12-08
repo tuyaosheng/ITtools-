@@ -1,6 +1,7 @@
 <template>
   <div v-if="data">
-    <StudentSurveyWall v-if="data.studentWall" :url="url() + '/wall'" :ranked="data.wallRank" :active="active" />
+    <StudentSurveyWall v-if="data.studentWall && !data.wallRank" :url="url() + '/wall'" :lesson-id="lessonId" :page-id="page.id" />
+    <p v-if="data.wallRank && !data.submitted" class="muted">提交发言后，可以在这里给同学的理由点赞。</p>
     <el-empty v-if="!data.items.length" description="教师还没有设置题目" />
     <template v-else>
       <el-alert v-if="data.submitted && !editing" :type="summaryType" :closable="false" show-icon :title="summaryTitle" class="mb">
@@ -51,6 +52,8 @@
         <el-button v-if="editing" @click="editing = false">取消</el-button>
         <span v-if="!active" class="muted ml">课堂已结束，不能再提交</span>
       </el-form>
+      <StudentSurveyWall v-if="data.studentWall && data.wallRank && data.submitted"
+        :url="url() + '/wall'" :lesson-id="lessonId" :page-id="page.id" ranked :active="active" />
       <template v-if="data.results && !editing">
         <el-divider content-position="left">全班结果</el-divider>
         <SurveyResults :items="data.items" :results="data.results" />

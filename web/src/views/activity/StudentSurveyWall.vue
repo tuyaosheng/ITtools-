@@ -1,38 +1,50 @@
 <template>
-  <el-button class="wall-button" plain @click="open = true">{{ ranked ? '查看论证墙并点赞' : '查看本班匿名弹幕' }}</el-button>
-  <el-dialog v-model="open" :title="ranked ? '本班论证墙' : '本班匿名弹幕'" width="min(680px, 94vw)" append-to-body>
+  <section v-if="ranked" class="rank-wall" aria-label="本班论证墙">
+    <header>
+      <h3>本班论证墙</h3>
+      <span>{{ comments.length }} 条发言</span>
+    </header>
     <el-alert v-if="error" :title="error" type="warning" :closable="false" />
-    <el-empty v-else-if="!comments.length" description="暂时没有展示中的弹幕" />
-    <ol v-else-if="ranked" class="rank-list">
+    <ol v-if="comments.length" class="rank-list">
       <li v-for="comment in comments" :key="comment.id">
         <span>{{ comment.text }} <small v-if="comment.mine">（我的发言）</small></span>
         <el-button size="small" plain :type="comment.liked ? 'primary' : 'default'"
-          :disabled="!active || comment.mine || comment.liked || pending === comment.id" @click="like(comment.id)">
+          :disabled="!active || comment.mine || comment.liked || pending.has(comment.id)" @click="like(comment.id)">
           {{ comment.liked ? '已点赞' : '点赞' }} · {{ comment.likes }}
         </el-button>
       </li>
     </ol>
-    <template v-else>
-      <el-button text @click="paused = !paused">{{ paused ? '继续滚动' : '暂停滚动' }}</el-button>
-      <div class="student-wall" :class="{ paused }">
-        <div v-for="(lane, i) in lanes" :key="i" class="lane">
-          <div class="track" :style="{ animationDuration: (14 + lane.length * 6 + i * 2) + 's' }">
-            <span v-for="comment in lane" :key="comment.id">{{ comment.text }}</span>
+    <el-empty v-else :image-size="56" description="同学的发言提交后会显示在这里" />
+  </section>
+  <template v-else>
+    <el-button class="wall-button" plain @click="open = true">查看本班匿名弹幕</el-button>
+    <el-dialog v-model="open" title="本班匿名弹幕" width="min(680px, 94vw)" append-to-body>
+      <el-alert v-if="error" :title="error" type="warning" :closable="false" />
+      <el-empty v-else-if="!comments.length" description="暂时没有展示中的弹幕" />
+      <template v-else>
+        <el-button text @click="paused = !paused">{{ paused ? '继续滚动' : '暂停滚动' }}</el-button>
+        <div class="student-wall" :class="{ paused }">
+          <div v-for="(lane, i) in lanes" :key="i" class="lane">
+            <div class="track" :style="{ animationDuration: (14 + lane.length * 6 + i * 2) + 's' }">
+              <span v-for="comment in lane" :key="comment.id">{{ comment.text }}</span>
+            </div>
           </div>
         </div>
-      </div>
-    </template>
-  </el-dialog>
+      </template>
+    </el-dialog>
+  </template>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { api, errMsg } from '../../api/client'
+import { useLessonChannel } from '../../api/realtime'
 
-const props = defineProps<{ url: string; ranked?: boolean; active?: boolean }>()
+const props = defineProps<{ url: string; lessonId: number; pageId: number; ranked?: boolean; active?: boolean }>()
 const comments = ref<{ id: string; text: string; mine?: boolean; liked?: boolean; likes?: number }[]>([])
-const pending = ref('')
+const pending = reactive(new Set<string>())
 const open = ref(false)
+const visible = computed(() => props.ranked || open.value)
 const paused = ref(false)
 const error = ref('')
 const lanes = computed(() => {
@@ -40,20 +52,23 @@ const lanes = computed(() => {
   return Array.from({ length: n }, (_, i) => comments.value.filter((_, j) => j % n === i))
 })
 let timer: number | undefined
+let refresh: number | undefined
+let request = 0
 
 async function load() {
-  const url = props.url
+  if (!visible.value) return
+  const version = ++request
   try {
-    const rows = await api.get(url)
-    if (open.value && props.url === url) { comments.value = rows; error.value = '' }
+    const rows = await api.get(props.url)
+    if (version === request) { comments.value = rows; error.value = '' }
   } catch (e) {
-    if (open.value && props.url === url) error.value = errMsg(e)
+    if (version === request) error.value = errMsg(e)
   }
 }
 
 async function like(id: string) {
-  if (pending.value) return
-  pending.value = id
+  if (pending.has(id)) return
+  pending.add(id)
   const url = props.url
   try {
     await api.put(`${url}/${id}/like`, {})
@@ -61,26 +76,39 @@ async function like(id: string) {
   } catch (e) {
     if (url === props.url) error.value = errMsg(e)
   } finally {
-    pending.value = ''
+    pending.delete(id)
   }
 }
 
-watch(open, value => {
+watch([visible, () => props.url], ([show]) => {
+  ++request
   window.clearInterval(timer)
   comments.value = []
   error.value = ''
   paused.value = false
-  if (value) { load(); timer = window.setInterval(load, 5000) }
+  if (show) { load(); timer = window.setInterval(load, 5000) }
+}, { immediate: true })
+
+useLessonChannel(props.lessonId, false, event => {
+  if (!visible.value || event.type !== 'survey-wall-changed' || event.data !== Number(props.pageId)) return
+  window.clearTimeout(refresh)
+  refresh = window.setTimeout(load, 120)
 })
-watch(() => props.url, () => { open.value = false })
-onBeforeUnmount(() => window.clearInterval(timer))
+onBeforeUnmount(() => {
+  ++request
+  window.clearInterval(timer)
+  window.clearTimeout(refresh)
+})
 </script>
 
 <style scoped>
-.rank-list { display: grid; gap: 8px; padding-left: 25px; }
-.rank-list li { padding: 8px 0; border-bottom: 1px solid var(--el-border-color-lighter); }
-.rank-list li > span { overflow-wrap: anywhere; margin-right: 10px; }
-.rank-list small { color: var(--el-text-color-secondary); }
+.rank-wall { margin-top: 18px; padding: 16px; border: 1px solid var(--el-border-color-lighter); border-radius: 8px; background: var(--el-bg-color); }
+.rank-wall header, .rank-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rank-wall header h3 { margin: 0; }
+.rank-wall header > span, .rank-list small { color: var(--el-text-color-secondary); }
+.rank-list { display: grid; gap: 8px; padding: 0; margin: 12px 0 0; list-style: none; }
+.rank-list li { padding: 10px 0; border-top: 1px solid var(--el-border-color-lighter); }
+.rank-list li > span { overflow-wrap: anywhere; }
 .wall-button { margin: 4px 0 12px; }
 .student-wall { background: #172337; color: white; border-radius: 8px; padding: 12px 0; }
 .lane { overflow: hidden; padding: 5px 0; }

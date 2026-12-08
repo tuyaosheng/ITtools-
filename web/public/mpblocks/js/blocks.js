@@ -439,6 +439,19 @@
 
   // 字典每一行有两个独立的值插槽。增删最后一行时保留前面所有连接。
   function dictionaryBlock() {
+    var renderCompute = Blockly.BlockSvg.prototype.renderCompute_;
+    Blockly.BlockSvg.prototype.renderCompute_ = function (iconsWidth) {
+      var rows = renderCompute.call(this, iconsWidth);
+      if (this.type !== 'dictionary_init' || this.count_ < 2) return rows;
+      // The top and bottom controls sit inside the curved reporter ends.
+      var endInset = 9 * Blockly.BlockSvg.GRID_UNIT;
+      rows[0].paddingStart += endInset;
+      rows[rows.length - 1].paddingStart += endInset;
+      var keys = this.inputList.filter(function (input) { return /^DICTIONARY_KEY_\d+$/.test(input.name); });
+      var width = Math.max.apply(null, keys.map(function (input) { return input.renderWidth || 0; }));
+      keys.forEach(function (input) { input.renderWidth = width; });
+      return rows;
+    };
     Blockly.Blocks.dictionary_init = {
       init: function () {
         var block = this;
@@ -470,11 +483,11 @@
             var key = this.appendValueInput('DICTIONARY_KEY_' + i);
             var colon = this.appendDummyInput('COLON_' + i).appendField(':');
             var value = this.appendValueInput('DICTIONARY_VALUE_' + i);
-            key.mpRowBreak = i > 0;
             this.moveInputBefore(key.name, 'ADD_DELETE_ROW');
             this.moveInputBefore(colon.name, 'ADD_DELETE_ROW');
             this.moveInputBefore(value.name, 'ADD_DELETE_ROW');
           }
+          for (var row = 0; row < count; row++) this.getInput('DICTIONARY_KEY_' + row).mpRowBreak = count > 1;
           this.getInput('ADD_DELETE_ROW').mpRowBreak = count > 1;
           this.inputsInline = count <= 1;
           if (inputValue && !this.isInsertionMarker()) {
