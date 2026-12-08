@@ -89,8 +89,13 @@ async function copyGroupTopic() {
 
 const root = ref<HTMLElement>()
 watchEffect(() => {
-  // v-html 插入的图片需要单独加入键盘导航。
   if (!props.page.content || !root.value) return
+  root.value.querySelectorAll<HTMLAnchorElement>('.rich a[href]').forEach(link => {
+    if (!['http:', 'https:'].includes(link.protocol) || link.origin === window.location.origin) return
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+  })
+  // v-html 插入的图片需要单独加入键盘导航。
   root.value.querySelectorAll<HTMLImageElement>('.rich img').forEach(img => {
     if (img.closest('a')) return
     img.tabIndex = 0
