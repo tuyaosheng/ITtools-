@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>图形化编程 · 掌控板</title>
-<link rel="stylesheet" href="css/app.css?v=20261209-autosubmit">
+<link rel="stylesheet" href="css/app.css?v=20261209-serial-settings">
 </head>
 <body>
 <div id="app">
@@ -55,9 +55,29 @@
     <aside id="simPane" class="sim-pane" hidden></aside>
   </main>
   <section id="serialPane" class="serial-pane" hidden>
-    <div class="pane-head"><span id="outTitle">掌控板输出</span> <button id="btnClear" class="mini">清空</button>
+    <div class="pane-head">
+      <span id="outTitle">掌控板输出</span>
+      <span class="serial-setting"><label for="serialFontSize">字号</label>
+        <select id="serialFontSize">
+          <option value="14">14 px</option>
+          <option value="16" selected>16 px</option>
+          <option value="18">18 px</option>
+          <option value="20">20 px</option>
+          <option value="24">24 px</option>
+        </select>
+      </span>
+      <span class="serial-setting"><label for="serialHeight">高度</label>
+        <select id="serialHeight">
+          <option value="180">紧凑</option>
+          <option value="270" selected>标准</option>
+          <option value="360">加高</option>
+          <option value="480">更高</option>
+        </select>
+      </span>
+      <button id="btnClear" class="mini">清空</button>
       <span class="grow"></span>
-      <input id="serialInput" placeholder="发送给掌控板（回车）"></div>
+      <input id="serialInput" placeholder="发送给掌控板（回车）">
+    </div>
     <pre id="serialOut"></pre>
   </section>
 </div>
@@ -93,6 +113,6 @@
 <script src="vendor/mqtt/mqtt.min.js"></script>
 <script src="js/sim/sim.js?v=20261207-rfid"></script>
 <script src="js/work-sync.js?v=20261209-autosubmit"></script>
-<script src="js/app.js?v=20261209-autosubmit"></script>
+<script src="js/app.js?v=20261209-serial-settings"></script>
 </body>
 </html>

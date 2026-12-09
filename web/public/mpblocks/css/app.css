@@ -31,10 +31,17 @@ button.mini { margin-left: auto; height: 22px; padding: 0 8px; font-size: 12px; 
 #code { flex: 1; margin: 0; padding: 8px 10px; overflow: auto; font: 12px/1.5 Consolas, "Courier New", monospace; white-space: pre; color: #24292e; background: #fff; }
 .warn { padding: 6px 10px; background: #fff4e5; color: #b26a00; font-size: 12px; border-top: 1px solid #ffd8a8; }
 .serial-pane[hidden] { display: none; }
-.serial-pane { height: 180px; flex: none; display: flex; flex-direction: column; border-top: 1px solid #ddd; background: #1e1e1e; color: #ddd; }
-.serial-pane .pane-head { background: #2b2b2b; color: #eee; border-bottom: 1px solid #333; }
-.serial-pane input { width: 260px; height: 24px; border: 1px solid #555; background: #111; color: #eee; padding: 0 6px; border-radius: 4px; }
-#serialOut { flex: 1; margin: 0; padding: 6px 10px; overflow: auto; font: 12px/1.4 Consolas, monospace; white-space: pre-wrap; }
+#app:has(.serial-pane:not([hidden])) .main { min-height: 80px; }
+.serial-pane { height: var(--serial-height, min(270px, 45vh)); flex: 0 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; border-top: 1px solid #ddd; background: #1e1e1e; color: #ddd; }
+.serial-pane .pane-head { flex: none; flex-wrap: wrap; background: #2b2b2b; color: #eee; border-bottom: 1px solid #333; font-size: 14px; }
+.serial-setting { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 400; }
+.serial-setting select { height: 28px; padding: 0 4px; border: 1px solid #777; border-radius: 4px; background: #222; color: #eee; font: inherit; }
+.serial-pane input { width: min(260px, 100%); min-width: 0; height: 30px; border: 1px solid #555; background: #111; color: #eee; padding: 0 8px; border-radius: 4px; font-size: 14px; }
+#serialOut { flex: 1; min-height: 0; margin: 0; padding: 8px 12px; overflow: auto; font: var(--serial-font-size, 16px)/1.55 Consolas, "Microsoft YaHei", monospace; white-space: pre-wrap; }
+@media (max-width: 520px) {
+  .serial-pane .pane-head .grow { display: none; }
+  .serial-pane input { flex: 1 1 130px; }
+}
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 1000; }
 .modal[hidden] { display: none; }
 .dialog { background: #fff; border-radius: 10px; width: min(520px, 94vw); max-height: calc(100% - 24px); display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
