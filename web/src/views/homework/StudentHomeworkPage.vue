@@ -233,14 +233,14 @@ function autoCover() {
 }
 // 置顶自由悬浮任务单：可拖动位置与拉边角缩放，并记住窗口位置
 const TASK_WIN_KEY = 'mpb.taskWin'
-const MIN_WIN_W = 260
+const MIN_WIN_W = 300
 const MIN_WIN_H = 200
 const taskWinRef = ref<HTMLElement>()
 const dragging = ref(false)
 function defaultTaskWin() {
   const vw = window.innerWidth || 1280
   const vh = window.innerHeight || 720
-  const w = Math.min(390, Math.max(MIN_WIN_W, Math.round(vw * 0.3)))
+  const w = Math.min(390, Math.max(MIN_WIN_W, Math.round(vw * 0.34)))
   const h = Math.min(620, Math.max(280, vh - 120))
   return { x: Math.max(12, vw - w - 18), y: 82, w, h }
 }
@@ -494,9 +494,10 @@ onMounted(load)
   touch-action: none;
 }
 .task-float.folded .task-head { border-bottom: 0; padding: 6px 12px; }
+.task-head b, .drag-grip, .task-head .el-button { white-space: nowrap; flex-shrink: 0; }
 .drag-grip { color: var(--el-color-primary); font-weight: 700; letter-spacing: -1px; font-size: 13px; }
 .task-head .grow { flex: 1; }
-.task-title { font-size: 14px; color: var(--el-text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.task-title { font-size: 14px; color: var(--el-text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .task-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
 .rz { position: absolute; z-index: 5; touch-action: none; }
 .rz-n { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }

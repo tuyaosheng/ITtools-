@@ -116,7 +116,7 @@ onBeforeUnmount(() => {
 .rank-wall header h3 { margin: 0; }
 .wall-stats { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--el-text-color-secondary); font-size: 13px; }
 .vote-quota { color: var(--el-color-primary); font-weight: 500; }
-.rank-list small { color: var(--el-text-color-secondary); }
+.rank-list small { color: var(--el-text-color-secondary); white-space: nowrap; }
 .rank-list { display: grid; gap: 8px; padding: 0; margin: 12px 0 0; list-style: none; }
 .rank-list li { padding: 10px 0; border-top: 1px solid var(--el-border-color-lighter); }
 .rank-list li > span { overflow-wrap: anywhere; }
