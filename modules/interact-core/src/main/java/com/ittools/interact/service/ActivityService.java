@@ -210,9 +210,32 @@ public class ActivityService {
         Object rawAiChat = body.containsKey("aiChat") ? body.get("aiChat") : existingCfg.get("aiChat");
         Map<String, Object> aiChat = normalizeAiChat(rawAiChat);
         if (aiChat != null) cfg.put("aiChat", aiChat);
+        Object rawEmbedUrl = body.containsKey("embedUrl") ? body.get("embedUrl") : existingCfg.get("embedUrl");
+        String embedUrl = normalizeEmbedUrl(rawEmbedUrl);
+        if (!embedUrl.isEmpty()) {
+            cfg.put("embedUrl", embedUrl);
+            Object rawEmbedTitle = body.containsKey("embedTitle") ? body.get("embedTitle") : existingCfg.get("embedTitle");
+            String embedTitle = rawEmbedTitle == null ? "" : String.valueOf(rawEmbedTitle).trim();
+            if (embedTitle.length() > 60) throw new IllegalArgumentException("嵌入窗口标题不能超过 60 字");
+            if (!embedTitle.isEmpty()) cfg.put("embedTitle", embedTitle);
+        }
         cfg.put("items", out);
         saveConfig(pageId, cfg);
         return cfg;
+    }
+
+    private static String normalizeEmbedUrl(Object raw) {
+        if (raw == null) return "";
+        String url = String.valueOf(raw).trim();
+        if (url.isEmpty()) return "";
+        if (url.length() > 1000) throw new IllegalArgumentException("嵌入网页地址不能超过 1000 字");
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            throw new IllegalArgumentException("嵌入网页地址须以 http:// 或 https:// 开头");
+        }
+        if (url.chars().anyMatch(c -> Character.isWhitespace(c) || Character.isISOControl(c))) {
+            throw new IllegalArgumentException("嵌入网页地址格式无效");
+        }
+        return url;
     }
 
     private static int normalizeWallMaxVotes(Object raw) {
@@ -403,6 +426,12 @@ public class ActivityService {
         out.put("wallMaxVotes", wallRank ? wallMaxVotesOf(cfg) : 0);
         Map<String, Object> aiChat = studentVisibleAiChat(cfg);
         if (aiChat != null) out.put("aiChat", aiChat);
+        String embedUrl = normalizeEmbedUrl(cfg.get("embedUrl"));
+        if (!embedUrl.isEmpty()) {
+            out.put("embedUrl", embedUrl);
+            String embedTitle = cfg.get("embedTitle") == null ? "" : String.valueOf(cfg.get("embedTitle")).trim();
+            out.put("embedTitle", embedTitle.isEmpty() ? "外部学习网页" : embedTitle);
+        }
         boolean show = !mine.isEmpty() && !Boolean.FALSE.equals(cfg.get("showResult"));
         out.put("results", show ? results(Arrays.asList(lessonId), pageId, cfg, "ALL".equals(cfg.get("nameMode")), false) : null);
         return out;

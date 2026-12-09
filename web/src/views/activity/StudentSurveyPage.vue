@@ -4,9 +4,25 @@
     <p v-if="data.wallRank && !data.submitted" class="muted">提交发言后，可以在这里给同学的理由点赞。</p>
     <el-empty v-if="!data.items.length" description="教师还没有设置题目" />
     <template v-else>
-      <div class="survey-workspace" :class="{ 'has-ai': data.aiChat?.enabled }">
-        <SurveyAiChat v-if="data.aiChat?.enabled" :lesson-id="lessonId" :page-id="page.id"
-          :active="active" :demo="demo" :preset="data.aiChat" class="workspace-ai" />
+      <div class="survey-workspace" :class="{ 'has-ai': hasLeftHelper }">
+        <div v-if="hasLeftHelper" class="workspace-ai">
+          <el-segmented v-if="data.aiChat?.enabled && data.embedUrl" v-model="helperTab" :options="helperTabs" size="small" class="helper-switch" />
+          <SurveyAiChat v-if="data.aiChat?.enabled && (!data.embedUrl || helperTab === 'ai')"
+            :lesson-id="lessonId" :page-id="page.id" :active="active" :demo="demo" :preset="data.aiChat" />
+          <section v-if="data.embedUrl && (!data.aiChat?.enabled || helperTab === 'embed')" class="embed-card" aria-label="嵌入外部网页">
+            <header class="embed-head">
+              <h3>{{ data.embedTitle || '外部学习网页' }}</h3>
+              <div class="embed-actions">
+                <el-link type="primary" :href="data.embedUrl" target="_blank" rel="noopener noreferrer">在新窗口打开</el-link>
+                <el-button size="small" text @click="embedCollapsed = !embedCollapsed">{{ embedCollapsed ? '展开' : '收起' }}</el-button>
+              </div>
+            </header>
+            <div v-show="!embedCollapsed" class="embed-body">
+              <p class="embed-tip">若下方网页因安全限制无法显示或需要登录，请点右上角「在新窗口打开」。</p>
+              <iframe :src="data.embedUrl" class="embed-frame" referrerpolicy="no-referrer" />
+            </div>
+          </section>
+        </div>
 
         <div class="workspace-main">
           <el-alert v-if="data.submitted && !editing" :type="summaryType" :closable="false" show-icon :title="summaryTitle" class="mb">
@@ -94,6 +110,13 @@ let applying = false
 const answers = reactive<Record<string, any>>({})
 const editing = ref(false)
 const sending = ref(false)
+const helperTab = ref<'ai' | 'embed'>('ai')
+const embedCollapsed = ref(false)
+const helperTabs = [
+  { label: '平台 AI 助手', value: 'ai' },
+  { label: '外部网页', value: 'embed' }
+]
+const hasLeftHelper = computed(() => !!(data.value?.aiChat?.enabled || data.value?.embedUrl))
 const active = computed(() => props.demo || props.lesson?.status !== 'ENDED')
 const letter = (j: number) => String.fromCharCode(65 + j)
 const url = () => props.demo
@@ -224,6 +247,28 @@ onMounted(load)
   gap: 16px;
   align-items: start;
 }
+.workspace-ai { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.helper-switch { align-self: flex-start; }
+.embed-card {
+  border: 1px solid var(--el-border-color);
+  border-radius: 10px;
+  background: var(--el-bg-color);
+  overflow: hidden;
+}
+.embed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--el-fill-color-light);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.embed-head h3 { margin: 0; font-size: 15px; }
+.embed-actions { display: flex; align-items: center; gap: 8px; }
+.embed-body { display: flex; flex-direction: column; }
+.embed-tip { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--el-text-color-secondary); border-bottom: 1px solid var(--el-border-color-lighter); }
+.embed-frame { width: 100%; height: 520px; border: 0; background: #fff; }
 .workspace-main { min-width: 0; }
 .form { max-width: 720px; }
 .form :deep(.el-form-item__label), .form :deep(.el-radio__label), .form :deep(.el-checkbox__label) {

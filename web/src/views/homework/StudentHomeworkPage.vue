@@ -21,12 +21,15 @@
         <div class="mpb-row">
         <!-- 同源 iframe：串口权限要显式放行，否则连不上掌控板 -->
         <iframe ref="mpbFrame" :src="mpbSrc" class="mpb-frame" @load="requestRfidUid" :class="{ dragging }" allow="serial; fullscreen; clipboard-write" />
-        <div v-if="task?.title && !taskFolded" class="task-resizer" title="拖动调整任务单宽度" @mousedown.prevent="startDrag" />
-        <!-- 老师在作品页设置里选了任务单：右边一栏看步骤、填读数，不用切换页面 -->
-        <aside v-if="task?.title" class="task" :class="{ folded: taskFolded }" :style="taskFolded ? undefined : { width: taskW + 'px' }">
-          <div class="task-head">
-            <template v-if="!taskFolded"><b>任务单</b><span class="task-title">{{ task.title }}</span><span class="grow" /></template>
-            <el-button size="small" text @click="taskFolded = !taskFolded">{{ taskFolded ? '任务单 ◀' : '收起 ▶' }}</el-button>
+        <!-- 自由悬浮置顶任务单：可拖动位置、拉边角缩放，始终固定在前台显示 -->
+        <aside v-if="task?.title" ref="taskWinRef" class="task task-float" :class="{ folded: taskFolded, interacting: dragging }" :style="taskWinStyle" aria-label="置顶任务单窗口">
+          <div class="task-head" title="按住此处拖动任务单位置" @pointerdown="startMove">
+            <span class="drag-grip" aria-hidden="true">⋮⋮</span>
+            <b>任务单</b>
+            <span v-if="!taskFolded" class="task-title">{{ task.title }}</span>
+            <span class="grow" />
+            <el-button v-if="!taskFolded" size="small" text title="回到默认右侧位置与大小" @pointerdown.stop @click="resetTaskWin">复位</el-button>
+            <el-button size="small" text @pointerdown.stop @click="toggleTaskFold">{{ taskFolded ? '展开' : '收起' }}</el-button>
           </div>
           <div v-show="!taskFolded" class="task-body">
             <el-alert v-if="task.missing" type="warning" :closable="false" title="找不到这个任务单页面，请告诉老师" />
@@ -44,6 +47,16 @@
               <StudentQuizPage v-else-if="taskPage.pageType === 'QUIZ'" :lesson-id="lessonId" :page="taskPage" />
             </template>
           </div>
+          <template v-if="!taskFolded">
+            <div class="rz rz-n" @pointerdown.stop.prevent="startResize($event, 'n')" />
+            <div class="rz rz-s" @pointerdown.stop.prevent="startResize($event, 's')" />
+            <div class="rz rz-w" @pointerdown.stop.prevent="startResize($event, 'w')" />
+            <div class="rz rz-e" @pointerdown.stop.prevent="startResize($event, 'e')" />
+            <div class="rz rz-nw" @pointerdown.stop.prevent="startResize($event, 'nw')" />
+            <div class="rz rz-ne" @pointerdown.stop.prevent="startResize($event, 'ne')" />
+            <div class="rz rz-sw" @pointerdown.stop.prevent="startResize($event, 'sw')" />
+            <div class="rz rz-se" title="拖动调整任务单大小" @pointerdown.stop.prevent="startResize($event, 'se')" />
+          </template>
         </aside>
         </div>
       </div>
@@ -216,29 +229,131 @@ function autoCover() {
   let off = false
   try { off = sessionStorage.getItem(COVER_KEY) === '1' } catch { /* 无痕 */ }
   const w = mpbWrap.value?.clientWidth || 0
-  const need = 760 + (task.value?.title && !taskFolded.value ? taskW.value : 0)
-  if (!off && w && w < need) cover.value = true
+  if (!off && w && w < 760) cover.value = true
 }
-// 任务单宽度可拖动
-const taskW = ref(380)
-try { const v = Number(localStorage.getItem('mpb.taskW')); if (v >= 240 && v <= 900) taskW.value = v } catch { /* 无痕 */ }
+// 置顶自由悬浮任务单：可拖动位置与拉边角缩放，并记住窗口位置
+const TASK_WIN_KEY = 'mpb.taskWin'
+const MIN_WIN_W = 260
+const MIN_WIN_H = 200
+const taskWinRef = ref<HTMLElement>()
 const dragging = ref(false)
-function startDrag(e: MouseEvent) {
-  const x0 = e.clientX, w0 = taskW.value
-  dragging.value = true
-  const move = (ev: MouseEvent) => {
-    const max = Math.max(260, (mpbWrap.value?.clientWidth || 1200) - 420)
-    taskW.value = Math.min(max, Math.max(240, w0 + (x0 - ev.clientX)))
-  }
-  const up = () => {
-    dragging.value = false
-    window.removeEventListener('mousemove', move)
-    window.removeEventListener('mouseup', up)
-    try { localStorage.setItem('mpb.taskW', String(taskW.value)) } catch { /* 无痕 */ }
-  }
-  window.addEventListener('mousemove', move)
-  window.addEventListener('mouseup', up)
+function defaultTaskWin() {
+  const vw = window.innerWidth || 1280
+  const vh = window.innerHeight || 720
+  const w = Math.min(390, Math.max(MIN_WIN_W, Math.round(vw * 0.3)))
+  const h = Math.min(620, Math.max(280, vh - 120))
+  return { x: Math.max(12, vw - w - 18), y: 82, w, h }
 }
+const taskWin = ref(defaultTaskWin())
+function clampTaskWin() {
+  const vw = window.innerWidth || 1280
+  const vh = window.innerHeight || 720
+  const maxW = Math.max(MIN_WIN_W, vw - 24)
+  const maxH = Math.max(MIN_WIN_H, vh - 24)
+  const w = Math.min(maxW, Math.max(MIN_WIN_W, Math.round(taskWin.value.w)))
+  const h = Math.min(maxH, Math.max(MIN_WIN_H, Math.round(taskWin.value.h)))
+  const visibleW = taskFolded.value ? 150 : w
+  const x = Math.min(Math.max(8, vw - Math.min(visibleW, 180)), Math.max(8, Math.round(taskWin.value.x)))
+  const y = Math.min(Math.max(8, vh - 46), Math.max(8, Math.round(taskWin.value.y)))
+  taskWin.value = { x, y, w, h }
+}
+try {
+  const raw = localStorage.getItem(TASK_WIN_KEY)
+  if (raw) {
+    const saved = JSON.parse(raw)
+    if (saved && [saved.x, saved.y, saved.w, saved.h].every((n: any) => typeof n === 'number' && isFinite(n))) {
+      taskWin.value = { x: saved.x, y: saved.y, w: saved.w, h: saved.h }
+    }
+  }
+} catch { /* 无痕 */ }
+function saveTaskWin() {
+  try { localStorage.setItem(TASK_WIN_KEY, JSON.stringify(taskWin.value)) } catch { /* 无痕 */ }
+}
+function resetTaskWin() {
+  taskFolded.value = false
+  taskWin.value = defaultTaskWin()
+  clampTaskWin()
+  saveTaskWin()
+}
+function toggleTaskFold() {
+  taskFolded.value = !taskFolded.value
+  clampTaskWin()
+}
+const taskWinStyle = computed(() => {
+  const base: Record<string, string> = {
+    left: `${taskWin.value.x}px`,
+    top: `${taskWin.value.y}px`
+  }
+  if (!taskFolded.value) {
+    base.width = `${taskWin.value.w}px`
+    base.height = `${taskWin.value.h}px`
+  }
+  return base
+})
+function startMove(e: PointerEvent) {
+  if (e.button !== 0) return
+  e.preventDefault()
+  const x0 = e.clientX, y0 = e.clientY
+  const startX = taskWin.value.x, startY = taskWin.value.y
+  dragging.value = true
+  const onMove = (ev: PointerEvent) => {
+    const vw = window.innerWidth || 1280
+    const vh = window.innerHeight || 720
+    const curW = taskFolded.value ? (taskWinRef.value?.offsetWidth || 150) : taskWin.value.w
+    const nextX = Math.min(Math.max(8, vw - Math.min(curW, 120)), Math.max(8 - curW + 120, startX + (ev.clientX - x0)))
+    const nextY = Math.min(Math.max(8, vh - 44), Math.max(8, startY + (ev.clientY - y0)))
+    taskWin.value = { ...taskWin.value, x: Math.round(nextX), y: Math.round(nextY) }
+  }
+  const onUp = () => {
+    dragging.value = false
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
+    saveTaskWin()
+  }
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
+}
+function startResize(e: PointerEvent, dir: 'n' | 's' | 'w' | 'e' | 'nw' | 'ne' | 'sw' | 'se') {
+  if (e.button !== 0) return
+  const x0 = e.clientX, y0 = e.clientY
+  const { x: sx, y: sy, w: sw, h: sh } = taskWin.value
+  dragging.value = true
+  const onMove = (ev: PointerEvent) => {
+    const vw = window.innerWidth || 1280
+    const vh = window.innerHeight || 720
+    const dx = ev.clientX - x0
+    const dy = ev.clientY - y0
+    let nx = sx, ny = sy, nw = sw, nh = sh
+    if (dir.includes('e')) nw = Math.min(vw - sx - 8, Math.max(MIN_WIN_W, sw + dx))
+    if (dir.includes('s')) nh = Math.min(vh - sy - 8, Math.max(MIN_WIN_H, sh + dy))
+    if (dir.includes('w')) {
+      const clampedDx = Math.min(sw - MIN_WIN_W, Math.max(8 - sx, dx))
+      nx = sx + clampedDx
+      nw = sw - clampedDx
+    }
+    if (dir.includes('n')) {
+      const clampedDy = Math.min(sh - MIN_WIN_H, Math.max(8 - sy, dy))
+      ny = sy + clampedDy
+      nh = sh - clampedDy
+    }
+    taskWin.value = { x: Math.round(nx), y: Math.round(ny), w: Math.round(nw), h: Math.round(nh) }
+  }
+  const onUp = () => {
+    dragging.value = false
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
+    saveTaskWin()
+  }
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
+}
+const onViewportResize = () => clampTaskWin()
+window.addEventListener('resize', onViewportResize)
+onBeforeUnmount(() => window.removeEventListener('resize', onViewportResize))
 // 编辑器里交了作品：刷新下面的提交结果
 function onMpbMessage(e: MessageEvent) {
   if (e.origin !== location.origin) return
@@ -265,6 +380,7 @@ onBeforeUnmount(() => window.removeEventListener('message', onMpbMessage))
 const task = ref<any>(null)
 const taskPage = ref<any>(null)
 const taskFolded = ref(false)
+clampTaskWin()
 async function loadTask() {
   task.value = null
   taskPage.value = null
@@ -353,14 +469,47 @@ onMounted(load)
 .mpb-row { flex: 1; min-height: 0; display: flex; }
 .mpb-frame { flex: 1; min-width: 0; height: 100%; border: 0; }
 .mpb-frame.dragging { pointer-events: none; }
-.task-resizer { width: 6px; flex-shrink: 0; cursor: col-resize; background: var(--el-border-color-lighter); }
-.task-resizer:hover { background: var(--el-color-primary-light-5); }
-.task { width: 380px; max-width: max(200px, calc(100% - 420px)); flex-shrink: 0; display: flex; flex-direction: column; background: var(--el-bg-color); }
-.task.folded { width: auto; border-left: 1px solid var(--el-border-color); }
-.task-head { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--el-border-color-lighter); }
+.task-float {
+  position: fixed;
+  z-index: 2100;
+  display: flex;
+  flex-direction: column;
+  background: var(--el-bg-color);
+  border: 1.5px solid var(--el-color-primary-light-5);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+}
+.task-float.interacting { user-select: none; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.3); }
+.task-float.folded { width: auto; height: auto; border-radius: 999px; }
+.task-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: var(--el-color-primary-light-9);
+  border-bottom: 1px solid var(--el-color-primary-light-8);
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.task-float.folded .task-head { border-bottom: 0; padding: 6px 12px; }
+.drag-grip { color: var(--el-color-primary); font-weight: 700; letter-spacing: -1px; font-size: 13px; }
 .task-head .grow { flex: 1; }
-.task-title { font-size: 15px; color: var(--el-text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
-.task-body { flex: 1; overflow: auto; padding: 10px 12px; }
+.task-title { font-size: 14px; color: var(--el-text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.task-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
+.rz { position: absolute; z-index: 5; touch-action: none; }
+.rz-n { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.rz-s { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.rz-w { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.rz-e { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.rz-nw { top: 0; left: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+.rz-ne { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+.rz-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+.rz-se {
+  bottom: 0; right: 0; width: 16px; height: 16px; cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, var(--el-color-primary-light-5) 50%, var(--el-color-primary-light-5) 62%, transparent 62%, transparent 74%, var(--el-color-primary) 74%, var(--el-color-primary) 86%, transparent 86%);
+}
 .submit-box { display: flex; flex-direction: column; gap: 10px; }
 .meta-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .w240 { width: 240px; }

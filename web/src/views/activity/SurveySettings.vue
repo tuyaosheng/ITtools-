@@ -110,6 +110,15 @@
           placeholder="写清本页讨论背景、引导角度及要求（例如：只启发正反理由，不直接替学生写完整结论）" />
       </el-form-item>
     </template>
+    <el-divider content-position="left">页内嵌入外部网页（可选）</el-divider>
+    <el-form-item label="嵌入网页地址">
+      <el-input v-model="embedUrl" size="small" maxlength="1000" clearable
+        placeholder="https://...（例如允许 iframe 嵌入的校内或第三方 AI 对话网页）" />
+      <span class="muted">若目标网站自身禁止被框架嵌入，学生仍可点右上角「在新窗口打开」。</span>
+    </el-form-item>
+    <el-form-item v-if="embedUrl.trim()" label="嵌入窗口标题">
+      <el-input v-model="embedTitle" size="small" maxlength="60" placeholder="如：AI 提问网页" class="ans-input" />
+    </el-form-item>
     <el-form-item label="显示名字">
       <el-radio-group v-model="nameMode">
         <el-radio value="NONE">不显示</el-radio>
@@ -157,6 +166,8 @@ const aiChatIntro = ref('')
 const aiChatMaxTurns = ref(5)
 const aiChatQuickPromptsText = ref('')
 const aiChatSystemPrompt = ref('')
+const embedUrl = ref('')
+const embedTitle = ref('')
 const sidebarOnly = ref(false)
 const questionFontSizes = [12, 14, 16, 18, 20, 22, 24, 28, 32, 36]
 const questionFontSize = ref(0)
@@ -195,6 +206,8 @@ async function load() {
   aiChatMaxTurns.value = typeof chat?.maxTurns === 'number' ? chat.maxTurns : 5
   aiChatQuickPromptsText.value = Array.isArray(chat?.quickPrompts) ? chat.quickPrompts.join('\n') : ''
   aiChatSystemPrompt.value = chat?.systemPrompt || ''
+  embedUrl.value = typeof c.embedUrl === 'string' ? c.embedUrl : ''
+  embedTitle.value = typeof c.embedTitle === 'string' ? c.embedTitle : ''
   sidebarOnly.value = !!c.sidebarOnly
   questionFontSize.value = c.questionFontSize || 0
   hasAnswers.value = c.hasAnswers
@@ -256,6 +269,8 @@ async function save() {
         quickPrompts: aiChatQuickPromptsText.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
         systemPrompt: aiChatSystemPrompt.value.trim()
       } : null,
+      embedUrl: embedUrl.value.trim(),
+      embedTitle: embedTitle.value.trim(),
       sidebarOnly: sidebarOnly.value,
       questionFontSize: questionFontSize.value,
       items: items.value.map(x => ({
