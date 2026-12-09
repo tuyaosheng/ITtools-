@@ -8,7 +8,8 @@
         <div v-if="hasLeftHelper" class="workspace-ai">
           <el-segmented v-if="data.aiChat?.enabled && data.embedUrl" v-model="helperTab" :options="helperTabs" size="small" class="helper-switch" />
           <SurveyAiChat v-if="data.aiChat?.enabled && (!data.embedUrl || helperTab === 'ai')"
-            :lesson-id="lessonId" :page-id="page.id" :active="active" :demo="demo" :preset="data.aiChat" />
+            :lesson-id="lessonId" :page-id="page.id" :active="active" :demo="demo"
+            :can-apply="hasTextAnswerField" :preset="data.aiChat" @apply-reply="applyAiReply" />
           <section v-if="data.embedUrl && (!data.aiChat?.enabled || helperTab === 'embed')" class="embed-card" aria-label="嵌入外部网页">
             <header class="embed-head">
               <h3>{{ data.embedTitle || '外部学习网页' }}</h3>
@@ -118,6 +119,18 @@ const helperTabs = [
 ]
 const hasLeftHelper = computed(() => !!(data.value?.aiChat?.enabled || data.value?.embedUrl))
 const active = computed(() => props.demo || props.lesson?.status !== 'ENDED')
+const textFillItem = computed(() => (data.value?.items || []).find((it: any) => it.qtype === 'FILL' && !it.numeric))
+const hasTextAnswerField = computed(() => active.value && !!textFillItem.value)
+
+function applyAiReply(text: string) {
+  const item = textFillItem.value
+  if (!item) return
+  if (data.value?.submitted && !editing.value) editing.value = true
+  const prev = String(answers[item.id] || '').trim()
+  const next = prev ? `${prev}\n${text}` : text
+  answers[item.id] = next.slice(0, 500)
+  ElMessage.success('已填入理由框，请结合自己的想法修改后提交')
+}
 const letter = (j: number) => String.fromCharCode(65 + j)
 const url = () => props.demo
   ? `/teacher/activity/lessons/${props.lessonId}/pages/${props.page.id}/survey-demo`

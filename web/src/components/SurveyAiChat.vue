@@ -40,6 +40,14 @@
           <div class="bubble">
             <div class="bubble-role">{{ msg.role === 'user' ? '我' : title }}</div>
             <div class="bubble-text">{{ msg.content }}</div>
+            <div v-if="msg.role === 'assistant'" class="bubble-actions">
+              <button type="button" class="act-btn" @click="copyReply(msg)">
+                {{ copiedId === msg.id ? '✓ 已复制' : '复制回复' }}
+              </button>
+              <button v-if="canApply" type="button" class="act-btn primary" @click="applyReply(msg.content)">
+                填入理由框
+              </button>
+            </div>
           </div>
         </div>
         <div v-if="sending" class="bubble-row assistant">
@@ -63,6 +71,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../api/client'
 
 type ChatMessage = { id: number | string; role: 'user' | 'assistant'; content: string }
@@ -73,8 +82,11 @@ const props = defineProps<{
   pageId: number
   active: boolean
   demo?: boolean
+  canApply?: boolean
   preset?: ChatPreset | null
 }>()
+
+const emit = defineEmits<{ (e: 'apply-reply', text: string): void }>()
 
 const loaded = ref(false)
 const enabled = ref(false)
@@ -89,6 +101,8 @@ const draft = ref('')
 const sending = ref(false)
 const error = ref('')
 const collapsed = ref(false)
+const copiedId = ref<number | string | null>(null)
+let copiedTimer: number | undefined
 const listRef = ref<HTMLElement>()
 const inputRef = ref<any>()
 let requestVersion = 0
@@ -159,6 +173,41 @@ function usePrompt(prompt: string) {
     return
   }
   void send(prompt)
+}
+
+async function copyText(text: string): Promise<boolean> {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch { /* 局域网 HTTP 环境回退到 execCommand */ }
+  }
+  const ta = document.createElement('textarea')
+  ta.value = text
+  ta.setAttribute('readonly', '')
+  ta.style.position = 'fixed'
+  ta.style.opacity = '0'
+  document.body.appendChild(ta)
+  ta.select()
+  let ok = false
+  try { ok = document.execCommand('copy') } catch { ok = false }
+  ta.remove()
+  return ok
+}
+
+async function copyReply(msg: ChatMessage) {
+  if (await copyText(msg.content)) {
+    copiedId.value = msg.id
+    window.clearTimeout(copiedTimer)
+    copiedTimer = window.setTimeout(() => { copiedId.value = null }, 1800)
+    ElMessage.success('已复制 AI 回复，可直接 Ctrl+V 粘贴')
+  } else {
+    ElMessage.warning('复制失败，请手动选中文字按 Ctrl+C')
+  }
+}
+
+function applyReply(text: string) {
+  emit('apply-reply', text)
 }
 
 async function send(presetText?: string) {
@@ -334,6 +383,33 @@ watch(() => [props.lessonId, props.pageId, props.demo, props.preset?.enabled], (
   font-size: 11px;
   opacity: 0.8;
   margin-bottom: 2px;
+}
+.bubble-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--el-border-color-lighter);
+}
+.act-btn {
+  border: 1px solid var(--el-border-color);
+  background: var(--el-fill-color-lighter);
+  color: var(--el-text-color-regular);
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.act-btn:hover {
+  border-color: var(--el-color-primary);
+  color: var(--el-color-primary);
+}
+.act-btn.primary {
+  border-color: var(--el-color-primary-light-5);
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary-dark-2);
 }
 .chat-form {
   display: flex;

@@ -48,6 +48,7 @@ it('sends a complete quick prompt and fills colon-ending prompt into input', asy
       lessonId: 10,
       pageId: 20,
       active: true,
+      canApply: true,
       preset: { enabled: true, title: 'AI 思路助手', maxTurns: 5 }
     }
   })
@@ -63,6 +64,10 @@ it('sends a complete quick prompt and fills colon-ending prompt into input', asy
   })
   expect(wrapper.text()).toContain('可以从便利性与丢失风险权衡。')
   expect(wrapper.text()).toContain('剩余 4 / 5 轮')
+  expect(wrapper.text()).toContain('复制回复')
+
+  await wrapper.find('.act-btn.primary').trigger('click')
+  expect(wrapper.emitted('apply-reply')?.[0]).toEqual(['可以从便利性与丢失风险权衡。'])
 
   await chips[1].trigger('click')
   await flushPromises()
