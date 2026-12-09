@@ -623,6 +623,33 @@
     this.classList.toggle('on', !p.hidden);
     Blockly.svgResize(workspace);
   };
+  (function configureSerialPane() {
+    var pane = $('serialPane');
+    var output = $('serialOut');
+
+    function bindSetting(id, key, apply) {
+      var field = $(id);
+      try {
+        var stored = localStorage.getItem(key);
+        if (Array.from(field.options).some(function (option) { return option.value === stored; })) field.value = stored;
+      } catch (e) { /* 存储不可用时仍可在本页调整 */ }
+      apply(field.value);
+      field.onchange = function () {
+        var atBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 3;
+        apply(field.value);
+        if (atBottom) output.scrollTop = output.scrollHeight;
+        Blockly.svgResize(workspace);
+        try { localStorage.setItem(key, field.value); } catch (e) { /* 存储不可用 */ }
+      };
+    }
+
+    bindSetting('serialFontSize', 'mpblocks.serialFontSize', function (value) {
+      pane.style.setProperty('--serial-font-size', value + 'px');
+    });
+    bindSetting('serialHeight', 'mpblocks.serialHeight', function (value) {
+      pane.style.setProperty('--serial-height', 'min(' + value + 'px, ' + (Number(value) > 270 ? '65vh' : '45vh') + ')');
+    });
+  })();
   $('btnCopy').onclick = function () {
     navigator.clipboard && navigator.clipboard.writeText($('code').textContent).then(function () { toast('代码已复制'); }, function () { toast('复制不了，手动选中复制'); });
   };
@@ -667,6 +694,7 @@
   var uidTransfer = null;
   var uidStorageKey = '';
   var uidOutputTail = '';
+  var loadedRfidTransfer = null;
   var UID_PATTERN = /^[0-9a-f]{4,20}$/i;
   function readCapturedUid() {
     if (!uidStorageKey) return '';
@@ -1207,7 +1235,8 @@
     ready: function () { return editorReady && !choosingStart && !loading && !workspace.isDragging(); },
     capture: function () {
       refreshCode();
-      return { project: window.MPProject.toProject(workspace), code: lastCode, options: codeOptions() };
+      var extra = host && host.starterMode && loadedRfidTransfer ? { rfidTransfer: loadedRfidTransfer } : undefined;
+      return { project: window.MPProject.toProject(workspace, extra), code: lastCode, options: codeOptions() };
     },
     save: function (snapshot, keepalive) {
       return host.save(snapshot.project, snapshot.code, keepalive);
@@ -1274,6 +1303,8 @@
         var r = await host.load();
         Object.assign(CTX, r.context || {});
         STARTER = r.starter || null;
+        loadedRfidTransfer = (r.project && r.project.ittools && r.project.ittools.rfidTransfer)
+          || (STARTER && STARTER.ittools && STARTER.ittools.rfidTransfer) || null;
         starterLegacyRfid = projectOpcodes(STARTER).some(function (op) { return /^ittools_rfid_/.test(op); });
         configureExtensions(r.project || STARTER);
         if (!pending && !forced && !r.project && r.fresh && studentHost() && STARTER && wrongBoard(STARTER, false)) return;
