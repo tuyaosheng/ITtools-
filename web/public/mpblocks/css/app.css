@@ -1,6 +1,10 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; background: #f9f9f9; color: #333; }
 #app { display: flex; flex-direction: column; height: 100vh; }
+.work-result { display: flex; flex: none; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 7px 12px; background: #fff8ec; color: #624523; border-bottom: 1px solid #ebcea3; font-size: 14px; }
+.work-result[hidden] { display: none; }
+.work-result strong { font-size: 17px; color: #754414; white-space: nowrap; }
+.work-result span { min-width: 0; overflow-wrap: anywhere; }
 .bar { display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 48px; background: #ffb23f; color: #fff; flex: none; }
 .brand { font-size: 18px; font-weight: 700; letter-spacing: 1px; white-space: nowrap; }
 .brand .dev { margin-left: 8px; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: rgba(255,255,255,.25); font-weight: 400; }

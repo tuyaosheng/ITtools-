@@ -97,18 +97,29 @@
   var selectedExtensions = [];
   var legacyRfid = false;
   var starterLegacyRfid = false;
+  var latestSubmission = null;
 
   // 和平台后端说话：同源，带登录会话和 CSRF 头
   function xsrf() { var m = document.cookie.match(/XSRF-TOKEN=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; }
-  async function api(method, url, body) {
+  async function api(method, url, body, keepalive) {
     var isForm = body instanceof FormData;
-    var r = await fetch(url, {
-      method: method, credentials: 'same-origin',
-      headers: isForm ? { 'X-XSRF-TOKEN': xsrf() } : { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() },
-      body: isForm ? body : body === undefined ? undefined : JSON.stringify(body)
-    });
+    var r;
+    try {
+      r = await fetch(url, {
+        method: method, credentials: 'same-origin', keepalive: !!keepalive,
+        headers: isForm ? { 'X-XSRF-TOKEN': xsrf() } : { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() },
+        body: isForm ? body : body === undefined ? undefined : JSON.stringify(body)
+      });
+    } catch (err) {
+      err.retryable = true;
+      throw err;
+    }
     var j = await r.json().catch(function () { return {}; });
-    if (!r.ok || (j.code !== undefined && j.code !== 0)) throw new Error(j.message || ('出错了（' + r.status + '）'));
+    if (!r.ok || (j.code !== undefined && j.code !== 0)) {
+      var error = new Error(j.message || ('出错了（' + r.status + '）'));
+      error.retryable = r.status === 429 || r.status >= 500;
+      throw error;
+    }
     return j.data;
   }
 
@@ -133,16 +144,18 @@
     var base = '/api/student/mpblocks/lessons/' + CTX.lesson + '/pages/' + CTX.page;
     host = {
       load: function () { return api('GET', base); },
-      save: function (project, code) { return api('PUT', base, { project: project, code: code }); },
-      submit: async function (blob, code) {
+      save: function (project, code, keepalive) { return api('PUT', base, { project: project, code: code }, keepalive); },
+      submit: async function (blob, code, keepalive) {
         var fd = new FormData();
         fd.append('file', new File([blob], (CTX.fileName || '作品') + '.' + BOARD.ext, { type: 'application/zip' }));
-        fd.append('title', CTX.fileName || '图形化编程作品');
-        var r = await api('POST', '/api/student/homework/lessons/' + CTX.lesson + '/pages/' + CTX.page, fd);
-        try { window.parent && window.parent.postMessage({ type: 'mpblocks-submitted' }, location.origin); } catch (e) { /* 不在框架里 */ }
-        var sub = r && r.submission;
-        var auto = sub && sub.autoScore != null ? '，自动评分 ' + sub.autoScore + (sub.autoMax ? ' / ' + sub.autoMax : '') : '';
-        return { message: '作品已提交' + auto };
+        fd.append('title', (latestSubmission && latestSubmission.title) || CTX.fileName || '图形化编程作品');
+        if (latestSubmission && latestSubmission.description != null) fd.append('description', latestSubmission.description);
+        if (latestSubmission && latestSubmission.selfScore != null) fd.append('selfScore', latestSubmission.selfScore);
+        var r = await api('POST', '/api/student/homework/lessons/' + CTX.lesson + '/pages/' + CTX.page, fd, keepalive);
+        latestSubmission = r.submission;
+        window.parent.postMessage({ type: 'mpblocks-submitted', lesson: CTX.lesson, page: CTX.page,
+          submission: r.submission, canSubmit: r.canSubmit }, location.origin);
+        return r;
       }
     };
   } else if (!host && params.get('starter')) {
@@ -150,14 +163,14 @@
     var sbase = '/api/teacher/mpblocks/pages/' + encodeURIComponent(params.get('starter')) + '/starter';
     host = {
       load: function () { return api('GET', sbase); },
-      save: function (project) { return api('PUT', sbase, { project: project }); },
+      save: function (project, code, keepalive) { return api('PUT', sbase, { project: project }, keepalive); },
       starterMode: true
     };
   } else if (!host && params.get('free')) {
     // 学生随时练习（不在课里）：每人一份，自动保存到平台，换电脑也能接着做
     host = {
       load: function () { return api('GET', '/api/student/mpblocks/free'); },
-      save: function (project, code) { return api('PUT', '/api/student/mpblocks/free', { project: project, code: code }); }
+      save: function (project, code, keepalive) { return api('PUT', '/api/student/mpblocks/free', { project: project, code: code }, keepalive); }
     };
   } else if (!host && params.get('file')) {
     // 老师打开学生交的 .mpcode（只读）
@@ -239,9 +252,11 @@
         '> ' + esc(ext.name) + (required ? '（程序正在使用）' : '') + '</label>';
     }).join('');
     dialog('扩展', options, [{ text: '取消' }, { text: '应用', ok: true, onClick: function () {
-      selectedExtensions = Array.from($('dlgBody').querySelectorAll('input:checked')).map(function (input) { return input.value; });
+      var selected = Array.from($('dlgBody').querySelectorAll('input:checked')).map(function (input) { return input.value; });
+      if (selected.length === selectedExtensions.length && selected.every(function (id) { return selectedExtensions.indexOf(id) >= 0; })) return;
+      selectedExtensions = selected;
       updateExtensions();
-      if (!HOLD.on) { dirty = true; scheduleSave(); }
+      workChanged(true);
     } }]);
   };
   var undoButton = $('btnUndo');
@@ -545,17 +560,22 @@
 
   // ---------------- 默认程序：ESP32 主程序 + 循环执行（Mind+ 新建项目就是这样）----------------
   function defaultProgram() {
-    workspace.clear();
-    var xml = '<xml><block type="' + BOARD.head + '" x="80" y="80"><next><block type="control_forever"></block></next></block></xml>';
-    Blockly.Xml.domToWorkspace(Blockly.Xml.textToDom(xml), workspace);
-    workspace.clearUndo();
-    updateUndoButton();
+    Blockly.Events.disable();
+    try {
+      workspace.clear();
+      var xml = '<xml><block type="' + BOARD.head + '" x="80" y="80"><next><block type="control_forever"></block></next></block></xml>';
+      Blockly.Xml.domToWorkspace(Blockly.Xml.textToDom(xml), workspace);
+      workspace.clearUndo();
+      updateUndoButton();
+    } finally {
+      Blockly.Events.enable();
+    }
   }
 
   // ---------------- 代码区 ----------------
   var lastCode = '';
-  var dirty = false;
-  var HOLD = { on: false, releaseAt: 0 };
+  var choosingStart = false;
+  var editorReady = false;
   var lastCpp = '';
   // lastCode 始终是 MicroPython（存进作品里）；Mind+ 方式时代码区显示 C++（和 Mind+ 上传模式生成的一样）
   function codeOptions(extra) {
@@ -587,13 +607,9 @@
     updateUndoButton();
     clearTimeout(codeTimer);
     codeTimer = setTimeout(refreshCode, 200);
-    // 第一次打开、还没在“从哪里开始？”里选：不保存（不然空白程序先存进这一页，起始程序就拿不到了）；
-    // 学生关掉选择框没选时，等他自己动了积木才开始保存
-    if (HOLD.on) {
-      if (!HOLD.releaseAt || Date.now() < HOLD.releaseAt) return;
-      HOLD.on = false;
-    }
-    if (!loading) { dirty = true; scheduleSave(); }
+    // 单纯拖动工作区上的积木位置只存草稿，连接关系或参数有变化才重新交作品。
+    var repositioned = e.type === Blockly.Events.MOVE && e.oldParentId === e.newParentId && e.oldInputName === e.newInputName;
+    if (editorReady && !loading) workChanged(!repositioned);
   });
   $('btnCode').onclick = function () {
     var p = $('codePane');
@@ -622,8 +638,9 @@
     return true;
   }
   function loadProjectJson(p) {
-    if (wrongBoard(p, true)) return;
+    if (wrongBoard(p, true)) return false;
     loading = true;
+    Blockly.Events.disable();
     try {
       configureExtensions(p);
       var disconnected = window.MPProject.load(workspace, p);
@@ -632,13 +649,15 @@
       workspace.clearUndo();
       updateUndoButton();
     } finally {
+      Blockly.Events.enable();
       loading = false;
     }
     refreshCode();
+    return true;
   }
   $('btnNew').onclick = function () {
     dialog('新建项目', '清空现在的积木，从“' + (IS_PY ? 'Python主程序开始' : 'ESP32 主程序') + '”重新开始？', [{ text: '取消' }, {
-      text: '新建', ok: true, onClick: function () { configureExtensions(null); defaultProgram(); refreshCode(); dirty = true; scheduleSave(); }
+      text: '新建', ok: true, onClick: function () { configureExtensions(null); defaultProgram(); refreshCode(); workChanged(true); }
     }]);
   };
   function pickFile() { $('fileInput').value = ''; $('fileInput').click(); }
@@ -700,8 +719,7 @@
     if (!field) { toast('找不到字典的第二个键，请检查这处输入框，或手动填入 ' + uid, 5000); return; }
     field.setValue(CTX.mpDictionaryKeysText === false ? JSON.stringify(uid) : uid);
     refreshCode();
-    dirty = true;
-    scheduleSave();
+    workChanged(true);
     toast('已填入字典第二个键：' + uid);
   };
   function studentHost() { return !!host && !READONLY && !host.starterMode && !!(params.get('free') || (CTX.lesson && CTX.page)); }
@@ -728,10 +746,11 @@
     if (!r.ok) throw new Error('下载作品失败（' + r.status + '）');
     return window.MPProject.fromFile(await r.blob());
   }
-  function useProject(p, msg) {
-    HOLD.on = false;
-    if (p) loadProjectJson(p); else { defaultProgram(); refreshCode(); }
-    dirty = true; scheduleSave();
+  function useProject(p, msg, submit) {
+    choosingStart = false;
+    if (p) { if (!loadProjectJson(p)) return; }
+    else { defaultProgram(); refreshCode(); }
+    workChanged(submit);
     if (msg) toast(msg);
   }
   // 选项：老师给的起始程序 / 我以前的程序（列表）/ 电脑里的文件 / 空白
@@ -757,12 +776,12 @@
         if (!el) { toast('先选一项'); return false; }
         var v = el.value;
         if (v === 'file') { pickFile(); return; }
-        if (v === 'blank') { useProject(null, '已换成空白程序'); return; }
-        if (v === 'starter') { useProject(JSON.parse(JSON.stringify(STARTER)), '已载入老师给的起始程序'); return; }
+        if (v === 'blank') { useProject(null, '已换成空白程序', !choosingStart); return; }
+        if (v === 'starter') { useProject(JSON.parse(JSON.stringify(STARTER)), '已载入老师给的起始程序', !choosingStart); return; }
         var h = history[Number(v.slice(1))];
         fetchHistory(h).then(function (p) {
           if (!p) throw new Error('这份程序是空的');
-          useProject(p, '已载入：' + historyLabel(h));
+          useProject(p, '已载入：' + historyLabel(h), true);
         }).catch(function (err) { toast('打不开：' + (err.message || err), 5000); });
       }
     }], onClose);
@@ -772,10 +791,10 @@
     var history = [];
     if (historyAllowed()) { try { history = await loadHistory(); } catch (e) { history = []; } }
     if (!STARTER && !history.length) { defaultProgram(); refreshCode(); return; }
-    HOLD.on = true; HOLD.releaseAt = 0;
+    choosingStart = true;
     defaultProgram(); refreshCode();
     chooseStart('从哪里开始？', '这一页还没有你的程序，选一个开始（之后自动保存在这一页）：', { starter: !!STARTER, blank: true }, history,
-      function () { if (HOLD.on) { HOLD.releaseAt = Date.now() + 800; dirty = false; } });
+      function () { choosingStart = false; });
   }
   $('btnOpen').onclick = async function () {
     if (!studentHost() || (!STARTER && !historyAllowed())) { pickFile(); return; }
@@ -788,9 +807,9 @@
     var f = e.target.files[0];
     if (!f) return;
     try {
-      loadProjectJson(await window.MPProject.fromFile(f));
-      HOLD.on = false;
-      dirty = true; scheduleSave();
+      if (!loadProjectJson(await window.MPProject.fromFile(f))) return;
+      choosingStart = false;
+      workChanged(true);
       toast('已打开 ' + f.name);
     } catch (err) {
       toast('打不开：' + (err.message || err), 5000);
@@ -1171,39 +1190,68 @@
   };
 
   // ---------------- 课堂：自动保存、提交作品 ----------------
-  var saveTimer = null;
-  function scheduleSave() {
-    if (!host || !host.save || HOLD.on) return;
-    clearTimeout(saveTimer);
-    $('saveState').textContent = '未保存';
-    saveTimer = setTimeout(saveNow, 3000);
+  var canSubmit = false;
+  var showAutoScore = false;
+  function showScore(submission) {
+    $('workScore').hidden = !showAutoScore;
+    if (!showAutoScore) return;
+    var score = submission && submission.autoScore;
+    var max = submission && submission.autoMax;
+    $('workScore').textContent = score == null ? '自动评分：待评分' : '自动评分：' + score + (max == null ? ' 分' : ' / ' + max);
   }
-  async function saveNow() {
-    if (!host || !host.save || !dirty || HOLD.on) return;
-    refreshCode();
-    dirty = false;
-    try {
-      $('saveState').textContent = '保存中…';
-      await host.save(window.MPProject.toProject(workspace), lastCode);
-      $('saveState').textContent = '已自动保存 ' + new Date().toTimeString().slice(0, 5);
-    } catch (err) {
-      dirty = true;
-      $('saveState').textContent = '保存失败';
-    }
+  function workChanged(submit) {
+    if (!host || !host.save || READONLY || choosingStart) return;
+    workSync.change(!!(submit && canSubmit && CTX.lesson && CTX.page));
   }
-  window.addEventListener('beforeunload', function () { if (dirty) saveNow(); });
-  $('btnSubmit').onclick = async function () {
-    if (!host || !host.submit) return;
-    refreshCode();
-    try {
-      $('btnSubmit').disabled = true;
-      var r = await host.submit(window.MPProject.toMpcode(workspace, lastCode, codeOptions()), lastCode);
-      toast(r && r.message ? r.message : '作品已提交', 4000);
-    } catch (err) {
-      toast('提交失败：' + (err.message || err), 5000);
-    } finally {
-      $('btnSubmit').disabled = false;
+  var workSync = window.createMpWorkSync({
+    ready: function () { return editorReady && !choosingStart && !loading && !workspace.isDragging(); },
+    capture: function () {
+      refreshCode();
+      return { project: window.MPProject.toProject(workspace), code: lastCode, options: codeOptions() };
+    },
+    save: function (snapshot, keepalive) {
+      return host.save(snapshot.project, snapshot.code, keepalive);
+    },
+    submit: function (snapshot, keepalive) {
+      var archive = window.MPProject.projectToMpcode(snapshot.project, snapshot.code, snapshot.options);
+      return host.submit(archive, snapshot.code, keepalive);
+    },
+    state: function (stage, value) {
+      var saveState = $('saveState'), submitState = $('submitState');
+      if (stage === 'busy') $('btnSubmit').disabled = value || !canSubmit;
+      if (stage === 'pending') {
+        saveState.textContent = '未保存';
+        if (value.submit) submitState.textContent = '修改后等待自动提交…';
+      }
+      if (stage === 'saving') saveState.textContent = '保存中…';
+      if (stage === 'saved') saveState.textContent = value ? '有新修改待保存' : '已自动保存';
+      if (stage === 'submitting') submitState.textContent = '正在提交并评分…';
+      if (stage === 'submitted') {
+        var result = value.result || {};
+        if (result.canSubmit === false) canSubmit = false;
+        if (result.config) showAutoScore = result.config.autoGrade !== false && result.config.autoVisibility !== 'NONE';
+        showScore(result.submission);
+        submitState.textContent = value.pending ? '有新修改待提交…' : value.manual ? '作品已提交' : '作品已自动提交';
+        if (value.manual) toast(result.message || '作品已提交');
+      }
+      if (stage === 'error') {
+        var message = (value.stage === 'save' ? '保存失败：' : '提交失败：') + (value.error.message || value.error);
+        if (value.stage === 'save') saveState.textContent = '保存失败';
+        if (!$('workResult').hidden) submitState.textContent = message;
+        if (value.manual) toast(message, 5000);
+      }
     }
+  });
+  window.addEventListener('online', workSync.resume);
+  window.addEventListener('pagehide', function () {
+    if (!editorReady) return;
+    Blockly.Events.fireNow_();
+    workSync.flush();
+  });
+  $('btnSubmit').onclick = function () {
+    if (!canSubmit) return;
+    Blockly.Events.fireNow_();
+    workSync.submit();
   };
 
   // ---------------- 启动 ----------------
@@ -1232,11 +1280,19 @@
         await setupUidTransfer();
         if (CTX.label) $('ctxInfo').textContent = CTX.label;
         if (CTX.runMode === 'SIM' || CTX.runMode === 'HARDWARE') { UP.teacherDefault = CTX.runMode; loadPref(); applyMode(); refreshCode(); }
-        if (host.submit && r.canSubmit !== false) $('btnSubmit').hidden = false;
+        if (host.submit && !READONLY) {
+          canSubmit = r.canSubmit !== false;
+          latestSubmission = r.submission;
+          showAutoScore = r.showAutoScore === true;
+          $('btnSubmit').hidden = !canSubmit;
+          $('workResult').hidden = false;
+          showScore(r.submission);
+          $('submitState').textContent = !canSubmit ? '当前不可提交' : r.submission ? '作品已提交' : '修改积木后自动提交';
+        }
         // 换主板后：先用新主板的空白程序（自动保存会盖掉原来另一种主板的程序）；打开文件换过来的：载入那个文件
-        if (pending) { try { loadProjectJson(JSON.parse(pending)); dirty = true; scheduleSave(); return; } catch (e) { /* 坏了就算了 */ } }
+        if (pending) { try { if (loadProjectJson(JSON.parse(pending))) workChanged(true); return; } catch (e) { /* 坏了就算了 */ } }
         if (forced === window.MP_BOARD && r.project && window.MPProject.boardOf(r.project) !== window.MP_BOARD) {
-          defaultProgram(); refreshCode(); dirty = true; scheduleSave(); return;
+          defaultProgram(); refreshCode(); workChanged(false); return;
         }
         if (r.project) { if (wrongBoard(r.project, false)) return; loadProjectJson(r.project); return; }
         if (r.fresh && studentHost()) { await firstOpenChooser(); return; }
@@ -1254,5 +1310,8 @@
   window.MPApp.loadProject = loadProjectJson;
   window.MPApp.getCode = function () { refreshCode(); return lastCode; };
   window.MPApp.toast = toast;
-  boot();
+  boot().finally(function () {
+    Blockly.Events.fireNow_();
+    editorReady = true;
+  });
 })();

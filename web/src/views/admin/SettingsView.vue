@@ -1,7 +1,7 @@
 <template>
   <el-card shadow="never">
     <template #header><span>系统参数设置</span></template>
-    <el-form v-loading="loading" :model="form" label-width="140px" class="form">
+    <el-form v-loading="loading" :model="form" label-width="11rem" :label-position="isMobile ? 'top' : 'right'" class="form">
       <el-divider content-position="left">AI 辅助教学</el-divider>
       <el-form-item label="启用 AI 教学">
         <el-switch v-model="aiEnabled" />
@@ -28,6 +28,13 @@
       <el-form-item label="平台名称">
         <el-input v-model="form['school.name']" maxlength="30" show-word-limit placeholder="信息科技教学辅助平台" />
         <Hint>显示在登录页标题、左侧栏和浏览器标签上，保存后刷新页面生效。</Hint>
+      </el-form-item>
+      <el-form-item label="平台字号">
+        <el-select v-model="fontSize" aria-label="平台字号" class="w200">
+          <el-option v-for="size in platformFontSizes" :key="size" :value="size"
+            :label="size === defaultPlatformFontSize ? `${size} px（默认）` : `${size} px`" />
+        </el-select>
+        <Hint>保存后本机立即生效，其他设备刷新页面后生效。</Hint>
       </el-form-item>
       <el-form-item label="工作模式">
         <el-radio-group v-model="form['login.mode']">
@@ -163,10 +170,17 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
+import { applyPlatformFontSize, defaultPlatformFontSize, platformFontSizes } from '../../utils/platformFont'
 
 const form = reactive<Record<string, string>>({})
 const loading = ref(false)
 const saving = ref(false)
+const isMobile = useIsMobile()
+const fontSize = computed({
+  get: () => Number(form['ui.fontSize'] || defaultPlatformFontSize),
+  set: (size: number) => { form['ui.fontSize'] = String(size) }
+})
 
 const num = (k: string) => computed({
   get: () => Number(form[k] || 0),
@@ -230,6 +244,7 @@ function applyRegularSettings(saved: Record<string, string>) {
   delete other['ai.enabled']
   delete other['ai.model']
   Object.assign(form, other)
+  applyPlatformFontSize(other['ui.fontSize'])
 }
 const ssoEnabled = bool('sso.enabled')
 const origin = window.location.origin
@@ -273,7 +288,9 @@ const allowLate = computed({
 async function load() {
   loading.value = true
   try {
-    Object.assign(form, await api.get('/admin/settings'))
+    const settings = await api.get<Record<string, string>>('/admin/settings')
+    Object.assign(form, settings)
+    applyPlatformFontSize(settings['ui.fontSize'])
   } finally {
     loading.value = false
   }
@@ -302,8 +319,8 @@ onMounted(load)
 .ai-tag { margin-left: 8px; }
 .tip { font-size: 12px; color: var(--el-text-color-secondary); line-height: 1.6; margin-top: 4px; }
 .tip.inline { margin: 0 0 0 10px; }
-.w420 { width: 420px; }
-.w200 { width: 200px; }
+.w420 { width: 420px; max-width: 100%; }
+.w200 { width: 200px; max-width: 100%; }
 .ok { color: var(--el-color-success); }
 .bad { color: var(--el-color-danger); }
 .doc { font-size: 12px; line-height: 1.8; color: var(--el-text-color-regular); }

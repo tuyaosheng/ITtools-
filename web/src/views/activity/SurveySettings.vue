@@ -1,6 +1,12 @@
 <template>
   <div>
     <el-divider content-position="left">任务单 / 调查题目</el-divider>
+    <el-form-item label="题目字号">
+      <el-select v-model="questionFontSize" aria-label="题目字号" size="small" class="w130">
+        <el-option label="默认" :value="0" />
+        <el-option v-for="size in questionFontSizes" :key="size" :label="`${size} px`" :value="size" />
+      </el-select>
+    </el-form-item>
     <el-alert v-if="hasAnswers" type="info" :closable="false" show-icon class="mb"
       title="已有学生作答，题目只能改文字、参考答案和解析" />
     <div v-for="(it, i) in items" :key="it.id || it.key" class="item">
@@ -116,6 +122,8 @@ const showAnswer = ref(true)
 const studentWall = ref(false)
 const wallRank = ref(false)
 const sidebarOnly = ref(false)
+const questionFontSizes = [12, 14, 16, 18, 20, 22, 24, 28, 32, 36]
+const questionFontSize = ref(0)
 const hasAnswers = ref(false)
 const answered = ref<string[]>([])
 let seq = 0
@@ -144,6 +152,7 @@ async function load() {
   studentWall.value = c.studentWall === true
   wallRank.value = c.wallRank === true
   sidebarOnly.value = !!c.sidebarOnly
+  questionFontSize.value = c.questionFontSize || 0
   hasAnswers.value = c.hasAnswers
   answered.value = c.answeredItems || []
 }
@@ -195,6 +204,7 @@ async function save() {
       studentWall: nameMode.value === 'NONE' && studentWall.value,
       wallRank: wallRank.value,
       sidebarOnly: sidebarOnly.value,
+      questionFontSize: questionFontSize.value,
       items: items.value.map(x => ({
         id: x.id,
         qtype: x.qtype,

@@ -348,28 +348,35 @@
     return out;
   }
 
+  // 从存档快照打包，异步保存期间的新修改不会混进本次提交。
+  function projectToMpcode(project, code, opts) {
+    var p = window.MP_IS_PY ? JSON.parse(JSON.stringify(project)) : Object.assign({}, project);
+    p.ittools = Object.assign({}, p.ittools, { code: code, savedAt: new Date().toISOString() });
+    // Mind+ 的字典输入按 Python 源码读取。导出时写入课堂选择的字面量。
+    if (window.MP_IS_PY) {
+      var cg = window.MPCodegenPy;
+      Object.values(p.targets[0].blocks).forEach(function (block) {
+        Object.keys(block.inputs).forEach(function (name) {
+          block.inputs[name].slice(1).forEach(function (literal) {
+            if (!Array.isArray(literal) || literal[0] !== 10) return;
+            var value = cg.dictionaryLiteral(block.opcode, name, literal[1], opts);
+            if (value !== null) literal[1] = value;
+          });
+        });
+      });
+    }
+    // 和 Mind+ 存的文件一样带上舞台背景和 config.json，否则 Mind+ 打不开（它要求至少有一个造型）
+    return makeZip([{ name: 'project.json', data: JSON.stringify(p) }, { name: 'config.json', data: window.MP_IS_PY ? MP_CONFIG_PY : MP_CONFIG },
+      { name: BACKDROP.md5ext, data: BACKDROP_SVG }]);
+  }
+
   window.MPProject = {
     toProject: toProject,
     load: loadProject,
+    projectToMpcode: projectToMpcode,
     // 存成 .mpcode：project.json + 平台附带的 Python 代码（ittools.code）
     toMpcode: function (ws, code, opts) {
-      var p = toProject(ws, { code: code, savedAt: new Date().toISOString() });
-      // Mind+ 的字典输入按 Python 源码读取。导出时写入课堂选择的字面量。
-      if (window.MP_IS_PY) {
-        var cg = window.MPCodegenPy;
-        Object.values(p.targets[0].blocks).forEach(function (block) {
-          Object.keys(block.inputs).forEach(function (name) {
-            block.inputs[name].slice(1).forEach(function (literal) {
-              if (!Array.isArray(literal) || literal[0] !== 10) return;
-              var value = cg.dictionaryLiteral(block.opcode, name, literal[1], opts);
-              if (value !== null) literal[1] = value;
-            });
-          });
-        });
-      }
-      // 和 Mind+ 存的文件一样带上舞台背景和 config.json，否则 Mind+ 打不开（它要求至少有一个造型）
-      return makeZip([{ name: 'project.json', data: JSON.stringify(p) }, { name: 'config.json', data: window.MP_IS_PY ? MP_CONFIG_PY : MP_CONFIG },
-        { name: BACKDROP.md5ext, data: BACKDROP_SVG }]);
+      return projectToMpcode(toProject(ws), code, opts);
     },
     // 程序是哪块板子的：Python 积木模式（行空板）有“Python主程序开始”或 Python 模式的积木；否则当掌控板（上传模式）
     boardOf: function (project) {

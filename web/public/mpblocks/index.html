@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>图形化编程 · 掌控板</title>
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=20261209-autosubmit">
 </head>
 <body>
 <div id="app">
+  <div id="workResult" class="work-result" role="status" hidden>
+    <strong id="workScore"></strong>
+    <span id="submitState"></span>
+  </div>
   <header class="bar">
     <div class="brand">图形化编程<select id="boardSel" class="board-sel" title="选择主板（换主板会换成新主板的空白程序，现在的程序可以先另存为）"><option value="handpy">掌控板</option><option value="unihiker">行空板 M10</option></select></div>
     <div class="menu">
@@ -84,10 +88,11 @@
 <script src="js/codegen_py.js?v=20261207-dict"></script>
 <script src="js/pinyin.js"></script>
 <script src="js/codegen_cpp.js"></script>
-<script src="js/project.js?v=20261207-dict"></script>
+<script src="js/project.js?v=20261209-autosubmit"></script>
 <script src="js/flash.js"></script>
 <script src="vendor/mqtt/mqtt.min.js"></script>
 <script src="js/sim/sim.js?v=20261207-rfid"></script>
-<script src="js/app.js?v=20261208-undo"></script>
+<script src="js/work-sync.js?v=20261209-autosubmit"></script>
+<script src="js/app.js?v=20261209-autosubmit"></script>
 </body>
 </html>

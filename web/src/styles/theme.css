@@ -5,6 +5,7 @@
 @import './palette.css';
 
 :root {
+  font-size: var(--platform-font-size, 18px);
   --hb-ink: #5b4636;
   --hb-ink-deep: #3d2f25;
   --hb-paper: #fffdf7;
@@ -60,7 +61,6 @@ body.hb-student {
 
 html, body {
   margin: 0;
-  font-size: 16px;
   /* 不设的话，非 Element 组件的文字会落到浏览器默认字体（中文 Windows 上常是宋体，小字发虚） */
   font-family: var(--el-font-family);
   color: var(--el-text-color-primary);
@@ -108,6 +108,9 @@ body.hb-staff .el-button--primary:not(.is-link):not(.is-text):not(.is-plain):not
   box-shadow: 2px 2px 0 var(--el-color-primary-dark-2);
 }
 .el-button--large { font-size: 16px; }
+.el-button:not(.is-text):not(.is-link):not(.el-button--small):not(.el-button--large) { min-height: 1.75rem; }
+.el-button--small { --el-button-size: max(var(--el-component-size-small), 1.4rem); }
+.el-button--large { --el-button-size: max(var(--el-component-size-large), 2rem); }
 
 /* ---------- 表单 ---------- */
 .el-input__wrapper, .el-textarea__inner, .el-select__wrapper, .el-input-number__decrease, .el-input-number__increase {
@@ -138,6 +141,7 @@ body.hb-staff .el-button--primary:not(.is-link):not(.is-text):not(.is-plain):not
   --el-table-header-text-color: var(--hb-ink);
 }
 .el-table th.el-table__cell { font-weight: 700; }
+.el-table .cell { line-height: 1.45; }
 .el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell { background: #fcf8ef; }
 
 /* ---------- 标签页 / 菜单 / 标签 ---------- */

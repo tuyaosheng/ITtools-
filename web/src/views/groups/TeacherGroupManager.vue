@@ -78,14 +78,18 @@
         <div class="p-head">第 {{ p.pairNo }} 对</div>
         <div class="p-groups">
           <div v-for="g in p.groups" :key="g.groupNo" class="p-group" :style="{ '--gc': groupColor(g.groupNo) }">
-            <b>{{ g.label }}</b>
-            <div class="chips"><span v-for="m in g.members" :key="m.studentId" class="chip" :class="{ absent: !m.joined }">{{ m.name }}</span></div>
+            <b class="g-label" :title="g.label">{{ g.label }}</b>
+            <div class="chips">
+              <span v-for="m in g.members" :key="m.studentId" class="chip" :class="{ absent: !m.joined }">
+                <span class="chip-name" :title="m.name">{{ m.name }}</span>
+              </span>
+            </div>
           </div>
         </div>
       </div>
       <div v-if="noPair.length" class="pair">
         <div class="p-head muted">没有配对号的组</div>
-        <div class="p-groups"><div v-for="g in noPair" :key="g.groupNo" class="p-group"><b>{{ g.label }}</b></div></div>
+        <div class="p-groups"><div v-for="g in noPair" :key="g.groupNo" class="p-group"><b class="g-label" :title="g.label">{{ g.label }}</b></div></div>
       </div>
     </div>
 
@@ -97,9 +101,8 @@
       <div v-for="g in data.groups" :key="g.groupNo" class="group" :style="{ '--gc': groupColor(g.groupNo) }">
         <div class="g-head">
           <span class="g-no">{{ g.groupNo }}</span>
-          <b>{{ g.label }}</b>
+          <b class="g-label" :title="g.label">{{ g.label }}</b>
           <el-button link size="small" class="g-role" @click="openRole(g)">{{ g.role || g.name ? '改' : '角色' }}</el-button>
-          <span class="grow" />
           <span class="g-count" :class="{ full: g.full }">{{ g.members.length }}{{ data.maxSize ? ` / ${data.maxSize}` : '' }} 人</span>
         </div>
         <div v-if="data.maxSize" class="bar"><i :style="{ width: Math.min(100, g.members.length / data.maxSize * 100) + '%' }" /></div>
@@ -108,7 +111,7 @@
           <span v-if="!g.members.length" class="muted">暂无组员</span>
           <el-dropdown v-for="m in g.members" :key="m.studentId" trigger="click" @command="(c: string) => command(c, m, g)">
             <span class="chip" :class="{ absent: !m.joined, leader: m.studentId === g.leaderId }">
-              <span v-if="m.studentId === g.leaderId" class="crown">★</span>{{ m.name }}
+              <span v-if="m.studentId === g.leaderId" class="crown">★</span><span class="chip-name" :title="m.name">{{ m.name }}</span>
               <small v-if="data.voteOpen || m.votes > 0" class="votes">{{ m.votes }}票</small>
               <small v-if="!m.joined" class="tag">未进课</small>
             </span>
@@ -127,10 +130,10 @@
     </div>
 
     <div v-if="data.ungrouped.length" class="ungrouped">
-      <div class="u-title">还没分组（{{ data.ungrouped.length }}）<span class="muted">点名字可直接放进某组</span></div>
+      <div class="u-title"><span>还没分组（{{ data.ungrouped.length }}）</span><span class="muted">点名字可直接放进某组</span></div>
       <div class="chips">
         <el-dropdown v-for="m in data.ungrouped" :key="m.studentId" trigger="click" @command="(c: string) => command(c, m, null)">
-          <span class="chip loose" :class="{ absent: !m.joined }">{{ m.name }}<small v-if="!m.joined" class="tag">未进课</small></span>
+          <span class="chip loose" :class="{ absent: !m.joined }"><span class="chip-name" :title="m.name">{{ m.name }}</span><small v-if="!m.joined" class="tag">未进课</small></span>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item v-for="n in moveTargets(0)" :key="n" :command="'move:' + n">加入{{ labelOf(n) }}</el-dropdown-item>
@@ -141,8 +144,8 @@
       </div>
     </div>
 
-    <el-dialog v-model="byNumVisible" title="按学号快速分组" :width="isMobile ? '94%' : '460px'" append-to-body>
-      <el-form label-width="90px">
+    <el-dialog v-model="byNumVisible" title="按学号快速分组" width="min(94vw, 30rem)" append-to-body>
+      <el-form label-width="6rem">
         <el-form-item label="每组人数"><el-input-number v-model="byNum.size" :min="1" :max="20" /></el-form-item>
         <el-form-item label="排法">
           <el-radio-group v-model="byNum.mode">
@@ -167,8 +170,8 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="roleVisible" :title="`设置第 ${roleForm.groupNo} 组`" :width="isMobile ? '94%' : '420px'" append-to-body>
-      <el-form label-width="80px">
+    <el-dialog v-model="roleVisible" :title="`设置第 ${roleForm.groupNo} 组`" width="min(94vw, 28rem)" append-to-body>
+      <el-form label-width="5rem">
         <el-form-item label="角色">
           <el-select v-model="roleForm.role" clearable allow-create filterable placeholder="不设角色" class="full">
             <el-option v-for="r in data.roles" :key="r" :label="r" :value="r" />
@@ -183,11 +186,11 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="historyVisible" title="加载历史分组" :width="isMobile ? '94%' : '560px'" append-to-body>
+    <el-dialog v-model="historyVisible" title="加载历史分组" width="min(94vw, 36rem)" append-to-body>
       <el-table :data="history" size="small" empty-text="本班还没有分组记录" highlight-current-row @current-change="(r: any) => (historyPick = r?.id)">
         <el-table-column prop="courseName" label="课程" />
-        <el-table-column label="上课时间" width="140"><template #default="{ row }">{{ fmtTime(row.startedAt) }}</template></el-table-column>
-        <el-table-column prop="groupCount" label="组数" width="56" />
+        <el-table-column label="上课时间" min-width="170" show-overflow-tooltip><template #default="{ row }">{{ fmtTime(row.startedAt) }}</template></el-table-column>
+        <el-table-column prop="groupCount" label="组数" width="64" />
       </el-table>
       <template #footer>
         <el-button @click="historyVisible = false">取消</el-button>
@@ -392,35 +395,39 @@ onBeforeUnmount(() => window.clearInterval(poll))
 .setup, .switcher { border: 1.5px solid var(--hb-line); border-radius: 12px; background: var(--hb-paper); padding: 12px 14px; box-shadow: 3px 3px 0 var(--hb-line); }
 .setup { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
 .field { display: flex; flex-direction: column; gap: 4px; }
-.lbl { font-size: 13px; color: var(--el-text-color-secondary); display: flex; align-items: center; gap: 2px; }
+.lbl { font-size: 13px; color: var(--el-text-color-secondary); display: flex; align-items: center; gap: 2px; white-space: nowrap; }
 .num { width: 130px; }
 .save { margin-left: auto; }
-.switcher { display: flex; align-items: center; gap: 12px; background: var(--el-fill-color-light); transition: background .2s, border-color .2s; }
+.switcher { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: var(--el-fill-color-light); transition: background .2s, border-color .2s; }
 .switcher.open { background: var(--el-color-success-light-9); border-color: var(--el-color-success-light-5); }
-.sw-text { flex: 1; min-width: 0; }
+.sw-text { flex: 1 1 12rem; min-width: 0; }
 .sw-title { font-family: var(--hb-title-font); font-size: 20px; color: var(--hb-ink-deep); }
 .switcher.open .sw-title { color: var(--el-color-success-dark-2); }
 .sw-sub { font-size: 12px; color: var(--el-text-color-secondary); margin-top: 2px; }
 .sw-btn { flex: none; min-width: 96px; font-weight: 700; }
 
 .summary { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--el-fill-color); color: var(--el-text-color-regular); }
+.pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--el-fill-color); color: var(--el-text-color-regular); white-space: nowrap; }
 .pill b { font-size: 14px; color: var(--hb-ink-deep); }
 .pill.ok { background: var(--el-color-success-light-9); }
 .pill.warn { background: var(--el-color-warning-light-9); }
-.vote { font-size: 13px; color: var(--el-text-color-secondary); display: flex; align-items: center; gap: 4px; margin-right: 6px; }
+.vote { font-size: 13px; color: var(--el-text-color-secondary); display: flex; align-items: center; gap: 4px; margin-right: 6px; white-space: nowrap; }
+.summary :deep(.el-button), .r-row :deep(.el-button) { margin-left: 0; }
 
-.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 12px; }
 .group { border: 1.5px solid var(--hb-line); border-top: 5px solid var(--gc); border-radius: 12px; padding: 10px 12px; background: var(--hb-paper); }
 .g-head { display: flex; gap: 8px; align-items: center; }
-.g-no { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--gc); color: #fff; font-weight: 800; font-size: 13px; }
-.g-count { font-size: 12px; color: var(--el-text-color-secondary); }
+.g-no { width: 1.55rem; height: 1.55rem; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--gc); color: #fff; font-weight: 800; font-size: 13px; }
+.g-label, .chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-head .g-label { flex: 1; }
+.g-count { flex: none; white-space: nowrap; font-size: 12px; color: var(--el-text-color-secondary); }
 .g-count.full { color: var(--el-color-danger); font-weight: 700; }
 .bar { height: 5px; border-radius: 3px; background: var(--el-fill-color); margin: 8px 0 2px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--gc); border-radius: 3px; transition: width .3s; }
 .topic { font-size: 12px; color: var(--el-color-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px; border-radius: 999px; font-size: 13px; cursor: pointer;
+.chips :deep(.el-dropdown) { min-width: 0; max-width: 100%; }
+.chip { display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px; border-radius: 999px; font-size: 13px; cursor: pointer; box-sizing: border-box; min-width: 0; max-width: 100%; white-space: nowrap;
   background: var(--el-fill-color-light); border: 1px solid var(--el-border-color-lighter); color: var(--hb-ink-deep); user-select: none; }
 .chip:hover { border-color: var(--gc, var(--el-color-primary)); }
 .chip.leader { background: var(--el-color-warning-light-9); border-color: var(--el-color-warning-light-5); font-weight: 700; }
@@ -433,15 +440,16 @@ onBeforeUnmount(() => window.clearInterval(poll))
 .full { width: 100%; }
 .roles { border: 1.5px solid var(--hb-line); border-radius: 12px; background: var(--hb-paper); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
 .r-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.roles-input { width: 200px; }
-.g-role { margin-left: 2px; }
-.pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.roles-input { width: min(100%, 13rem); }
+.g-role { flex: none; margin-left: 0; }
+.pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 12px; }
 .pair { border: 1.5px solid var(--hb-line); border-radius: 12px; padding: 10px 12px; background: var(--hb-paper); }
 .p-head { font-family: var(--hb-title-font); font-size: 18px; color: var(--hb-ink-deep); margin-bottom: 6px; }
 .p-groups { display: flex; gap: 8px; flex-wrap: wrap; }
-.p-group { flex: 1 1 130px; border-top: 4px solid var(--gc, var(--hb-line)); border-radius: 8px; background: var(--el-fill-color-lighter); padding: 6px 8px; }
+.p-group { flex: 1 1 9rem; min-width: 0; border-top: 4px solid var(--gc, var(--hb-line)); border-radius: 8px; background: var(--el-fill-color-lighter); padding: 6px 8px; }
+.p-group .g-label { display: block; }
 .ungrouped { border: 1.5px dashed var(--hb-line); border-radius: 12px; padding: 10px 12px; }
-.u-title { font-weight: 700; color: var(--hb-ink-deep); display: flex; gap: 8px; align-items: baseline; }
+.u-title { font-weight: 700; color: var(--hb-ink-deep); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 
 /* 手机：上下排，按钮放大，组卡片单列 */
 .mgr.mobile .ctrl { grid-template-columns: 1fr; }

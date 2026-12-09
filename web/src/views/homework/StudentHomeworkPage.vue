@@ -1,9 +1,9 @@
 <template>
   <div v-if="data" class="hw">
-    <!-- 用平台图形化编程交作品：编辑器里“提交作品”就交了，这里显示结果 -->
+    <!-- 编辑器提交后同步更新下方的作品结果。 -->
     <template v-if="data.config.blockEditor">
       <div class="mpb-bar">
-        <span class="muted">在编辑器里拼积木并运行，做好后点右上角「提交作品」。程序会自动保存。</span>
+        <span class="muted">修改积木后，停下几秒会自动保存并提交。评分结果显示在编辑器顶部。</span>
         <span class="grow" />
         <template v-if="!cover">
           <el-button size="small" @click="setCover(true)">铺满窗口</el-button>
@@ -242,8 +242,13 @@ function startDrag(e: MouseEvent) {
 // 编辑器里交了作品：刷新下面的提交结果
 function onMpbMessage(e: MessageEvent) {
   if (e.origin !== location.origin) return
-  if (e.data?.type === 'mpblocks-submitted') load()
   if (!mpbFrame.value || e.source !== mpbFrame.value.contentWindow) return
+  if (e.data?.type === 'mpblocks-submitted') {
+    if (String(e.data.lesson) !== String(props.lessonId) || String(e.data.page) !== String(props.page.id) || !data.value) return
+    data.value.submission = e.data.submission
+    data.value.canSubmit = e.data.canSubmit
+    return
+  }
   if (e.data?.type === 'mpblocks-exit-expanded' && cover.value && !document.fullscreenElement) {
     setCover(false)
     return

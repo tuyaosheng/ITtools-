@@ -35,7 +35,7 @@ onMounted(() => {
         EditorView.updateListener.of(u => {
           if (u.docChanged) emit('update:modelValue', u.state.doc.toString())
         }),
-        EditorView.theme({ '&': { height: '100%', fontSize: '14px' }, '.cm-scroller': { fontFamily: 'Consolas, "Courier New", monospace' } })
+        EditorView.theme({ '&': { height: '100%', fontSize: '0.875rem' }, '.cm-scroller': { fontFamily: 'Consolas, "Courier New", monospace' } })
       ]
     })
   })

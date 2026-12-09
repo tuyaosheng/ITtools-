@@ -195,6 +195,13 @@ public class ActivityService {
                 ? Boolean.TRUE.equals(body.get("sidebarOnly"))
                 : Boolean.TRUE.equals(existingCfg.get("sidebarOnly"));
         if (sidebarOnly) cfg.put("sidebarOnly", true);
+        Object fontSize = body.containsKey("questionFontSize") ? body.get("questionFontSize") : existingCfg.get("questionFontSize");
+        if (fontSize != null && !Integer.valueOf(0).equals(fontSize)) {
+            if (!(fontSize instanceof Integer) || (Integer) fontSize < 12 || (Integer) fontSize > 36) {
+                throw new IllegalArgumentException("题目字号须为 12 至 36 的整数");
+            }
+            cfg.put("questionFontSize", fontSize);
+        }
         cfg.put("items", out);
         saveConfig(pageId, cfg);
         return cfg;
@@ -316,6 +323,7 @@ public class ActivityService {
         Map<String, Object> mine = answersOf(lessonId, pageId, studentId);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("items", studentVisibleItems(cfg));
+        out.put("questionFontSize", cfg.get("questionFontSize"));
         out.put("answers", mine);
         out.put("submitted", !mine.isEmpty());
         out.put("feedback", buildFeedback(cfg, mine));
@@ -427,6 +435,7 @@ public class ActivityService {
         Map<String, Object> mine = answers == null ? java.util.Collections.emptyMap() : normalizeSurveyAnswers(cfg, answers);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("items", studentVisibleItems(cfg));
+        out.put("questionFontSize", cfg.get("questionFontSize"));
         out.put("answers", mine);
         out.put("submitted", !mine.isEmpty());
         out.put("feedback", buildFeedback(cfg, mine));

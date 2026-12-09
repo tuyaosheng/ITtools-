@@ -62,10 +62,14 @@ public class MpBlockService {
         Map<String, Object> out = new LinkedHashMap<>();
         Object own = project(lessonId, pageId, studentId);
         out.put("project", own);
+        Map<String, Object> view = homework.studentView(studentId, lessonId, pageId);
+        Map<?, ?> config = (Map<?, ?>) view.get("config");
         Map<String, Object> ctx = context(lessonId, studentId, pg, serverHost);
-        ctx.put("allowHistory", !Boolean.FALSE.equals(homework.config(pageId).get("allowHistory")));
+        ctx.put("allowHistory", !Boolean.FALSE.equals(config.get("allowHistory")));
         out.put("context", ctx);
-        out.put("canSubmit", true);
+        out.put("canSubmit", view.get("canSubmit"));
+        out.put("submission", view.get("submission"));
+        out.put("showAutoScore", !Boolean.FALSE.equals(config.get("autoGrade")) && !"NONE".equals(config.get("autoVisibility")));
         // 本节课这一页还没存过：编辑器让学生选从哪里开始（老师给的起始程序 / 我以前的程序 / 空白）
         if (own == null) out.put("fresh", true);
         out.put("starter", starterJson(pageId));   // “打开”菜单里也能回到起始程序

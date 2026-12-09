@@ -1,5 +1,5 @@
 <template>
-  <RoleLayout brand="信息课堂" :menu="menu" :extra-info="extra" />
+  <RoleLayout brand="信息课堂" :menu="menu" :extra-info="extra" menu-in-drawer />
 </template>
 
 <script setup lang="ts">

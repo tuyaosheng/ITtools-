@@ -1,7 +1,7 @@
 <template>
   <div class="blocks-page">
     <div class="tip">
-      随时练习：程序自动保存，换电脑登录也能接着做；“另存为”可以存成 .mpcode（Mind+ 也能打开）。课上的作品请在课堂里对应的页面做、点“提交作品”。
+      随时练习：程序自动保存，换电脑登录也能接着做；“另存为”可以存成 Mind+ 能打开的文件。课堂作品请在对应的课堂页面完成，修改后会自动提交。
     </div>
     <!-- 同源 iframe：串口权限要显式放行，否则 MicroPython 方式连不上掌控板 -->
     <iframe src="/mpblocks/index.html?free=1" class="frame" allow="serial; fullscreen; clipboard-write" />

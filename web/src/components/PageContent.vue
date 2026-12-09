@@ -123,7 +123,7 @@ function download() {
 
 <style scoped>
 .rich { font-size: 17px; line-height: 1.8; color: var(--el-text-color-primary); }
-.rich :deep(img) { max-width: 100%; }
+.rich :deep(img), .rich :deep(video) { max-width: 100%; }
 .rich :deep(img[role="button"]) { cursor: zoom-in; }
 .mqtt-group-topic { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; margin: 10px 0; background: var(--el-color-primary-light-9); border-radius: 8px; }
 .mqtt-group-label { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; min-width: min(100%, 270px); }

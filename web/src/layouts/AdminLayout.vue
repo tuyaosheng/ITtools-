@@ -150,8 +150,9 @@ async function handleLogout() {
   background: var(--hb-paper); border-bottom: 2px dashed var(--hb-line);
 }
 .admin-layout__spacer { flex: 1; }
-.admin-layout__user { display: flex; align-items: center; gap: 12px; }
-.admin-layout__username { color: var(--hb-ink-deep); font-weight: 700; }
+.admin-layout__user { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.admin-layout__user :deep(.el-button) { flex: none; margin-left: 0; }
+.admin-layout__username { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hb-ink-deep); font-weight: 700; }
 .admin-layout__main { background: transparent; padding: 22px; }
 .admin-layout__main.mobile { padding: 12px 10px 24px; overflow-x: hidden; }
 .admin-layout__body { min-width: 0; }

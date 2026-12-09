@@ -32,6 +32,7 @@ public class SettingsController {
     public ApiResponse<Map<String, String>> publicSettings() {
         Map<String, String> m = new HashMap<>();
         m.put("schoolName", svc.get(SystemSettingService.SCHOOL_NAME));
+        m.put("fontSize", svc.get(SystemSettingService.PLATFORM_FONT_SIZE));
         m.put("loginMode", svc.get(SystemSettingService.LOGIN_MODE));
         m.put("notice", svc.get(SystemSettingService.SITE_NOTICE));
         m.put("studentNoPassword", svc.get(SystemSettingService.STUDENT_NO_PASSWORD));

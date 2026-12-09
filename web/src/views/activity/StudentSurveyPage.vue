@@ -1,5 +1,5 @@
 <template>
-  <div v-if="data">
+  <div v-if="data" :style="questionStyle">
     <StudentSurveyWall v-if="data.studentWall && !data.wallRank" :url="url() + '/wall'" :lesson-id="lessonId" :page-id="page.id" />
     <p v-if="data.wallRank && !data.submitted" class="muted">提交发言后，可以在这里给同学的理由点赞。</p>
     <el-empty v-if="!data.items.length" description="教师还没有设置题目" />
@@ -74,6 +74,10 @@ import StudentSurveyWall from './StudentSurveyWall.vue'
 
 const props = defineProps<{ lessonId: number; page: any; lesson?: any; demo?: boolean }>()
 const data = ref<any>(null)
+const questionStyle = computed(() => {
+  const size = data.value?.questionFontSize
+  return Number.isInteger(size) && size >= 12 && size <= 36 ? { '--survey-question-size': `${size}px` } : undefined
+})
 const auth = useAuthStore()
 const draftKey = computed(() => !props.demo && auth.user?.userId
   ? `ittools:survey-draft:${auth.user.userId}:${props.lessonId}:${props.page.id}` : '')
@@ -207,7 +211,12 @@ onMounted(load)
 
 <style scoped>
 .form { max-width: 720px; }
-.survey-prompt { flex-basis: 100%; margin: 0 0 8px; padding: 8px 12px; line-height: 1.6; background: var(--el-fill-color-light); border-left: 3px solid var(--el-color-primary); }
+.form :deep(.el-form-item__label), .form :deep(.el-radio__label), .form :deep(.el-checkbox__label) {
+  font-size: var(--survey-question-size, var(--el-font-size-base)); line-height: 1.5; overflow-wrap: anywhere; white-space: normal;
+}
+.form :deep(.el-radio), .form :deep(.el-checkbox) { height: auto; min-height: 32px; max-width: 100%; }
+.form :deep(.match), .form :deep(.match button) { font-size: var(--survey-question-size, var(--el-font-size-base)); overflow-wrap: anywhere; }
+.survey-prompt { flex-basis: 100%; margin: 0 0 8px; padding: 8px 12px; font-size: var(--survey-question-size, inherit); line-height: 1.6; background: var(--el-fill-color-light); border-left: 3px solid var(--el-color-primary); }
 .num { width: 180px; }
 .col { display: flex; flex-direction: column; align-items: flex-start; }
 .mb { margin-bottom: 12px; }
@@ -218,8 +227,8 @@ onMounted(load)
 .review-item.is-ok { border-left: 4px solid var(--el-color-success); }
 .review-item.is-bad { border-left: 4px solid var(--el-color-danger); background: var(--el-color-danger-light-9); }
 .review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
-.review-stem { font-weight: 600; font-size: 14px; line-height: 1.5; }
-.review-line { font-size: 13px; line-height: 1.6; margin-top: 2px; }
+.review-stem { font-weight: 600; font-size: var(--survey-question-size, 14px); line-height: 1.5; overflow-wrap: anywhere; }
+.review-line { font-size: var(--survey-question-size, 13px); line-height: 1.6; margin-top: 2px; overflow-wrap: anywhere; }
 .review-line .label { color: var(--el-text-color-secondary); }
 .review-line.ok-ans { color: var(--el-color-success-dark-2); font-weight: 500; }
 .review-line.analysis { color: var(--el-text-color-regular); background: var(--el-fill-color-lighter); padding: 4px 8px; border-radius: 4px; margin-top: 4px; }
