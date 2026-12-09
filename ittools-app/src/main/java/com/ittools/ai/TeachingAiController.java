@@ -22,15 +22,17 @@ class TeachingAiController {
     private final TeachingAiClient client;
     private final LessonAiOptions lessons;
     private final ClassroomAiQueue queue;
+    private final PageAiChatService pageChat;
 
     TeachingAiController(TeachingAiService service, TeacherAiProfiles profiles, TeachingAiSettings settings, TeachingAiClient client,
-                         LessonAiOptions lessons, ClassroomAiQueue queue) {
+                         LessonAiOptions lessons, ClassroomAiQueue queue, PageAiChatService pageChat) {
         this.service = service;
         this.profiles = profiles;
         this.settings = settings;
         this.client = client;
         this.lessons = lessons;
         this.queue = queue;
+        this.pageChat = pageChat;
     }
 
     @GetMapping("/api/admin/ai/status")
@@ -85,6 +87,17 @@ class TeachingAiController {
     @PostMapping("/api/student/ai/lessons/{id}/question")
     public ApiResponse<Map<String, Object>> ask(@PathVariable Long id, @RequestBody JsonNode body) {
         return ApiResponse.ok(lessons.ask(CurrentUser.id(), id, body.path("question").asText("")));
+    }
+
+    @GetMapping("/api/student/ai/lessons/{lessonId}/pages/{pageId}/chat")
+    public ApiResponse<Map<String, Object>> pageChatState(@PathVariable Long lessonId, @PathVariable Long pageId) {
+        return ApiResponse.ok(pageChat.state(CurrentUser.id(), lessonId, pageId));
+    }
+
+    @PostMapping("/api/student/ai/lessons/{lessonId}/pages/{pageId}/chat")
+    public ApiResponse<Map<String, Object>> pageChatSend(@PathVariable Long lessonId, @PathVariable Long pageId,
+                                                         @RequestBody JsonNode body) {
+        return ApiResponse.ok(pageChat.send(CurrentUser.id(), lessonId, pageId, body.path("message").asText("")));
     }
 
     @GetMapping("/api/student/ai/reviews/mindplus/{id}/state")

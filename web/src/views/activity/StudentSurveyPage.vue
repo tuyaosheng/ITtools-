@@ -4,56 +4,63 @@
     <p v-if="data.wallRank && !data.submitted" class="muted">提交发言后，可以在这里给同学的理由点赞。</p>
     <el-empty v-if="!data.items.length" description="教师还没有设置题目" />
     <template v-else>
-      <el-alert v-if="data.submitted && !editing" :type="summaryType" :closable="false" show-icon :title="summaryTitle" class="mb">
-        <el-button v-if="active" size="small" link type="primary" @click="editing = true">
-          {{ hasWrong ? '修改错题并重新提交' : '修改我的回答' }}
-        </el-button>
-      </el-alert>
+      <div class="survey-workspace" :class="{ 'has-ai': data.aiChat?.enabled }">
+        <SurveyAiChat v-if="data.aiChat?.enabled" :lesson-id="lessonId" :page-id="page.id"
+          :active="active" :demo="demo" :preset="data.aiChat" class="workspace-ai" />
 
-      <div v-if="data.submitted && !editing && data.feedback" class="review-list">
-        <div v-for="(it, i) in data.items" :key="it.id" class="review-item" :class="itemClass(it.id)">
-          <div class="review-head">
-            <span class="review-stem">{{ i + 1 }}. {{ it.stem }}</span>
-            <el-tag v-if="fbOf(it.id)" size="small" :type="fbOf(it.id).correct ? 'success' : 'danger'" effect="dark">
-              {{ fbOf(it.id).correct ? '✓ 正确' : '✗ 有误' }}
-            </el-tag>
-            <el-tag v-else size="small" type="info">已记录</el-tag>
+        <div class="workspace-main">
+          <el-alert v-if="data.submitted && !editing" :type="summaryType" :closable="false" show-icon :title="summaryTitle" class="mb">
+            <el-button v-if="active" size="small" link type="primary" @click="editing = true">
+              {{ hasWrong ? '修改错题并重新提交' : '修改我的回答' }}
+            </el-button>
+          </el-alert>
+
+          <div v-if="data.submitted && !editing && data.feedback" class="review-list">
+            <div v-for="(it, i) in data.items" :key="it.id" class="review-item" :class="itemClass(it.id)">
+              <div class="review-head">
+                <span class="review-stem">{{ i + 1 }}. {{ it.stem }}</span>
+                <el-tag v-if="fbOf(it.id)" size="small" :type="fbOf(it.id).correct ? 'success' : 'danger'" effect="dark">
+                  {{ fbOf(it.id).correct ? '✓ 正确' : '✗ 有误' }}
+                </el-tag>
+                <el-tag v-else size="small" type="info">已记录</el-tag>
+              </div>
+              <div class="review-line">
+                <span class="label">我的作答：</span><span>{{ formatMine(it) }}</span>
+              </div>
+              <div v-if="fbOf(it.id)?.answer && !fbOf(it.id).correct" class="review-line ok-ans">
+                <span class="label">参考答案：</span><span>{{ formatExpected(it, fbOf(it.id).answer) }}</span>
+              </div>
+              <div v-if="fbOf(it.id)?.analysis" class="review-line analysis">
+                <span class="label">解析：</span><span>{{ fbOf(it.id).analysis }}</span>
+              </div>
+            </div>
           </div>
-          <div class="review-line">
-            <span class="label">我的作答：</span><span>{{ formatMine(it) }}</span>
-          </div>
-          <div v-if="fbOf(it.id)?.answer && !fbOf(it.id).correct" class="review-line ok-ans">
-            <span class="label">参考答案：</span><span>{{ formatExpected(it, fbOf(it.id).answer) }}</span>
-          </div>
-          <div v-if="fbOf(it.id)?.analysis" class="review-line analysis">
-            <span class="label">解析：</span><span>{{ fbOf(it.id).analysis }}</span>
-          </div>
+
+          <el-form v-if="!data.submitted || editing" label-position="top" class="form">
+            <el-form-item v-for="(it, i) in data.items" :key="it.id" :label="`${i + 1}. ${it.stem}`" required>
+              <p v-if="promptFor(it)" class="survey-prompt" aria-live="polite">{{ promptFor(it) }}</p>
+              <el-radio-group v-if="it.qtype === 'JUDGE'" v-model="answers[it.id]">
+                <el-radio value="T">对 / 是</el-radio><el-radio value="F">错 / 否</el-radio>
+              </el-radio-group>
+              <el-radio-group v-else-if="it.qtype === 'SINGLE'" v-model="answers[it.id]" class="col">
+                <el-radio v-for="(o, j) in it.options" :key="j" :value="letter(j)">{{ letter(j) }}. {{ o }}</el-radio>
+              </el-radio-group>
+              <el-checkbox-group v-else-if="it.qtype === 'MULTI'" v-model="answers[it.id]" class="col">
+                <el-checkbox v-for="(o, j) in it.options" :key="j" :value="letter(j)">{{ letter(j) }}. {{ o }}</el-checkbox>
+              </el-checkbox-group>
+              <SurveyMatch v-else-if="it.qtype === 'MATCH'" v-model="answers[it.id]" :options="it.options" :slots="it.slots" />
+              <el-input v-else-if="it.numeric" v-model="answers[it.id]" class="num" maxlength="12" placeholder="只能填数字"
+                @input="(v: string) => (answers[it.id] = onlyNumber(v))" />
+              <el-input v-else v-model="answers[it.id]" type="textarea" :rows="2" maxlength="500" show-word-limit />
+            </el-form-item>
+            <el-button type="primary" :loading="sending" :disabled="!active" @click="submit">{{ demo ? '检验演示答案' : data.wallRank ? (data.submitted ? '保存发言' : '提交发言') : data.submitted ? '保存并重新检验' : '提交并检验' }}</el-button>
+            <el-button v-if="editing" @click="editing = false">取消</el-button>
+            <span v-if="!active" class="muted ml">课堂已结束，不能再提交</span>
+          </el-form>
         </div>
       </div>
-
-      <el-form v-if="!data.submitted || editing" label-position="top" class="form">
-        <el-form-item v-for="(it, i) in data.items" :key="it.id" :label="`${i + 1}. ${it.stem}`" required>
-          <p v-if="promptFor(it)" class="survey-prompt" aria-live="polite">{{ promptFor(it) }}</p>
-          <el-radio-group v-if="it.qtype === 'JUDGE'" v-model="answers[it.id]">
-            <el-radio value="T">对 / 是</el-radio><el-radio value="F">错 / 否</el-radio>
-          </el-radio-group>
-          <el-radio-group v-else-if="it.qtype === 'SINGLE'" v-model="answers[it.id]" class="col">
-            <el-radio v-for="(o, j) in it.options" :key="j" :value="letter(j)">{{ letter(j) }}. {{ o }}</el-radio>
-          </el-radio-group>
-          <el-checkbox-group v-else-if="it.qtype === 'MULTI'" v-model="answers[it.id]" class="col">
-            <el-checkbox v-for="(o, j) in it.options" :key="j" :value="letter(j)">{{ letter(j) }}. {{ o }}</el-checkbox>
-          </el-checkbox-group>
-          <SurveyMatch v-else-if="it.qtype === 'MATCH'" v-model="answers[it.id]" :options="it.options" :slots="it.slots" />
-          <el-input v-else-if="it.numeric" v-model="answers[it.id]" class="num" maxlength="12" placeholder="只能填数字"
-            @input="(v: string) => (answers[it.id] = onlyNumber(v))" />
-          <el-input v-else v-model="answers[it.id]" type="textarea" :rows="2" maxlength="500" show-word-limit />
-        </el-form-item>
-        <el-button type="primary" :loading="sending" :disabled="!active" @click="submit">{{ demo ? '检验演示答案' : data.wallRank ? (data.submitted ? '保存发言' : '提交发言') : data.submitted ? '保存并重新检验' : '提交并检验' }}</el-button>
-        <el-button v-if="editing" @click="editing = false">取消</el-button>
-        <span v-if="!active" class="muted ml">课堂已结束，不能再提交</span>
-      </el-form>
       <StudentSurveyWall v-if="data.studentWall && data.wallRank && data.submitted"
-        :url="url() + '/wall'" :lesson-id="lessonId" :page-id="page.id" ranked :active="active" />
+        :url="url() + '/wall'" :lesson-id="lessonId" :page-id="page.id" ranked :active="active" :max-votes="data.wallMaxVotes || 0" />
       <template v-if="data.results && !editing">
         <el-divider content-position="left">全班结果</el-divider>
         <SurveyResults :items="data.items" :results="data.results" />
@@ -71,6 +78,7 @@ import { readAnswerDraft, writeAnswerDraft } from '../../utils/answerDraft'
 import SurveyResults from './SurveyResults.vue'
 import SurveyMatch from './SurveyMatch.vue'
 import StudentSurveyWall from './StudentSurveyWall.vue'
+import SurveyAiChat from '../../components/SurveyAiChat.vue'
 
 const props = defineProps<{ lessonId: number; page: any; lesson?: any; demo?: boolean }>()
 const data = ref<any>(null)
@@ -210,6 +218,13 @@ onMounted(load)
 </script>
 
 <style scoped>
+.survey-workspace.has-ai {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.workspace-main { min-width: 0; }
 .form { max-width: 720px; }
 .form :deep(.el-form-item__label), .form :deep(.el-radio__label), .form :deep(.el-checkbox__label) {
   font-size: var(--survey-question-size, var(--el-font-size-base)); line-height: 1.5; overflow-wrap: anywhere; white-space: normal;

@@ -101,6 +101,14 @@ class TeachingAiIT extends AbstractPostgresIT {
             long mindplus = insert("INSERT INTO submission(lesson_id,page_id,student_id,file_path,file_name,file_size,auto_score,auto_max,auto_detail) "
                     + "VALUES (?,?,?,?,'student.mpcode',?,5,10,?)", lesson, workPage, student, path, program.length,
                     "[{\"name\":\"显示积木\",\"passed\":false}]");
+            when(ai.chat(anyLong(), anyString(), any())).thenAnswer(call -> {
+                assertThat(call.getArgument(0, Long.class)).isEqualTo(teacher);
+                String sys = call.getArgument(1, String.class);
+                assertThat(sys).contains("总卡与隐私");
+                @SuppressWarnings("unchecked")
+                List<java.util.Map<String, String>> hist = call.getArgument(2, List.class);
+                return "启发回复（第" + ((hist.size() + 1) / 2) + "轮）：可以从安全与便利权衡。";
+            });
             when(ai.generate(anyLong(), anyString(), any())).thenAnswer(call -> {
                 assertThat(call.getArgument(0, Long.class)).isEqualTo(teacher);
                 String evidence = json.writeValueAsString(call.getArgument(2, Object.class));
@@ -233,6 +241,49 @@ class TeachingAiIT extends AbstractPostgresIT {
             awaitState("SELECT wall_ai_state FROM survey_answer WHERE wall_id=?", filtered, "REJECTED");
             assertThat(data(call(studentSession, HttpMethod.GET, survey + "/wall", null)).toString())
                     .contains("花盆现场读数发生变化").doesNotContain("刷广告");
+
+            // 页内 AI 多轮对话 + 论证墙限票与取消重投
+            long discuss = insert("INSERT INTO course_page(course_id,seq,title,page_type,student_visible) VALUES (?,4,'拓展与提升','SURVEY',true)", course);
+            data(call(owner, HttpMethod.PUT, "/api/teacher/activity/pages/" + discuss + "/survey",
+                    json.readTree("{\"nameMode\":\"NONE\",\"studentWall\":true,\"wallRank\":true,\"wallMaxVotes\":1,"
+                            + "\"aiChat\":{\"enabled\":true,\"title\":\"AI 思路助手\",\"intro\":\"先聊思路再发言\","
+                            + "\"maxTurns\":2,\"quickPrompts\":[\"帮我分析正反理由\"],\"systemPrompt\":\"围绕总卡与隐私做启发\"},"
+                            + "\"items\":[{\"id\":\"reason\",\"qtype\":\"FILL\",\"stem\":\"写一句话理由\"}]}")));
+            String discussSurvey = "/api/student/activity/lessons/" + lesson + "/pages/" + discuss + "/survey";
+            JsonNode discussView = data(call(studentSession, HttpMethod.GET, discussSurvey, null));
+            assertThat(discussView.path("wallMaxVotes").asInt()).isEqualTo(1);
+            assertThat(discussView.path("aiChat").path("enabled").asBoolean()).isTrue();
+            assertThat(discussView.path("aiChat").has("systemPrompt")).isFalse();
+
+            String chatUrl = "/api/student/ai/lessons/" + lesson + "/pages/" + discuss + "/chat";
+            JsonNode initialChat = data(call(studentSession, HttpMethod.GET, chatUrl, null));
+            assertThat(initialChat.path("available").asBoolean()).isTrue();
+            assertThat(initialChat.path("maxTurns").asInt()).isEqualTo(2);
+            JsonNode firstReply = data(call(studentSession, HttpMethod.POST, chatUrl,
+                    json.createObjectNode().put("message", "总卡只发值班人员合理吗？")));
+            assertThat(firstReply.path("usedTurns").asInt()).isEqualTo(1);
+            assertThat(firstReply.path("reply").asText()).contains("第1轮");
+            // 调整第一条时间戳以绕过 3 秒防抖冷却，验证第 2 轮和超限拒绝
+            jdbc.update("UPDATE page_ai_chat_message SET created_at = now() - interval '10 seconds' WHERE lesson_id=? AND page_id=? AND student_id=?",
+                    lesson, discuss, student);
+            JsonNode secondReply = data(call(studentSession, HttpMethod.POST, chatUrl,
+                    json.createObjectNode().put("message", "那如果紧急情况找不到人呢？")));
+            assertThat(secondReply.path("usedTurns").asInt()).isEqualTo(2);
+            assertThat(secondReply.path("reply").asText()).contains("第2轮");
+            assertThat(call(studentSession, HttpMethod.POST, chatUrl,
+                    json.createObjectNode().put("message", "第三轮提问")).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+            // 论证墙限投 1 票与取消重投
+            data(call(studentSession, HttpMethod.PUT, discussSurvey, json.readTree("{\"answers\":{\"reason\":\"支持登记，便于追责\"}}")));
+            data(call(anotherStudent, HttpMethod.PUT, discussSurvey, json.readTree("{\"answers\":{\"reason\":\"紧急开锁要兼顾效率\"}}")));
+            long partnerWallId = jdbc.queryForObject("SELECT wall_id FROM survey_answer WHERE lesson_id=? AND page_id=? AND student_id=?",
+                    Long.class, lesson, discuss, partner);
+            awaitState("SELECT wall_ai_state FROM survey_answer WHERE wall_id=?", partnerWallId, "APPROVED");
+            data(call(studentSession, HttpMethod.PUT, discussSurvey + "/wall/" + partnerWallId + "/like", null));
+            assertThat(data(call(studentSession, HttpMethod.GET, discussSurvey + "/wall", null)).toString()).contains("\"likes\":1");
+            data(call(studentSession, HttpMethod.DELETE, discussSurvey + "/wall/" + partnerWallId + "/like", null));
+            assertThat(data(call(studentSession, HttpMethod.GET, discussSurvey + "/wall", null)).toString()).contains("\"likes\":0");
+
             data(call(owner, HttpMethod.DELETE, profile, null));
             assertThat(data(call(owner, HttpMethod.GET, profile, null)).path("hasApiKey").asBoolean()).isFalse();
         } finally {

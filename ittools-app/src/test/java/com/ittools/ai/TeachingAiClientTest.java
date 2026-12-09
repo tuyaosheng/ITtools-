@@ -95,6 +95,51 @@ class TeachingAiClientTest {
         assertThat(TeachingAiSettings.parsePublicEndpoint("https://10.0.0.1/v1")).isNull();
     }
 
+    @Test
+    void supportsMultiTurnPlainTextChatAndStripsThinkBlocks() throws Exception {
+        List<JsonNode> requests = new ArrayList<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            requests.add(json.readTree(readAll(exchange.getRequestBody())));
+            String resp = "{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"content\":\"<think>内部推理</think>可以从通行便利和丢失风险两个角度比较。\"}}]}";
+            byte[] out = resp.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, out.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(out);
+            }
+        });
+        server.start();
+        try {
+            URI uri = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/v1/chat/completions");
+            TeacherAiProfiles.Connection route = new TeacherAiProfiles.Connection(uri, "chat-model", "test-key");
+            List<java.util.Map<String, String>> history = new ArrayList<>();
+            history.add(java.util.Collections.singletonMap("role", "user"));
+            java.util.Map<String, String> m1 = new java.util.LinkedHashMap<>();
+            m1.put("role", "user");
+            m1.put("content", "总卡只发给值班人员有什么好处？");
+            java.util.Map<String, String> m2 = new java.util.LinkedHashMap<>();
+            m2.put("role", "assistant");
+            m2.put("content", "可以减少流失风险。");
+            java.util.Map<String, String> m3 = new java.util.LinkedHashMap<>();
+            m3.put("role", "user");
+            m3.put("content", "那反方会怎么看？");
+            history.clear();
+            history.add(m1);
+            history.add(m2);
+            history.add(m3);
+            String reply = client.chat(route, "你是课堂思考助手", history);
+            assertThat(reply).isEqualTo("可以从通行便利和丢失风险两个角度比较。");
+            assertThat(requests).hasSize(1);
+            assertThat(requests.get(0).has("response_format")).isFalse();
+            assertThat(requests.get(0).path("messages")).hasSize(4);
+            assertThat(requests.get(0).path("messages").get(0).path("role").asText()).isEqualTo("system");
+            assertThat(requests.get(0).path("messages").get(3).path("content").asText()).isEqualTo("那反方会怎么看？");
+        } finally {
+            server.stop(0);
+        }
+    }
+
     private static byte[] readAll(InputStream in) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buf = new byte[1024];

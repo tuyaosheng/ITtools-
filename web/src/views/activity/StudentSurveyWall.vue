@@ -2,15 +2,19 @@
   <section v-if="ranked" class="rank-wall" aria-label="本班论证墙">
     <header>
       <h3>本班论证墙</h3>
-      <span>{{ comments.length }} 条发言</span>
+      <div class="wall-stats">
+        <span v-if="maxVotes > 0" class="vote-quota">已投 {{ myVotes }} / {{ maxVotes }} 票（点已赞可取消重投）</span>
+        <span>{{ comments.length }} 条发言</span>
+      </div>
     </header>
     <el-alert v-if="error" :title="error" type="warning" :closable="false" />
     <ol v-if="comments.length" class="rank-list">
       <li v-for="comment in comments" :key="comment.id">
         <span>{{ comment.text }} <small v-if="comment.mine">（我的发言）</small></span>
-        <el-button size="small" plain :type="comment.liked ? 'primary' : 'default'"
-          :disabled="!active || comment.mine || comment.liked || pending.has(comment.id)" @click="like(comment.id)">
-          {{ comment.liked ? '已点赞' : '点赞' }} · {{ comment.likes }}
+        <el-button size="small" :plain="!comment.liked" :type="comment.liked ? 'primary' : 'default'"
+          :disabled="!active || comment.mine || pending.has(comment.id) || (!comment.liked && quotaFull)"
+          @click="toggleLike(comment)">
+          {{ comment.liked ? '已赞（取消）' : '点赞' }} · {{ comment.likes }}
         </el-button>
       </li>
     </ol>
@@ -40,11 +44,14 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { api, errMsg } from '../../api/client'
 import { useLessonChannel } from '../../api/realtime'
 
-const props = defineProps<{ url: string; lessonId: number; pageId: number; ranked?: boolean; active?: boolean }>()
+const props = defineProps<{ url: string; lessonId: number; pageId: number; ranked?: boolean; active?: boolean; maxVotes?: number }>()
 const comments = ref<{ id: string; text: string; mine?: boolean; liked?: boolean; likes?: number }[]>([])
 const pending = reactive(new Set<string>())
 const open = ref(false)
 const visible = computed(() => props.ranked || open.value)
+const maxVotes = computed(() => props.maxVotes && props.maxVotes > 0 ? props.maxVotes : 0)
+const myVotes = computed(() => comments.value.filter(c => c.liked).length)
+const quotaFull = computed(() => maxVotes.value > 0 && myVotes.value >= maxVotes.value)
 const paused = ref(false)
 const error = ref('')
 const lanes = computed(() => {
@@ -66,12 +73,14 @@ async function load() {
   }
 }
 
-async function like(id: string) {
+async function toggleLike(comment: { id: string; liked?: boolean }) {
+  const id = comment.id
   if (pending.has(id)) return
   pending.add(id)
   const url = props.url
   try {
-    await api.put(`${url}/${id}/like`, {})
+    if (comment.liked) await api.del(`${url}/${id}/like`)
+    else await api.put(`${url}/${id}/like`, {})
     if (url === props.url) await load()
   } catch (e) {
     if (url === props.url) error.value = errMsg(e)
@@ -105,7 +114,9 @@ onBeforeUnmount(() => {
 .rank-wall { margin-top: 18px; padding: 16px; border: 1px solid var(--el-border-color-lighter); border-radius: 8px; background: var(--el-bg-color); }
 .rank-wall header, .rank-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rank-wall header h3 { margin: 0; }
-.rank-wall header > span, .rank-list small { color: var(--el-text-color-secondary); }
+.wall-stats { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--el-text-color-secondary); font-size: 13px; }
+.vote-quota { color: var(--el-color-primary); font-weight: 500; }
+.rank-list small { color: var(--el-text-color-secondary); }
 .rank-list { display: grid; gap: 8px; padding: 0; margin: 12px 0 0; list-style: none; }
 .rank-list li { padding: 10px 0; border-top: 1px solid var(--el-border-color-lighter); }
 .rank-list li > span { overflow-wrap: anywhere; }

@@ -18,8 +18,10 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -28,6 +30,8 @@ class TeachingAiClient {
     private static final Logger log = LoggerFactory.getLogger(TeachingAiClient.class);
     private static final int INITIAL_MAX_TOKENS = 3072;
     private static final int RETRY_MAX_TOKENS = 6144;
+    private static final int CHAT_MAX_TOKENS = 1024;
+    private static final int CHAT_RETRY_MAX_TOKENS = 2048;
     private static final int MAX_RESPONSE_BYTES = 524288;
     private static final Pattern THINK_BLOCK = Pattern.compile("(?is)<(?:think|reasoning)>.*?</(?:think|reasoning)>");
     private static final Pattern OPEN_THINK = Pattern.compile("(?is)<(?:think|reasoning)>");
@@ -35,7 +39,8 @@ class TeachingAiClient {
 
     private final ObjectMapper json;
     private final TeacherAiProfiles profiles;
-    private final Semaphore slots = new Semaphore(2);
+    private final Semaphore slots = new Semaphore(4);
+    private final Semaphore chatSlots = new Semaphore(12);
 
     TeachingAiClient(ObjectMapper json, TeacherAiProfiles profiles) {
         this.json = json;
@@ -59,7 +64,7 @@ class TeachingAiClient {
     }
 
     JsonNode generate(TeacherAiProfiles.Connection route, String instructions, Object evidence) {
-        if (!slots.tryAcquire()) throw new IllegalStateException("AI 正在处理其他请求，请稍后重试");
+        if (!acquire(slots, 5)) throw new IllegalStateException("AI 正在处理其他请求，请稍后重试");
         try {
             return generateWithRoute(route, instructions, evidence);
         } catch (IOException e) {
@@ -68,6 +73,84 @@ class TeachingAiClient {
         } finally {
             slots.release();
         }
+    }
+
+    /** 课堂页内多轮纯文本对话：单独的较高并发槽位 + 排队等待，避免全班集中提问时直接报错。 */
+    String chat(long teacher, String systemPrompt, List<Map<String, String>> history) {
+        return chat(profiles.connection(teacher), systemPrompt, history);
+    }
+
+    String chat(TeacherAiProfiles.Connection route, String systemPrompt, List<Map<String, String>> history) {
+        if (!acquire(chatSlots, 15)) throw new IllegalStateException("当前提问的同学较多，请稍后再试");
+        try {
+            return chatWithRoute(route, systemPrompt, history);
+        } catch (IOException e) {
+            log.warn("AI chat IO error host={} model={} message={}", route.endpoint.getHost(), route.model, e.getMessage());
+            throw new IllegalStateException("无法读取 AI 服务响应，请检查网络或稍后重试");
+        } finally {
+            chatSlots.release();
+        }
+    }
+
+    private static boolean acquire(Semaphore semaphore, int waitSeconds) {
+        try {
+            return semaphore.tryAcquire(waitSeconds, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private String chatWithRoute(TeacherAiProfiles.Connection route, String systemPrompt, List<Map<String, String>> history) throws IOException {
+        boolean openAi = "api.openai.com".equalsIgnoreCase(route.endpoint.getHost());
+        String tokenField = openAi ? "max_completion_tokens" : "max_tokens";
+        ObjectNode request = buildChatRequest(route.model, tokenField, CHAT_MAX_TOKENS, systemPrompt, history);
+        try {
+            return parsePlainReply(sendWithCompatFallback(route, request, tokenField), route);
+        } catch (IncompleteOutput firstFailure) {
+            log.warn("AI chat first attempt incomplete host={} model={} reason={}, retrying with larger token limit",
+                    route.endpoint.getHost(), route.model, firstFailure.getMessage());
+            ObjectNode retry = buildChatRequest(route.model, tokenField, CHAT_RETRY_MAX_TOKENS,
+                    systemPrompt + " 请直接给出简明中文回答，控制在 180 字以内。", history);
+            return parsePlainReply(sendWithCompatFallback(route, retry, tokenField), route);
+        }
+    }
+
+    private ObjectNode buildChatRequest(String model, String tokenField, int maxTokens,
+                                        String systemPrompt, List<Map<String, String>> history) {
+        ObjectNode request = json.createObjectNode().put("model", model);
+        request.put(tokenField, maxTokens);
+        ArrayNode messages = request.putArray("messages");
+        messages.addObject().put("role", "system").put("content", systemPrompt);
+        for (Map<String, String> msg : history) {
+            String role = "assistant".equals(msg.get("role")) ? "assistant" : "user";
+            String content = msg.get("content") == null ? "" : msg.get("content").trim();
+            if (!content.isEmpty()) messages.addObject().put("role", role).put("content", content);
+        }
+        return request;
+    }
+
+    private String parsePlainReply(JsonNode response, TeacherAiProfiles.Connection route) {
+        if (response == null) throw new IncompleteOutput("AI 服务没有返回正文，请重试");
+        JsonNode choice = response.path("choices").path(0);
+        if (choice.isMissingNode()) {
+            log.warn("AI chat missing choices host={} model={} keys={}",
+                    route.endpoint.getHost(), route.model, response.fieldNames());
+            throw new IncompleteOutput("AI 服务返回格式异常（缺少 choices），请检查接口配置");
+        }
+        String finish = choice.path("finish_reason").asText("");
+        if ("content_filter".equals(finish)) throw new IllegalStateException("AI 服务过滤了此次回复，请换一种方式提问");
+        String rawContent = extractMessageContent(choice.path("message").path("content"));
+        boolean truncated = "length".equals(finish);
+        String cleaned = THINK_BLOCK.matcher(rawContent).replaceAll("").trim();
+        if (cleaned.isEmpty() || OPEN_THINK.matcher(cleaned).find()) {
+            boolean hasReasoning = !choice.path("message").path("reasoning_content").asText("").trim().isEmpty();
+            if (truncated || hasReasoning || OPEN_THINK.matcher(cleaned).find()) {
+                throw new IncompleteOutput("AI 思考输出达到长度上限，未生成最终回答，请重试");
+            }
+            throw new IncompleteOutput("AI 服务没有返回正文，请重试");
+        }
+        return cleaned.length() <= 1200 ? cleaned : cleaned.substring(0, 1200);
     }
 
     private JsonNode generateWithRoute(TeacherAiProfiles.Connection route, String instructions, Object evidence) throws IOException {

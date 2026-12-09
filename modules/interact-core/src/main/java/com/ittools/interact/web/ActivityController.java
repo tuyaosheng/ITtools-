@@ -3,6 +3,7 @@ package com.ittools.interact.web;
 import com.ittools.interact.service.ActivityService;
 import com.ittools.platform.security.CurrentUser;
 import com.ittools.platform.web.ApiResponse;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -112,6 +113,12 @@ public class ActivityController {
     @PutMapping("/api/student/activity/lessons/{lessonId}/pages/{pageId}/survey/wall/{wallId}/like")
     public ApiResponse<Void> likeSurveyWall(@PathVariable Long lessonId, @PathVariable Long pageId, @PathVariable Long wallId) {
         svc.likeSurveyWall(CurrentUser.id(), lessonId, pageId, wallId);
+        return ApiResponse.ok(null);
+    }
+
+    @DeleteMapping("/api/student/activity/lessons/{lessonId}/pages/{pageId}/survey/wall/{wallId}/like")
+    public ApiResponse<Void> unlikeSurveyWall(@PathVariable Long lessonId, @PathVariable Long pageId, @PathVariable Long wallId) {
+        svc.unlikeSurveyWall(CurrentUser.id(), lessonId, pageId, wallId);
         return ApiResponse.ok(null);
     }
 

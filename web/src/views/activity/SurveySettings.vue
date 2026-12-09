@@ -81,6 +81,35 @@
         <el-radio :value="true">论证墙 · 点赞排行榜</el-radio>
       </el-radio-group>
     </el-form-item>
+    <el-form-item v-if="nameMode === 'NONE' && studentWall && wallRank" label="每人最多投几票">
+      <el-input-number v-model="wallMaxVotes" :min="0" :max="20" size="small" />
+      <span class="muted ml">0 表示不限制总票数；设为 3 表示每人最多投 3 票，可取消重投</span>
+    </el-form-item>
+    <el-divider content-position="left">页内 AI 对话助手（可选）</el-divider>
+    <el-form-item label="开启页内 AI 对话">
+      <el-switch v-model="aiChatEnabled" />
+      <span class="muted ml">开启后学生可在当前页面直接和 AI 多轮对话梳理思路，再填写并提交</span>
+    </el-form-item>
+    <template v-if="aiChatEnabled">
+      <el-form-item label="助手标题">
+        <el-input v-model="aiChatTitle" size="small" maxlength="60" placeholder="如：AI 思路助手" class="ans-input" />
+      </el-form-item>
+      <el-form-item label="学生引导语">
+        <el-input v-model="aiChatIntro" size="small" maxlength="300" placeholder="显示在对话框顶部的简短说明" />
+      </el-form-item>
+      <el-form-item label="每人最多对话轮次">
+        <el-input-number v-model="aiChatMaxTurns" :min="1" :max="12" size="small" />
+        <span class="muted ml">建议 5 轮，防止刷接口</span>
+      </el-form-item>
+      <el-form-item label="快捷提问按钮">
+        <el-input v-model="aiChatQuickPromptsText" type="textarea" :rows="3"
+          placeholder="每行一条，最多 6 条（以中文冒号「：」结尾时点按钮只填入输入框让学生补充）" />
+      </el-form-item>
+      <el-form-item label="AI 引导规则">
+        <el-input v-model="aiChatSystemPrompt" type="textarea" :rows="3" maxlength="2000" show-word-limit
+          placeholder="写清本页讨论背景、引导角度及要求（例如：只启发正反理由，不直接替学生写完整结论）" />
+      </el-form-item>
+    </template>
     <el-form-item label="显示名字">
       <el-radio-group v-model="nameMode">
         <el-radio value="NONE">不显示</el-radio>
@@ -121,6 +150,13 @@ const showResult = ref(true)
 const showAnswer = ref(true)
 const studentWall = ref(false)
 const wallRank = ref(false)
+const wallMaxVotes = ref(0)
+const aiChatEnabled = ref(false)
+const aiChatTitle = ref('AI 思路助手')
+const aiChatIntro = ref('')
+const aiChatMaxTurns = ref(5)
+const aiChatQuickPromptsText = ref('')
+const aiChatSystemPrompt = ref('')
 const sidebarOnly = ref(false)
 const questionFontSizes = [12, 14, 16, 18, 20, 22, 24, 28, 32, 36]
 const questionFontSize = ref(0)
@@ -151,6 +187,14 @@ async function load() {
   showAnswer.value = c.showAnswer !== false
   studentWall.value = c.studentWall === true
   wallRank.value = c.wallRank === true
+  wallMaxVotes.value = typeof c.wallMaxVotes === 'number' ? c.wallMaxVotes : 0
+  const chat = c.aiChat && typeof c.aiChat === 'object' ? c.aiChat : null
+  aiChatEnabled.value = !!chat?.enabled
+  aiChatTitle.value = chat?.title || 'AI 思路助手'
+  aiChatIntro.value = chat?.intro || ''
+  aiChatMaxTurns.value = typeof chat?.maxTurns === 'number' ? chat.maxTurns : 5
+  aiChatQuickPromptsText.value = Array.isArray(chat?.quickPrompts) ? chat.quickPrompts.join('\n') : ''
+  aiChatSystemPrompt.value = chat?.systemPrompt || ''
   sidebarOnly.value = !!c.sidebarOnly
   questionFontSize.value = c.questionFontSize || 0
   hasAnswers.value = c.hasAnswers
@@ -203,6 +247,15 @@ async function save() {
       showAnswer: showAnswer.value,
       studentWall: nameMode.value === 'NONE' && studentWall.value,
       wallRank: wallRank.value,
+      wallMaxVotes: wallMaxVotes.value || 0,
+      aiChat: aiChatEnabled.value ? {
+        enabled: true,
+        title: aiChatTitle.value.trim() || 'AI 思路助手',
+        intro: aiChatIntro.value.trim(),
+        maxTurns: aiChatMaxTurns.value || 5,
+        quickPrompts: aiChatQuickPromptsText.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+        systemPrompt: aiChatSystemPrompt.value.trim()
+      } : null,
       sidebarOnly: sidebarOnly.value,
       questionFontSize: questionFontSize.value,
       items: items.value.map(x => ({

@@ -189,7 +189,12 @@ public class ActivityService {
         cfg.put("showAnswer", !Boolean.FALSE.equals(body.get("showAnswer")));
         if ("NONE".equals(nameMode) && Boolean.TRUE.equals(body.get("studentWall"))) {
             cfg.put("studentWall", true);
-            if (Boolean.TRUE.equals(body.get("wallRank"))) cfg.put("wallRank", true);
+            if (Boolean.TRUE.equals(body.get("wallRank"))) {
+                cfg.put("wallRank", true);
+                Object maxVotes = body.containsKey("wallMaxVotes") ? body.get("wallMaxVotes") : existingCfg.get("wallMaxVotes");
+                int mv = normalizeWallMaxVotes(maxVotes);
+                if (mv > 0) cfg.put("wallMaxVotes", mv);
+            }
         }
         boolean sidebarOnly = body.containsKey("sidebarOnly")
                 ? Boolean.TRUE.equals(body.get("sidebarOnly"))
@@ -202,9 +207,74 @@ public class ActivityService {
             }
             cfg.put("questionFontSize", fontSize);
         }
+        Object rawAiChat = body.containsKey("aiChat") ? body.get("aiChat") : existingCfg.get("aiChat");
+        Map<String, Object> aiChat = normalizeAiChat(rawAiChat);
+        if (aiChat != null) cfg.put("aiChat", aiChat);
         cfg.put("items", out);
         saveConfig(pageId, cfg);
         return cfg;
+    }
+
+    private static int normalizeWallMaxVotes(Object raw) {
+        if (raw == null || "".equals(raw)) return 0;
+        if (!(raw instanceof Number)) throw new IllegalArgumentException("每人最多投票数须为 0 至 20 的整数");
+        int n = ((Number) raw).intValue();
+        if (n < 0 || n > 20) throw new IllegalArgumentException("每人最多投票数须为 0 至 20 的整数");
+        return n;
+    }
+
+    private static Map<String, Object> normalizeAiChat(Object raw) {
+        if (raw == null) return null;
+        if (!(raw instanceof Map)) throw new IllegalArgumentException("页内 AI 对话设置格式错误");
+        Map<?, ?> m = (Map<?, ?>) raw;
+        if (!Boolean.TRUE.equals(m.get("enabled"))) return null;
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("enabled", true);
+        String title = m.get("title") == null ? "" : String.valueOf(m.get("title")).trim();
+        if (title.length() > 60) throw new IllegalArgumentException("AI 助手标题不能超过 60 字");
+        out.put("title", title.isEmpty() ? "AI 思路助手" : title);
+        String intro = m.get("intro") == null ? "" : String.valueOf(m.get("intro")).trim();
+        if (intro.length() > 300) throw new IllegalArgumentException("AI 助手引导语不能超过 300 字");
+        if (!intro.isEmpty()) out.put("intro", intro);
+        String systemPrompt = m.get("systemPrompt") == null ? "" : String.valueOf(m.get("systemPrompt")).trim();
+        if (systemPrompt.length() > 2000) throw new IllegalArgumentException("AI 引导规则不能超过 2000 字");
+        if (!systemPrompt.isEmpty()) out.put("systemPrompt", systemPrompt);
+        int maxTurns = 5;
+        Object rawTurns = m.get("maxTurns");
+        if (rawTurns != null && !"".equals(rawTurns)) {
+            if (!(rawTurns instanceof Number)) throw new IllegalArgumentException("每人最多对话轮次须为 1 至 12 的整数");
+            maxTurns = ((Number) rawTurns).intValue();
+            if (maxTurns < 1 || maxTurns > 12) throw new IllegalArgumentException("每人最多对话轮次须为 1 至 12 的整数");
+        }
+        out.put("maxTurns", maxTurns);
+        Object rawPrompts = m.get("quickPrompts");
+        if (rawPrompts instanceof List) {
+            List<String> prompts = new ArrayList<>();
+            for (Object item : (List<?>) rawPrompts) {
+                String p = item == null ? "" : String.valueOf(item).trim();
+                if (p.isEmpty()) continue;
+                if (p.length() > 120) throw new IllegalArgumentException("单条快捷提问不能超过 120 字");
+                if (prompts.size() >= 6) throw new IllegalArgumentException("快捷提问最多设置 6 条");
+                prompts.add(p);
+            }
+            if (!prompts.isEmpty()) out.put("quickPrompts", prompts);
+        }
+        return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> studentVisibleAiChat(Map<String, Object> cfg) {
+        Object raw = cfg.get("aiChat");
+        if (!(raw instanceof Map)) return null;
+        Map<String, Object> m = (Map<String, Object>) raw;
+        if (!Boolean.TRUE.equals(m.get("enabled"))) return null;
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("enabled", true);
+        out.put("title", m.get("title") != null ? m.get("title") : "AI 思路助手");
+        if (m.get("intro") != null) out.put("intro", m.get("intro"));
+        if (m.get("quickPrompts") instanceof List) out.put("quickPrompts", m.get("quickPrompts"));
+        out.put("maxTurns", m.get("maxTurns") instanceof Number ? ((Number) m.get("maxTurns")).intValue() : 5);
+        return out;
     }
 
     private static String normalizeAnswer(String qtype, int optionCount, Object raw, String stem) {
@@ -328,7 +398,11 @@ public class ActivityService {
         out.put("submitted", !mine.isEmpty());
         out.put("feedback", buildFeedback(cfg, mine));
         out.put("studentWall", studentWallEnabled(cfg));
-        out.put("wallRank", studentWallEnabled(cfg) && Boolean.TRUE.equals(cfg.get("wallRank")));
+        boolean wallRank = studentWallEnabled(cfg) && Boolean.TRUE.equals(cfg.get("wallRank"));
+        out.put("wallRank", wallRank);
+        out.put("wallMaxVotes", wallRank ? wallMaxVotesOf(cfg) : 0);
+        Map<String, Object> aiChat = studentVisibleAiChat(cfg);
+        if (aiChat != null) out.put("aiChat", aiChat);
         boolean show = !mine.isEmpty() && !Boolean.FALSE.equals(cfg.get("showResult"));
         out.put("results", show ? results(Arrays.asList(lessonId), pageId, cfg, "ALL".equals(cfg.get("nameMode")), false) : null);
         return out;
@@ -359,6 +433,15 @@ public class ActivityService {
         return rows;
     }
 
+    private static int wallMaxVotesOf(Map<String, Object> cfg) {
+        Object raw = cfg.get("wallMaxVotes");
+        if (raw instanceof Number) {
+            int n = ((Number) raw).intValue();
+            if (n > 0 && n <= 20) return n;
+        }
+        return 0;
+    }
+
     @Transactional
     public void likeSurveyWall(Long studentId, Long lessonId, Long pageId, Long wallId) {
         Map<String, Object> lesson = lessons.requireStudent(studentId, lessonId);
@@ -374,8 +457,36 @@ public class ActivityService {
                 + "AND page_id = :p AND item_id IN (:ids) AND student_id <> :s AND NOT wall_hidden FOR UPDATE",
                 p("w", wallId, "l", lessonId, "p", pageId, "ids", textItems, "s", studentId), Long.class);
         if (visible.isEmpty()) throw new IllegalArgumentException("这条发言不可点赞");
+        Boolean already = jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM survey_wall_like WHERE wall_id = :w AND student_id = :s)",
+                p("w", wallId, "s", studentId), Boolean.class);
+        if (Boolean.TRUE.equals(already)) return;
+        int maxVotes = wallMaxVotesOf(cfg);
+        if (maxVotes > 0) {
+            Long used = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM survey_wall_like v JOIN survey_answer a ON a.wall_id = v.wall_id "
+                            + "WHERE v.student_id = :s AND a.lesson_id = :l AND a.page_id = :p AND a.item_id IN (:ids) AND NOT a.wall_hidden",
+                    p("s", studentId, "l", lessonId, "p", pageId, "ids", textItems), Long.class);
+            if (used != null && used >= maxVotes) {
+                throw new IllegalArgumentException("每人最多投 " + maxVotes + " 票，可先取消已投票再改投");
+            }
+        }
         if (jdbc.update("INSERT INTO survey_wall_like(wall_id,student_id) VALUES (:w,:s) ON CONFLICT DO NOTHING",
                 p("w", wallId, "s", studentId)) > 0) notifyWallChanged(lessonId, pageId);
+    }
+
+    @Transactional
+    public void unlikeSurveyWall(Long studentId, Long lessonId, Long pageId, Long wallId) {
+        Map<String, Object> lesson = lessons.requireStudent(studentId, lessonId);
+        lessons.studentPage(studentId, lessonId, pageId);
+        Map<String, Object> cfg = config(pageId);
+        if (!"ACTIVE".equals(lesson.get("status")) || !studentWallEnabled(cfg) || !Boolean.TRUE.equals(cfg.get("wallRank"))) {
+            throw new IllegalArgumentException("当前不能取消点赞");
+        }
+        int deleted = jdbc.update(
+                "DELETE FROM survey_wall_like v USING survey_answer a "
+                        + "WHERE v.wall_id = a.wall_id AND v.wall_id = :w AND v.student_id = :s AND a.lesson_id = :l AND a.page_id = :p",
+                p("w", wallId, "s", studentId, "l", lessonId, "p", pageId));
+        if (deleted > 0) notifyWallChanged(lessonId, pageId);
     }
 
     private void notifyWallChanged(Long lessonId, Long pageId) {
