@@ -119,6 +119,13 @@
     <el-form-item v-if="embedUrl.trim()" label="嵌入窗口标题">
       <el-input v-model="embedTitle" size="small" maxlength="60" placeholder="如：AI 提问网页" class="ans-input" />
     </el-form-item>
+    <el-form-item v-if="aiChatEnabled && embedUrl.trim()" label="默认显示">
+      <el-radio-group v-model="defaultHelper">
+        <el-radio value="ai">平台 AI 助手</el-radio>
+        <el-radio value="embed">外部网页</el-radio>
+      </el-radio-group>
+      <span class="muted ml">同时开启两项时，学生进入页面默认优先打开哪一个（仍可自行切换）</span>
+    </el-form-item>
     <el-form-item label="显示名字">
       <el-radio-group v-model="nameMode">
         <el-radio value="NONE">不显示</el-radio>
@@ -168,6 +175,7 @@ const aiChatQuickPromptsText = ref('')
 const aiChatSystemPrompt = ref('')
 const embedUrl = ref('')
 const embedTitle = ref('')
+const defaultHelper = ref<'ai' | 'embed'>('ai')
 const sidebarOnly = ref(false)
 const questionFontSizes = [12, 14, 16, 18, 20, 22, 24, 28, 32, 36]
 const questionFontSize = ref(0)
@@ -208,6 +216,7 @@ async function load() {
   aiChatSystemPrompt.value = chat?.systemPrompt || ''
   embedUrl.value = typeof c.embedUrl === 'string' ? c.embedUrl : ''
   embedTitle.value = typeof c.embedTitle === 'string' ? c.embedTitle : ''
+  defaultHelper.value = c.defaultHelper === 'embed' ? 'embed' : 'ai'
   sidebarOnly.value = !!c.sidebarOnly
   questionFontSize.value = c.questionFontSize || 0
   hasAnswers.value = c.hasAnswers
@@ -271,6 +280,7 @@ async function save() {
       } : null,
       embedUrl: embedUrl.value.trim(),
       embedTitle: embedTitle.value.trim(),
+      defaultHelper: defaultHelper.value,
       sidebarOnly: sidebarOnly.value,
       questionFontSize: questionFontSize.value,
       items: items.value.map(x => ({

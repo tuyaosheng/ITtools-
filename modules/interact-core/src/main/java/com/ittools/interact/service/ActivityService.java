@@ -219,9 +219,22 @@ public class ActivityService {
             if (embedTitle.length() > 60) throw new IllegalArgumentException("嵌入窗口标题不能超过 60 字");
             if (!embedTitle.isEmpty()) cfg.put("embedTitle", embedTitle);
         }
+        if (aiChat != null && !embedUrl.isEmpty()) {
+            Object rawDefaultHelper = body.containsKey("defaultHelper") ? body.get("defaultHelper") : existingCfg.get("defaultHelper");
+            String defaultHelper = normalizeDefaultHelper(rawDefaultHelper);
+            if ("embed".equals(defaultHelper)) cfg.put("defaultHelper", "embed");
+        }
         cfg.put("items", out);
         saveConfig(pageId, cfg);
         return cfg;
+    }
+
+    private static String normalizeDefaultHelper(Object raw) {
+        if (raw == null) return "ai";
+        String v = String.valueOf(raw).trim().toLowerCase();
+        if (v.isEmpty() || "ai".equals(v)) return "ai";
+        if ("embed".equals(v)) return "embed";
+        throw new IllegalArgumentException("默认助手须为 ai 或 embed");
     }
 
     private static String normalizeEmbedUrl(Object raw) {
@@ -431,6 +444,9 @@ public class ActivityService {
             out.put("embedUrl", embedUrl);
             String embedTitle = cfg.get("embedTitle") == null ? "" : String.valueOf(cfg.get("embedTitle")).trim();
             out.put("embedTitle", embedTitle.isEmpty() ? "外部学习网页" : embedTitle);
+        }
+        if (aiChat != null && !embedUrl.isEmpty()) {
+            out.put("defaultHelper", "embed".equals(String.valueOf(cfg.get("defaultHelper"))) ? "embed" : "ai");
         }
         boolean show = !mine.isEmpty() && !Boolean.FALSE.equals(cfg.get("showResult"));
         out.put("results", show ? results(Arrays.asList(lessonId), pageId, cfg, "ALL".equals(cfg.get("nameMode")), false) : null);

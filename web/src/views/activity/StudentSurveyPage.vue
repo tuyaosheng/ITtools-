@@ -20,7 +20,14 @@
             </header>
             <div v-show="!embedCollapsed" class="embed-body">
               <p class="embed-tip">若下方网页因安全限制无法显示或需要登录，请点右上角「在新窗口打开」。</p>
-              <iframe :src="data.embedUrl" class="embed-frame" referrerpolicy="no-referrer" />
+              <div v-if="embedPrompts.length" class="embed-prompts" aria-label="快捷复制问题">
+                <span class="embed-prompts-label">点击复制问题：</span>
+                <button v-for="(prompt, i) in embedPrompts" :key="i" type="button" class="embed-prompt-chip"
+                  @click="copyEmbedPrompt(prompt, i)">
+                  {{ copiedPromptIdx === i ? '✓ 已复制' : prompt }}
+                </button>
+              </div>
+              <iframe :src="data.embedUrl" class="embed-frame" referrerpolicy="no-referrer" allow="clipboard-write" />
             </div>
           </section>
         </div>
@@ -113,11 +120,46 @@ const editing = ref(false)
 const sending = ref(false)
 const helperTab = ref<'ai' | 'embed'>('ai')
 const embedCollapsed = ref(false)
-const helperTabs = [
-  { label: '平台 AI 助手', value: 'ai' },
-  { label: '外部网页', value: 'embed' }
-]
+const copiedPromptIdx = ref<number | null>(null)
+let copiedPromptTimer: number | undefined
+const helperTabs = computed(() => {
+  const aiTab = { label: data.value?.aiChat?.title || '平台 AI 助手', value: 'ai' }
+  const embedTab = { label: data.value?.embedTitle || '外部网页', value: 'embed' }
+  return data.value?.defaultHelper === 'embed' ? [embedTab, aiTab] : [aiTab, embedTab]
+})
+const embedPrompts = computed<string[]>(() => Array.isArray(data.value?.aiChat?.quickPrompts) ? data.value.aiChat.quickPrompts : [])
 const hasLeftHelper = computed(() => !!(data.value?.aiChat?.enabled || data.value?.embedUrl))
+
+async function copyText(text: string): Promise<boolean> {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch { /* 局域网 HTTP 环境回退到 execCommand */ }
+  }
+  const ta = document.createElement('textarea')
+  ta.value = text
+  ta.setAttribute('readonly', '')
+  ta.style.position = 'fixed'
+  ta.style.opacity = '0'
+  document.body.appendChild(ta)
+  ta.select()
+  let ok = false
+  try { ok = document.execCommand('copy') } catch { ok = false }
+  ta.remove()
+  return ok
+}
+
+async function copyEmbedPrompt(prompt: string, index: number) {
+  if (await copyText(prompt)) {
+    copiedPromptIdx.value = index
+    window.clearTimeout(copiedPromptTimer)
+    copiedPromptTimer = window.setTimeout(() => { copiedPromptIdx.value = null }, 1800)
+    ElMessage.success('已复制问题，可在下方网页输入框 Ctrl+V 粘贴提问')
+  } else {
+    ElMessage.warning('复制失败，请手动复制问题')
+  }
+}
 const active = computed(() => props.demo || props.lesson?.status !== 'ENDED')
 const textFillItem = computed(() => (data.value?.items || []).find((it: any) => it.qtype === 'FILL' && !it.numeric))
 const hasTextAnswerField = computed(() => active.value && !!textFillItem.value)
@@ -233,6 +275,7 @@ async function load() {
   writingKey = ''
   const draft = active.value ? readAnswerDraft(key) : null
   editing.value = !!saved.submitted && !!draft
+  helperTab.value = saved.defaultHelper === 'embed' ? 'embed' : 'ai'
   fill(saved)
   if (draft) {
     for (const it of saved.items) {
@@ -281,6 +324,10 @@ onMounted(load)
 .embed-actions { display: flex; align-items: center; gap: 8px; }
 .embed-body { display: flex; flex-direction: column; }
 .embed-tip { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--el-text-color-secondary); border-bottom: 1px solid var(--el-border-color-lighter); }
+.embed-prompts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; background: var(--el-fill-color-lighter); border-bottom: 1px solid var(--el-border-color-lighter); }
+.embed-prompts-label { font-size: 12px; color: var(--el-text-color-secondary); }
+.embed-prompt-chip { border: 1px solid var(--el-border-color); background: var(--el-bg-color); color: var(--el-text-color-regular); border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; text-align: left; }
+.embed-prompt-chip:hover { border-color: var(--el-color-primary); color: var(--el-color-primary); }
 .embed-frame { width: 100%; height: 520px; border: 0; background: #fff; }
 .workspace-main { min-width: 0; }
 .form { max-width: 720px; }

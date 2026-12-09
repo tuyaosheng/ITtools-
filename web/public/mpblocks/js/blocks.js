@@ -443,14 +443,31 @@
     Blockly.BlockSvg.prototype.renderCompute_ = function (iconsWidth) {
       var rows = renderCompute.call(this, iconsWidth);
       if (this.type !== 'dictionary_init' || this.count_ < 2) return rows;
-      // The top and bottom controls sit inside the curved reporter ends.
-      var endInset = 9 * Blockly.BlockSvg.GRID_UNIT;
-      rows[0].paddingStart += endInset;
-      rows[rows.length - 1].paddingStart += endInset;
       var keys = this.inputList.filter(function (input) { return /^DICTIONARY_KEY_\d+$/.test(input.name); });
       var width = Math.max.apply(null, keys.map(function (input) { return input.renderWidth || 0; }));
       keys.forEach(function (input) { input.renderWidth = width; });
+      rows[rows.length - 1].height += 10;
+      rows.rightEdge += 10;
       return rows;
+    };
+    var renderDraw = Blockly.BlockSvg.prototype.renderDraw_;
+    Blockly.BlockSvg.prototype.renderDraw_ = function (iconsWidth, inputRows) {
+      renderDraw.call(this, iconsWidth, inputRows);
+      if (this.type !== 'dictionary_init' || this.count_ < 2) return;
+      var w = Math.max(inputRows.rightEdge, this.width || 0);
+      var h = Math.max(inputRows.bottomEdge, this.height || 0);
+      var r = Math.min(16, w / 2, h / 2);
+      var d = 'M ' + r + ',0 H ' + (w - r)
+        + ' A ' + r + ' ' + r + ' 0 0 1 ' + w + ',' + r
+        + ' V ' + (h - r)
+        + ' A ' + r + ' ' + r + ' 0 0 1 ' + (w - r) + ',' + h
+        + ' H ' + r
+        + ' A ' + r + ' ' + r + ' 0 0 1 0,' + (h - r)
+        + ' V ' + r
+        + ' A ' + r + ' ' + r + ' 0 0 1 ' + r + ',0 Z';
+      this.svgPathBody_.setAttribute('d', d);
+      this.width = w;
+      this.height = h;
     };
     Blockly.Blocks.dictionary_init = {
       init: function () {
@@ -490,6 +507,7 @@
           for (var row = 0; row < count; row++) this.getInput('DICTIONARY_KEY_' + row).mpRowBreak = count > 1;
           this.getInput('ADD_DELETE_ROW').mpRowBreak = count > 1;
           this.inputsInline = count <= 1;
+          this.setOutputShape(count > 1 ? Blockly.OUTPUT_SHAPE_SQUARE : Blockly.OUTPUT_SHAPE_ROUND);
           if (inputValue && !this.isInsertionMarker()) {
             for (var j = 0; j < count; j++) {
               ['KEY', 'VALUE'].forEach(function (part) {
