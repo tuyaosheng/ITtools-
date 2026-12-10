@@ -26,7 +26,7 @@ public class GraduationService {
             {"roll_call", "student_id"}, {"page_dwell", "student_id"}, {"student_activity", "student_id"}, {"help_request", "student_id"},
             {"answer_first_entry", "student_id"}, {"study_note", "author_id"}, {"elective_choice", "student_id"}, {"lesson_group_preset", "student_id"},
             {"lab_student_seat", "user_id"}, {"login_log", "user_id"}, {"sys_message_recipient", "user_id"}, {"qa_question", "student_id"},
-            {"peer_review", "reviewer_id"}
+            {"peer_review", "reviewer_id"}, {"lesson_participation", "student_id"}
     };
 
     private final NamedParameterJdbcTemplate jdbc;

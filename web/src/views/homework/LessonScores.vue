@@ -4,7 +4,7 @@
       <el-button size="small" @click="load">刷新</el-button>
       <el-button size="small" type="primary" @click="api.download(`/teacher/lessons/${lesson.id}/scores/export`)">导出 Excel</el-button>
     </div>
-    <el-empty v-if="data && !data.columns.length" description="还没有成绩" />
+    <el-empty v-if="data && !data.rows.length" description="暂无学生" />
     <el-table v-else-if="data" :data="data.rows" size="small" stripe border max-height="560">
       <el-table-column prop="studentNo" label="班内学号" width="84" fixed />
       <el-table-column prop="name" label="姓名" width="90" fixed />
@@ -13,6 +13,8 @@
         <template #default="{ row }: { row: any }">{{ row.scores[c.key] == null ? '—' : Number(row.scores[c.key]) }}</template>
       </el-table-column>
       <el-table-column label="课堂表现" width="80"><template #default="{ row }: { row: any }">{{ row.lessonScore ?? '—' }}</template></el-table-column>
+      <el-table-column prop="answerCount" label="主动回答（次）" width="125" sortable />
+      <el-table-column prop="helpCount" label="帮助同学（次）" width="125" sortable />
       <el-table-column prop="total" label="合计" width="80" sortable fixed="right" />
     </el-table>
   </div>

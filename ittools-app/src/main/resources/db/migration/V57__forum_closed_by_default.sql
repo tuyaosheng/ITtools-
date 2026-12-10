@@ -1,0 +1,1 @@
+ALTER TABLE lesson ALTER COLUMN disabled_features SET DEFAULT 'FORUM';

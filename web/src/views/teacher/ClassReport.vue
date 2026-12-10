@@ -35,6 +35,10 @@
             <el-table-column prop="attendancePct" label="出席率%" width="90" sortable />
             <el-table-column prop="lessonScore" label="课堂表现" width="90" sortable />
           </el-table-column>
+          <el-table-column label="课堂参与（次）" align="center">
+            <el-table-column prop="answerCount" label="主动回答" width="95" sortable />
+            <el-table-column prop="helpCount" label="帮助同学" width="95" sortable />
+          </el-table-column>
           <el-table-column label="作品" align="center">
             <el-table-column prop="works" label="份数" width="70" sortable />
             <el-table-column prop="essence" label="精华" width="60" />

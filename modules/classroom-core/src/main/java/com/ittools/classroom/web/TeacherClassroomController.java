@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /** 教师端：课程、页面、开课、课堂控制台、我的班级、课表。 */
 @RestController
@@ -254,6 +255,18 @@ public class TeacherClassroomController {
                                               @RequestBody Map<String, Object> body) {
         lessons.updateAttendance(CurrentUser.id(), id, studentId, body);
         return ApiResponse.ok(null);
+    }
+
+    @PutMapping("/lessons/{id}/attendance/{studentId}/participation/{requestId}")
+    public ApiResponse<Map<String, Object>> recordParticipation(@PathVariable Long id, @PathVariable Long studentId,
+                                                               @PathVariable UUID requestId, @RequestBody Map<String, Object> body) {
+        return ApiResponse.ok(lessons.recordParticipation(CurrentUser.id(), id, studentId, Body.of(body).str("kind"), requestId));
+    }
+
+    @DeleteMapping("/lessons/{id}/attendance/{studentId}/participation/{recordId}")
+    public ApiResponse<Map<String, Object>> undoParticipation(@PathVariable Long id, @PathVariable Long studentId,
+                                                             @PathVariable Long recordId) {
+        return ApiResponse.ok(lessons.undoParticipation(CurrentUser.id(), id, studentId, recordId));
     }
 
     @PostMapping("/lessons/{id}/load-groups")

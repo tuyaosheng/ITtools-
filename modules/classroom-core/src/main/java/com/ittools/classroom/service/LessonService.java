@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static com.ittools.platform.db.Sql.p;
 
@@ -19,6 +20,10 @@ import static com.ittools.platform.db.Sql.p;
  */
 @Service
 public class LessonService {
+    private static final String PARTICIPATION_COLUMNS =
+            "COALESCE(pr.answer_count, 0) AS \"answerCount\", COALESCE(pr.help_count, 0) AS \"helpCount\", "
+                    + "pr.last_answer_id AS \"lastAnswerId\", pr.last_help_id AS \"lastHelpId\"";
+
     private final NamedParameterJdbcTemplate jdbc;
     private final ClassBindingService bindings;
     private final CourseService courses;
@@ -257,10 +262,41 @@ public class LessonService {
         return jdbc.queryForList(
                 "SELECT s.id AS \"studentId\", s.name, s.student_no AS \"studentNo\", a.status, a.pc_name AS \"pcName\", "
                         + "a.ip_address AS \"ipAddress\", a.joined_at AS \"joinedAt\", COALESCE(a.group_no, 0) AS \"groupNo\", "
-                        + "a.score, a.comment, a.leave_reason AS \"leaveReason\", COALESCE(a.attention, FALSE) AS attention, s.avatar_path IS NOT NULL AS \"hasAvatar\" "
+                        + "a.score, a.comment, a.leave_reason AS \"leaveReason\", COALESCE(a.attention, FALSE) AS attention, s.avatar_path IS NOT NULL AS \"hasAvatar\", "
+                        + PARTICIPATION_COLUMNS + " "
                         + "FROM lesson l JOIN users s ON s.class_id = l.class_id AND s.role = 'STUDENT' AND NOT s.graduated "
                         + "LEFT JOIN lesson_attendance a ON a.lesson_id = l.id AND a.student_id = s.id "
+                        + "LEFT JOIN lesson_participation_totals pr ON pr.lesson_id = l.id AND pr.student_id = s.id "
                         + "WHERE l.id = :l ORDER BY s.student_no NULLS LAST, s.name", p("l", lessonId));
+    }
+
+    @Transactional
+    public Map<String, Object> recordParticipation(Long teacherId, Long lessonId, Long studentId, String kind, UUID requestId) {
+        requireTeacher(teacherId, lessonId);
+        ensureStudentOfLesson(lessonId, studentId);
+        if (!"VOLUNTEER_ANSWER".equals(kind) && !"PEER_HELP".equals(kind)) {
+            throw new IllegalArgumentException("无效的课堂表现类型");
+        }
+        jdbc.update("INSERT INTO lesson_participation(lesson_id, student_id, kind, request_id) VALUES (:l, :s, :kind, :request) "
+                        + "ON CONFLICT (request_id) DO NOTHING",
+                p("l", lessonId, "s", studentId, "kind", kind, "request", requestId));
+        return participationTotals(lessonId, studentId);
+    }
+
+    @Transactional
+    public Map<String, Object> undoParticipation(Long teacherId, Long lessonId, Long studentId, Long recordId) {
+        requireTeacher(teacherId, lessonId);
+        ensureStudentOfLesson(lessonId, studentId);
+        jdbc.update("UPDATE lesson_participation SET undone_at = now() "
+                        + "WHERE id = :id AND lesson_id = :l AND student_id = :s AND undone_at IS NULL",
+                p("id", recordId, "l", lessonId, "s", studentId));
+        return participationTotals(lessonId, studentId);
+    }
+
+    private Map<String, Object> participationTotals(Long lessonId, Long studentId) {
+        return jdbc.queryForMap("SELECT " + PARTICIPATION_COLUMNS + " FROM users s "
+                        + "LEFT JOIN lesson_participation_totals pr ON pr.lesson_id = :l AND pr.student_id = s.id WHERE s.id = :s",
+                p("l", lessonId, "s", studentId));
     }
 
     /** 教师修改某学生本堂课记录：status/groupNo/score/comment（请假、调整分组、课堂评价）。 */
@@ -646,7 +682,8 @@ public class LessonService {
     }
 
     private void ensureStudentOfLesson(Long lessonId, Long studentId) {
-        Long n = jdbc.queryForObject("SELECT COUNT(*) FROM users s JOIN lesson l ON l.class_id = s.class_id WHERE l.id = :l AND s.id = :s",
+        Long n = jdbc.queryForObject("SELECT COUNT(*) FROM users s JOIN lesson l ON l.class_id = s.class_id "
+                        + "WHERE l.id = :l AND s.id = :s AND s.role = 'STUDENT' AND NOT s.graduated",
                 p("l", lessonId, "s", studentId), Long.class);
         if (n == null || n == 0) throw new IllegalArgumentException("学生不属于该课堂");
     }

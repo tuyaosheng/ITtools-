@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,6 +94,28 @@ class ClassReportIT extends AbstractPostgresIT {
         for (JsonNode x : subs) if (x.hasNonNull("id")) sub = x.get("id").asLong();
         call(t, HttpMethod.PUT, "/api/teacher/homework/submissions/" + sub + "/grade", map("score", 80));
 
+        String lessonApi = "/api/teacher/lessons/" + lesson;
+        String participation = lessonApi + "/attendance/" + st1 + "/participation/";
+        String answer = UUID.randomUUID().toString();
+        Map<String, Object> answerBody = map("kind", "VOLUNTEER_ANSWER");
+        call(t, HttpMethod.PUT, participation + answer, answerBody);
+        assertThat(call(t, HttpMethod.PUT, participation + answer, answerBody).get("answerCount").asInt()).isEqualTo(1);
+        long accidental = call(t, HttpMethod.PUT, participation + UUID.randomUUID(), answerBody).get("lastAnswerId").asLong();
+        call(t, HttpMethod.PUT, participation + UUID.randomUUID(), map("kind", "PEER_HELP"));
+        assertThat(call(t, HttpMethod.DELETE, participation + accidental, null).get("answerCount").asInt()).isEqualTo(1);
+        assertThat(call(t, HttpMethod.DELETE, participation + accidental, null).get("answerCount").asInt()).isEqualTo(1);
+        JsonNode attendanceRow = call(t, HttpMethod.GET, lessonApi + "/attendance", null).get(0);
+        assertThat(attendanceRow.get("answerCount").asInt()).isEqualTo(1);
+        assertThat(attendanceRow.get("helpCount").asInt()).isEqualTo(1);
+        assertThat(attendanceRow.get("score").isNull()).isTrue();
+        JsonNode scoreRow = call(t, HttpMethod.GET, lessonApi + "/scores", null).get("rows").get(0);
+        assertThat(scoreRow.get("answerCount").asInt()).isEqualTo(1);
+        assertThat(scoreRow.get("helpCount").asInt()).isEqualTo(1);
+        assertThat(scoreRow.get("total").asDouble()).isEqualTo(80.0);
+        ResponseEntity<String> deniedParticipation = rest.exchange(participation + UUID.randomUUID(), HttpMethod.PUT,
+                new HttpEntity<>(om.writeValueAsString(answerBody), s1), String.class);
+        assertThat(deniedParticipation.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
         long q = call(t, HttpMethod.POST, "/api/teacher/quiz/questions", map("qtype", "JUDGE", "stem", "1 字节 = 8 位", "answer", "T", "score", 10)).get("id").asLong();
         long paper = call(t, HttpMethod.POST, "/api/teacher/quiz/papers", map("name", "报表测验", "items", new Object[]{map("questionId", q, "score", 10)})).get("id").asLong();
         long test = call(t, HttpMethod.POST, "/api/teacher/quiz/tests", map("paperId", paper, "classIds", new long[]{classId}, "kind", "TEST", "mode", "AUTO"))
@@ -110,6 +133,9 @@ class ClassReportIT extends AbstractPostgresIT {
         assertThat(r1.get("testPct").asDouble()).isEqualTo(100.0);
         assertThat(r1.get("testDone").asInt() + "/" + r1.get("testTotal").asInt()).isEqualTo("1/1");
         assertThat(r1.get("total").asDouble()).isEqualTo(90.0);
+        assertThat(r1.get("answerCount").asInt()).isEqualTo(1);
+        assertThat(r1.get("helpCount").asInt()).isEqualTo(1);
+        assertThat(r2.get("answerCount").asInt()).isZero();
         assertThat(r1.get("rank").asInt()).isEqualTo(1);
         assertThat(r2.get("attendancePct").asDouble()).isEqualTo(0.0);
         assertThat(r2.get("rank").asInt()).isEqualTo(2);
@@ -137,6 +163,8 @@ class ClassReportIT extends AbstractPostgresIT {
         try (org.apache.poi.xssf.usermodel.XSSFWorkbook wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(x.getBody()))) {
             assertThat(wb.getNumberOfSheets()).isEqualTo(6);
             assertThat(wb.getSheetAt(0).getRow(1).getCell(15).getNumericCellValue()).isEqualTo(90.0);
+            assertThat(wb.getSheetAt(0).getRow(1).getCell(17).getNumericCellValue()).isEqualTo(1.0);
+            assertThat(wb.getSheetAt(0).getRow(1).getCell(18).getNumericCellValue()).isEqualTo(1.0);
         }
 
         // 学生个人学情：教师查看 / 学生本人查看

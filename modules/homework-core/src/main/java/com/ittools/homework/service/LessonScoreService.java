@@ -79,8 +79,10 @@ public class LessonScoreService {
             columns.add(col);
             values.put(key, v);
         }
-        List<Map<String, Object>> rows = jdbc.queryForList("SELECT s.id AS \"studentId\", s.student_no AS \"studentNo\", s.name, a.status, a.score AS \"lessonScore\" "
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT s.id AS \"studentId\", s.student_no AS \"studentNo\", s.name, a.status, a.score AS \"lessonScore\", "
+                + "COALESCE(pr.answer_count, 0) AS \"answerCount\", COALESCE(pr.help_count, 0) AS \"helpCount\" "
                 + "FROM users s LEFT JOIN lesson_attendance a ON a.lesson_id = :l AND a.student_id = s.id "
+                + "LEFT JOIN lesson_participation_totals pr ON pr.lesson_id = :l AND pr.student_id = s.id "
                 + "WHERE s.class_id = :k AND s.role = 'STUDENT' AND NOT s.graduated ORDER BY s.student_no NULLS LAST, s.name",
                 p("l", lessonId, "k", lesson.get("classId")));
         for (Map<String, Object> r : rows) {
@@ -151,7 +153,9 @@ public class LessonScoreService {
             h.createCell(c++).setCellValue("姓名");
             for (Map<String, Object> col : cols) h.createCell(c++).setCellValue(col.get("title") + "（" + col.get("full") + "）");
             h.createCell(c++).setCellValue("课堂表现");
-            h.createCell(c).setCellValue("合计");
+            h.createCell(c++).setCellValue("合计");
+            h.createCell(c++).setCellValue("主动回答（次）");
+            h.createCell(c).setCellValue("帮助同学（次）");
             int r = 1;
             for (Map<String, Object> row : (List<Map<String, Object>>) data.get("rows")) {
                 org.apache.poi.ss.usermodel.Row x = sh.createRow(r++);
@@ -166,7 +170,9 @@ public class LessonScoreService {
                 }
                 org.apache.poi.ss.usermodel.Cell ls = x.createCell(c++);
                 if (row.get("lessonScore") != null) ls.setCellValue(((Number) row.get("lessonScore")).doubleValue());
-                x.createCell(c).setCellValue(((Number) row.get("total")).doubleValue());
+                x.createCell(c++).setCellValue(((Number) row.get("total")).doubleValue());
+                x.createCell(c++).setCellValue(((Number) row.get("answerCount")).longValue());
+                x.createCell(c).setCellValue(((Number) row.get("helpCount")).longValue());
             }
             wb.write(out);
             return out.toByteArray();
