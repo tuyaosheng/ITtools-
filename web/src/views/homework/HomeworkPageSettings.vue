@@ -55,24 +55,31 @@
       <el-form-item label="评分点">
         <div class="rules">
           <div class="tools">
-            <el-upload :show-file-list="false" accept=".docx,.xlsx,.pptx" :http-request="inspect">
+            <el-button v-if="cfg.blockEditor" size="small" type="primary" @click="ruleBuilderDlg = true">图形化设置得分点</el-button>
+            <el-upload v-if="!cfg.blockEditor" :show-file-list="false" accept=".docx,.xlsx,.pptx" :http-request="inspect">
               <el-button size="small" :loading="inspecting">读取文件格式</el-button>
             </el-upload>
             <el-upload :show-file-list="false" :http-request="testRules">
               <el-button size="small" :loading="testing" :disabled="!rules.length">用标准答案检验</el-button>
             </el-upload>
+            <el-checkbox v-if="cfg.blockEditor && rules.length" v-model="showRawParams" size="small" style="margin-left: 6px">显示原始参数</el-checkbox>
           </div>
           <div v-for="(r, i) in rules" :key="i" class="rule">
             <span class="no">{{ i + 1 }}</span>
-            <el-select v-model="r.type" placeholder="检测项" class="w200" filterable>
-              <el-option-group v-for="g in groups" :key="g.label" :label="g.label">
-                <el-option v-for="c in g.items" :key="c.type" :label="c.name" :value="c.type" />
-              </el-option-group>
-            </el-select>
-            <template v-if="meta(r.type)">
-              <el-input v-if="meta(r.type).param1" v-model="r.param1" :placeholder="meta(r.type).param1" class="p" :title="meta(r.type).param1" />
-              <el-input v-if="meta(r.type).param2" v-model="r.param2" :placeholder="meta(r.type).param2" class="p" :title="meta(r.type).param2" />
-              <el-input v-if="meta(r.type).param3" v-model="r.param3" :placeholder="meta(r.type).param3" class="p" :title="meta(r.type).param3" />
+            <template v-if="cfg.blockEditor && r.type?.startsWith('MP_') && !showRawParams">
+              <span class="mp-desc" :title="`${r.type} | ${r.param1 || ''} | ${r.param2 || ''} | ${r.param3 || ''}`">{{ describeRule(r) }}</span>
+            </template>
+            <template v-else>
+              <el-select v-model="r.type" placeholder="检测项" class="w200" filterable>
+                <el-option-group v-for="g in groups" :key="g.label" :label="g.label">
+                  <el-option v-for="c in g.items" :key="c.type" :label="c.name" :value="c.type" />
+                </el-option-group>
+              </el-select>
+              <template v-if="meta(r.type)">
+                <el-input v-if="meta(r.type).param1" v-model="r.param1" :placeholder="meta(r.type).param1" class="p" :title="meta(r.type).param1" />
+                <el-input v-if="meta(r.type).param2" v-model="r.param2" :placeholder="meta(r.type).param2" class="p" :title="meta(r.type).param2" />
+                <el-input v-if="meta(r.type).param3" v-model="r.param3" :placeholder="meta(r.type).param3" class="p" :title="meta(r.type).param3" />
+              </template>
             </template>
             <el-input v-model="r.note" placeholder="说明（学生可见）" class="w150" />
             <el-input-number v-model="r.score" :min="0" :max="100" controls-position="right" class="w100" />
@@ -103,6 +110,15 @@
     <el-dialog v-model="inspectDlg" :title="`文件格式：${inspectName}`" width="900px" append-to-body>
       <OfficeInspectView v-if="inspected" :data="inspected" />
     </el-dialog>
+    <MpBlockRuleDialog
+      v-if="cfg.blockEditor"
+      v-model="ruleBuilderDlg"
+      :page-id="page.id"
+      :page-title="page.title"
+      :has-starter="!!cfg.hasStarter"
+      :initial-rules="rules"
+      @apply="applyVisualRules"
+    />
   </div>
 </template>
 
@@ -111,11 +127,15 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { UploadRequestOptions } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { describeRule, type GradingRule } from '../../utils/mpRuleBuilder'
 import OfficeInspectView from './OfficeInspectView.vue'
+import MpBlockRuleDialog from './MpBlockRuleDialog.vue'
 
 const props = defineProps<{ page: any }>()
 const cfg = reactive<any>({ allowedExts: '', peerReview: false, showClassmates: false, autoGrade: true, rubricId: null, autoVisibility: 'ALL', practice: false, blockEditor: false, taskPageTitle: null, hideTaskInNav: true, allowHistory: true, hasStarter: false })
 const starterDlg = ref(false)
+const ruleBuilderDlg = ref(false)
+const showRawParams = ref(false)
 async function refreshStarter() {
   try {
     const c = await api.get(`/teacher/homework/pages/${props.page.id}/config`)
@@ -148,7 +168,9 @@ const testResult = ref<any>(null)
 
 /** 按允许的类型推荐默认检测项 */
 const defaultType = computed(() => {
+  if (cfg.blockEditor) return 'MP_HAS_BLOCK'
   const e = String(cfg.allowedExts || '')
+  if (e.includes('mp')) return 'MP_HAS_BLOCK'
   if (e.includes('docx')) return 'DOCX_PARA_FONT'
   if (e.includes('xlsx')) return 'XLSX_CELL_EQUALS'
   if (e.includes('pptx')) return 'PPTX_MIN_SLIDES'
@@ -157,13 +179,20 @@ const defaultType = computed(() => {
 
 const groups = computed(() => {
   const g = [
+    { label: '图形化编程 (Mind+ / 行空板)', test: (c: any) => c.type.startsWith('MP_') },
     { label: 'Word', test: (c: any) => c.type.startsWith('DOCX_') },
     { label: 'Excel', test: (c: any) => c.type.startsWith('XLSX_') },
     { label: 'PowerPoint', test: (c: any) => c.type.startsWith('PPTX_') },
-    { label: '通用 / 网页 / 文本', test: (c: any) => !/^(DOCX|XLSX|PPTX)_/.test(c.type) }
+    { label: '通用 / 网页 / 文本', test: (c: any) => !/^(MP|DOCX|XLSX|PPTX)_/.test(c.type) }
   ]
   return g.map(x => ({ label: x.label, items: catalog.value.filter(x.test) })).filter(x => x.items.length)
 })
+
+function applyVisualRules(next: GradingRule[]) {
+  rules.value = next.map(r => ({ ...r }))
+  testResult.value = null
+  ElMessage.success('已应用图形化得分点，请点击「保存作品设置与评分点」保存')
+}
 
 function move(i: number, d: number) {
   const [x] = rules.value.splice(i, 1)
@@ -251,4 +280,5 @@ onMounted(async () => {
 .res.bad { color: var(--el-color-danger); }
 .bx { margin-left: 10px; font-size: 12px; line-height: 1.5; }
 .warn { display: block; color: var(--el-color-danger); font-size: 12px; margin-top: 4px; }
+.mp-desc { flex: 1; min-width: 240px; padding: 4px 8px; border-radius: 4px; background: #f5f7fa; border: 1px solid #e4e7ed; font-size: 13px; color: #303133; line-height: 1.45; }
 </style>

@@ -4,6 +4,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(location.search);
   var demoPage = params.get('demoPage');
+  var ruleBuilder = params.get('ruleBuilder') === '1';
+  var ruleStarterPage = params.get('starterPage');
+  var ruleStarterProject = null;
   var peerPreview = params.get('mode') === 'peer' && params.has('file');
   var H = 'dev-DFRobot-handpyEsp32@0.0.6_';
   // 主板：掌控板（上传模式）或行空板 M10（Python 积木模式），页面打开时由 board.js 定
@@ -11,7 +14,9 @@
   var BOARD = window.MP_BOARD_INFO;
   var CG = IS_PY ? window.MPCodegenPy : window.MPCodegen;
   // 换主板 = 带上 board 参数重新打开页面；pending 是要在新主板里打开的程序（打开了另一种主板的文件时）
+  var switchingBoard = false;
   function switchBoard(board, pending, automatic) {
+    switchingBoard = true;
     var u = new URL(location.href);
     if (board === 'unihiker') u.searchParams.set('board', 'unihiker'); else u.searchParams.delete('board');
     try {
@@ -125,7 +130,16 @@
 
   // 平台注入（课堂里）：{ load(), save(project, code), submit(blob, code) }
   var host = window.MP_HOST || null;
-  if (!host && demoPage) {
+  if (!host && ruleBuilder) {
+    host = {
+      load: async function () {
+        if (!ruleStarterPage) return { project: null, context: { label: '图形化设置得分点' } };
+        var result = await api('GET', '/api/teacher/mpblocks/pages/' + encodeURIComponent(ruleStarterPage) + '/starter');
+        ruleStarterProject = result && result.project ? result.project : null;
+        return { project: ruleStarterProject, starter: ruleStarterProject, context: { label: '图形化设置得分点' } };
+      }
+    };
+  } else if (!host && demoPage) {
     host = {
       load: async function () {
         var result = await api('GET', '/api/teacher/mpblocks/pages/' + encodeURIComponent(demoPage) + '/starter');
@@ -610,6 +624,7 @@
     // 单纯拖动工作区上的积木位置只存草稿，连接关系或参数有变化才重新交作品。
     var repositioned = e.type === Blockly.Events.MOVE && e.oldParentId === e.newParentId && e.oldInputName === e.newInputName;
     if (editorReady && !loading) workChanged(!repositioned);
+    if (ruleBuilder && editorReady && !loading) scheduleRuleState();
   });
   $('btnCode').onclick = function () {
     var p = $('codePane');
@@ -680,11 +695,12 @@
       loading = false;
     }
     refreshCode();
+    if (ruleBuilder) postRuleState();
     return true;
   }
   $('btnNew').onclick = function () {
     dialog('新建项目', '清空现在的积木，从“' + (IS_PY ? 'Python主程序开始' : 'ESP32 主程序') + '”重新开始？', [{ text: '取消' }, {
-      text: '新建', ok: true, onClick: function () { configureExtensions(null); defaultProgram(); refreshCode(); workChanged(true); }
+      text: '新建', ok: true, onClick: function () { configureExtensions(null); defaultProgram(); refreshCode(); workChanged(true); if (ruleBuilder) postRuleState(); }
     }]);
   };
   function pickFile() { $('fileInput').value = ''; $('fileInput').click(); }
@@ -1289,12 +1305,126 @@
   $('codePane').classList.add('hidden');
   $('btnCode').classList.remove('on');
   setTimeout(function () { Blockly.svgResize(workspace); }, 0);
-  if (peerPreview) {
+  if (peerPreview || ruleBuilder) {
     ['upMode', 'devState', 'btnConnect', 'btnUpload', 'btnFlash', 'btnSerial'].forEach(function (id) { $(id).hidden = true; });
   } else if (demoPage) applyMode();
   else {
     checkAgent();
     setInterval(checkAgent, 15000);
+  }
+
+  // ---------------- 图形化设置得分点桥接 ----------------
+  var rulePickMode = false;
+  var rulePickedBlockId = null;
+  var ruleStateTimer = null;
+  var ruleBanner = null;
+  function collectBlockLabels() {
+    var map = {};
+    var spec = window.MP_SPEC;
+    if (!spec || !Array.isArray(spec.blocks)) return map;
+    spec.blocks.forEach(function (b) {
+      var texts = [];
+      var inputs = {};
+      (b.lines || []).forEach(function (ln) {
+        if (ln.text) texts.push(ln.text);
+        (ln.args || []).forEach(function (a) {
+          if (a.name) inputs[a.name] = a.name;
+        });
+      });
+      map[b.type] = { text: texts.join(' '), cat: b.cat || '', inputs: inputs };
+    });
+    return map;
+  }
+  function setRuleHighlight(blockId) {
+    if (rulePickedBlockId) {
+      var prev = workspace.getBlockById(rulePickedBlockId);
+      if (prev && prev.getSvgRoot && prev.getSvgRoot()) prev.getSvgRoot().classList.remove('mp-rule-picked');
+    }
+    rulePickedBlockId = blockId || null;
+    if (rulePickedBlockId) {
+      var cur = workspace.getBlockById(rulePickedBlockId);
+      if (cur && cur.getSvgRoot && cur.getSvgRoot()) cur.getSvgRoot().classList.add('mp-rule-picked');
+    }
+  }
+  function postRuleState(extra) {
+    if (!ruleBuilder || window.parent === window) return;
+    try {
+      var msg = Object.assign({
+        type: 'mpblocks-rule-state',
+        project: window.MPProject.toProject(workspace),
+        starter: ruleStarterProject,
+        labels: collectBlockLabels(),
+        board: window.MP_BOARD,
+        pickMode: rulePickMode,
+        pickedBlockId: rulePickedBlockId
+      }, extra || {});
+      window.parent.postMessage(msg, location.origin);
+    } catch (e) { /* 忽略 */ }
+  }
+  function scheduleRuleState() {
+    clearTimeout(ruleStateTimer);
+    ruleStateTimer = setTimeout(function () { postRuleState(); }, 200);
+  }
+  function setRulePickMode(on) {
+    rulePickMode = !!on;
+    document.body.classList.toggle('rule-pick-mode', rulePickMode);
+    if (ruleBanner) ruleBanner.hidden = !rulePickMode;
+    postRuleState();
+  }
+  if (ruleBuilder) {
+    ruleBanner = document.createElement('div');
+    ruleBanner.className = 'rule-pick-banner';
+    ruleBanner.textContent = '点选模式：点击画布上任意积木，在右侧添加对应得分点';
+    ruleBanner.hidden = true;
+    $('blocklyDiv').appendChild(ruleBanner);
+    $('blocklyDiv').addEventListener('pointerdown', function (e) {
+      if (!rulePickMode) return;
+      var target = e.target;
+      if (!target || !target.closest) return;
+      if (target.closest('.blocklyFlyout') || target.closest('.blocklyToolboxDiv') || target.closest('.blocklyZoom')) return;
+      var blkEl = target.closest('.blocklyBlockCanvas .blocklyDraggable[data-id]');
+      if (!blkEl) return;
+      var id = blkEl.getAttribute('data-id');
+      var blk = id && workspace.getBlockById(id);
+      if (!blk) return;
+      while (blk && blk.isShadow && blk.isShadow() && blk.getParent()) blk = blk.getParent();
+      e.preventDefault();
+      e.stopPropagation();
+      setRuleHighlight(blk.id);
+      postRuleState({ type: 'mpblocks-rule-pick', blockId: blk.id });
+    }, true);
+    window.addEventListener('message', async function (e) {
+      if (e.origin !== location.origin) return;
+      var d = e.data || {};
+      if (d.type !== 'mpblocks-rule-cmd') return;
+      if (d.cmd === 'setPickMode') {
+        setRulePickMode(!!d.value);
+      } else if (d.cmd === 'highlightBlock') {
+        setRuleHighlight(d.blockId || null);
+        if (d.blockId && workspace.getBlockById(d.blockId)) {
+          try { workspace.centerOnBlock(d.blockId); } catch (err) { /* 忽略 */ }
+        }
+      } else if (d.cmd === 'loadStarter') {
+        if (ruleStarterProject) {
+          if (loadProjectJson(ruleStarterProject)) toast('已载入起始程序');
+        } else {
+          defaultProgram();
+          refreshCode();
+          toast('该页未设置起始程序，已重置为空白');
+        }
+        setRuleHighlight(null);
+        postRuleState();
+      } else if (d.cmd === 'openFile') {
+        $('fileInput').click();
+      } else if (d.cmd === 'requestSnapshot') {
+        postRuleState();
+      } else if (d.cmd === 'exportMpcode') {
+        refreshCode();
+        var blob = window.MPProject.toMpcode(workspace, lastCode, codeOptions());
+        var buf = await blob.arrayBuffer();
+        window.parent.postMessage({ type: 'mpblocks-rule-mpcode', reqId: d.reqId, buffer: buf, ext: BOARD.ext }, location.origin, [buf]);
+      }
+    });
   }
   async function boot() {
     var pending = takeSession('mpblocks.pending'), forced = takeSession('mpblocks.forceBoard');
@@ -1344,5 +1474,6 @@
   boot().finally(function () {
     Blockly.Events.fireNow_();
     editorReady = true;
+    if (ruleBuilder && !switchingBoard) postRuleState({ type: 'mpblocks-rule-ready' });
   });
 })();
