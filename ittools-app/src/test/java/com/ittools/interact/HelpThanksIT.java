@@ -78,7 +78,9 @@ class HelpThanksIT extends AbstractPostgresIT {
         HttpHeaders sa = session("{\"loginType\":\"STUDENT_XJH\",\"xjh\":\"HLP001\",\"password\":\"msg-pass-1\"}");
         HttpHeaders sb = session("{\"loginType\":\"STUDENT_XJH\",\"xjh\":\"HLP002\",\"password\":\"msg-pass-1\"}");
         long course = call(t, HttpMethod.POST, "/api/teacher/courses", map("name", "互助课")).get("id").asLong();
-        long lesson = call(t, HttpMethod.POST, "/api/teacher/lessons", map("courseId", course, "classId", classId)).get("id").asLong();
+        JsonNode started = call(t, HttpMethod.POST, "/api/teacher/lessons", map("courseId", course, "classId", classId));
+        assertThat(started.get("disabledFeatures").asText()).isEqualTo("FORUM");
+        long lesson = started.get("id").asLong();
         call(sa, HttpMethod.POST, "/api/student/lessons/" + lesson + "/join", map());
         call(sb, HttpMethod.POST, "/api/student/lessons/" + lesson + "/join", map());
         String base = "/api/student/interact/lessons/" + lesson;
@@ -92,5 +94,10 @@ class HelpThanksIT extends AbstractPostgresIT {
         assertThat(tv.get("helpers").get(0).get("name").asText()).isEqualTo("热心生");
         assertThat(tv.get("helpers").get(0).get("count").asInt()).isEqualTo(2);
         assertThat(tv.get("helps").toString()).contains("热心生");
+
+        String topics = "/api/forum/courses/" + course + "/topics";
+        fails(sa, HttpMethod.GET, topics, null);
+        call(t, HttpMethod.PUT, "/api/teacher/lessons/" + lesson + "/features", map("FORUM", true));
+        assertThat(call(sa, HttpMethod.GET, topics, null).isArray()).isTrue();
     }
 }

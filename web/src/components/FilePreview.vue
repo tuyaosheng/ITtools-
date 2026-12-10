@@ -15,6 +15,10 @@
         <span class="fp-count">{{ cur }} / {{ slideCount }}</span>
         <el-button size="small" :disabled="cur >= slideCount" @click="go(cur + 1)">下一张</el-button>
       </template>
+      <form v-if="kind === 'slides' && pageTotal" class="fp-jump" @submit.prevent="jump">
+        <label>页码 <input v-model="jumpPage" aria-label="PPT 页码" inputmode="numeric" @keydown.enter.prevent="jump" /></label>
+        <el-button size="small" native-type="submit">跳转</el-button>
+      </form>
       <span class="fp-spacer" />
       <el-button v-if="kind === 'slides' && showMode" size="small" @click="switchMode('images')">图片模式</el-button>
       <el-button v-else-if="kind === 'slides' && showAvailable" size="small" @click="switchMode('show')">动画模式</el-button>
@@ -29,10 +33,10 @@
       <!-- 演示按固定尺寸渲染，再整体缩放适应外框（框内页面不随外框变化重排，切换全屏也不变形） -->
       <iframe ref="showRef" class="fp-show" :src="`/api${previewApi}/show?v=${previewVer}`"
         :style="{ width: SHOW_W + 'px', height: showH + 'px', transform: `translate(-50%, -50%) scale(${showScale})` }"
-        @load="focusShow" />
+        @load="showFrameReady = true" />
     </div>
     <!-- PPT 图片模式：一张张幻灯片 -->
-    <div v-else-if="kind === 'slides'" class="fp-stage" tabindex="0" @keydown="onKey" @click="onStageClick">
+    <div v-else-if="kind === 'slides'" class="fp-stage" tabindex="0" @keydown="onKey" @click="onStageClick" @wheel.prevent="onSlideWheel">
       <img v-if="slideCount" class="fp-slide" :src="slideUrl(cur)" :alt="`第 ${cur} 张`" draggable="false" />
       <img v-if="cur < slideCount" class="fp-preload" :src="slideUrl(cur + 1)" alt="" />
     </div>
@@ -45,7 +49,11 @@
     <iframe v-else-if="kind === 'frame' || kind === 'doc'" class="fp-frame" :src="frameSrc" />
 
     <!-- 图片 -->
-    <div v-else-if="kind === 'image'" class="fp-image"><img :src="fileUrl" /></div>
+    <div v-else-if="kind === 'image'" class="fp-image">
+      <button type="button" :aria-label="'放大图片：' + fileName" @click="openImagePreview(fileUrl, fileName)">
+        <img :src="fileUrl" :alt="fileName" />
+      </button>
+    </div>
 
     <!-- 音频 -->
     <audio v-else-if="kind === 'audio'" class="fp-audio" controls :src="fileUrl" />
@@ -64,7 +72,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import DOMPurify from 'dompurify'
+import { ElMessage } from 'element-plus'
 import { http } from '../api/http'
+import { openImagePreview } from './imagePreview'
 
 /** 资料课件在线显示：PPT（带动画的演示，或按张出图）、Word、Excel、PDF、图片、文本等。 */
 const props = defineProps<{
@@ -125,14 +135,37 @@ watch(showStageRef, el => {
 })
 let slideMode: 'show' | 'images' | undefined
 function focusShow() {
+  if (document.activeElement?.closest('.fp-jump')) return
   try { showRef.value?.focus(); showRef.value?.contentWindow?.focus() } catch { /* 沙箱文档 */ }
 }
 const showPos = ref('')
+const showCount = ref(0)
+const showFrameReady = ref(false)
+const jumpPage = ref('')
+const pageTotal = computed(() => showMode.value ? (showFrameReady.value ? showCount.value : 0) : slideCount.value)
 /** 演示框回传的进度（只认自己这个框发来的消息） */
 function onShowMessage(e: MessageEvent) {
   if (!showRef.value || e.source !== showRef.value.contentWindow) return
   const st = e.data?.ittoolsSlidesState
-  if (st && Number.isFinite(st.slide) && Number.isFinite(st.count)) showPos.value = `${st.slide} / ${st.count}`
+  if (st && Number.isInteger(st.slide) && Number.isInteger(st.count)) {
+    showPos.value = `${st.slide} / ${st.count}`
+    showCount.value = st.count
+  }
+}
+function jump() {
+  const n = Number(jumpPage.value)
+  if (!Number.isInteger(n) || n < 1 || n > pageTotal.value) {
+    ElMessage.warning(`请输入 1 到 ${pageTotal.value} 之间的页码`)
+    return
+  }
+  if (showMode.value) showRef.value?.contentWindow?.postMessage({ ittoolsSlides: 'jump', slide: n }, '*')
+  else go(n)
+}
+let lastSlideWheel = 0
+function onSlideWheel(event: WheelEvent) {
+  if (!event.deltaY || Date.now() - lastSlideWheel < 250) return
+  lastSlideWheel = Date.now()
+  go(cur.value + (event.deltaY > 0 ? 1 : -1))
 }
 /** 给演示框发指令（框是隔离的沙箱页面，只能用 postMessage） */
 function showCmd(c: 'next' | 'prev' | 'first' | 'nextSlide' | 'prevSlide') {
@@ -218,6 +251,9 @@ async function load() {
     if (k === 'slides') {
       showMode.value = false
       showPos.value = ''
+      showCount.value = 0
+      showFrameReady.value = false
+      jumpPage.value = ''
       showNote.value = ''
       const { data } = await http.get(props.previewApi, { timeout: 240000, params: slideMode ? { mode: slideMode } : {} })
       previewVer.value = data.data.ver || ''
@@ -290,7 +326,7 @@ watch(isFull, full => {
 function onDocKey(e: KeyboardEvent) {
   if (!isFull.value) return
   if (e.key === 'Escape' && !document.fullscreenElement) { isFull.value = false; return }
-  if ((e.target as HTMLElement)?.closest?.('.fp-stage')) return   // 舞台自己处理
+  if ((e.target as HTMLElement)?.closest?.('.fp-stage, .fp-jump')) return
   onKey(e)
 }
 
@@ -312,6 +348,8 @@ watch(() => [props.fileUrl, props.fileName], load)
 </script>
 
 <style scoped>
+.fp-jump { display: inline-flex; align-items: center; gap: 6px; }
+.fp-jump input { width: 4.5em; padding: 3px 5px; border: 1px solid var(--el-border-color); border-radius: 4px; }
 .file-preview {
   border: 1.5px solid var(--el-border-color); border-radius: 10px; background: var(--el-bg-color);
   overflow: hidden; margin-top: 8px; display: flex; flex-direction: column; position: relative;
@@ -342,6 +380,7 @@ watch(() => [props.fileUrl, props.fileName], load)
 .fp-thumbs img.on { border-color: var(--el-color-primary); opacity: 1; }
 .fp-frame { width: 100%; height: 70vh; border: 0; background: #fff; }
 .fp-image { text-align: center; padding: 8px; }
+.fp-image button { border: 0; padding: 0; background: transparent; cursor: zoom-in; }
 .fp-image img { max-width: 100%; max-height: 70vh; }
 .fp-audio { width: 100%; margin: 12px 0; }
 .fp-docx { max-height: 75vh; overflow: auto; background: #eee; }

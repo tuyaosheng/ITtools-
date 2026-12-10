@@ -7,6 +7,8 @@
         <el-tag v-if="!isOwner" size="small" type="info" class="ml">{{ course.teacherName }} 的共享课程（只读）</el-tag>
       </template>
       <template #extra>
+        <el-button v-if="isOwner" @click="openVideos">课程视频</el-button>
+        <el-button v-if="isOwner" @click="openGroupDefaults">默认分组</el-button>
         <el-button v-if="isOwner" type="primary" @click="startVisible = true">用此课程开课</el-button>
       </template>
     </el-page-header>
@@ -16,7 +18,15 @@
         <template #header>
           <div class="card-head">
             <span>课程页面（{{ pages.length }}）</span>
-            <el-button v-if="isOwner" size="small" type="primary" @click="newPage">添加页面</el-button>
+            <el-dropdown v-if="isOwner" split-button size="small" type="primary" @click="newPage()" @command="newPage">
+              添加页面
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="DANMAKU">匿名弹幕墙</el-dropdown-item>
+                  <el-dropdown-item command="RANK">论证墙 · 点赞排行榜</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </div>
         </template>
         <el-empty v-if="!pages.length" description="还没有页面" :image-size="50" />
@@ -37,7 +47,7 @@
         <el-empty v-if="!current" description="选择左侧页面" />
         <template v-else-if="!isOwner">
           <h3>{{ current.title }}</h3>
-          <PageContent :page="current" />
+          <PageContent :page="viewPage" />
         </template>
         <el-form v-else :model="current" label-width="90px">
           <el-form-item label="页面类型">
@@ -49,7 +59,7 @@
           </el-form-item>
           <el-form-item label="标题"><el-input v-model="current.title" /></el-form-item>
           <el-form-item label="说明/内容">
-            <RichEditor v-model="current.content" />
+            <RichEditor :key="current.id ?? 'new'" v-model="current.content" :course-id="course.id" :media-revision="mediaRevision" />
           </el-form-item>
           <el-form-item v-if="['LINK', 'VIDEO'].includes(current.pageType)" :label="current.pageType === 'LINK' ? '网址' : '视频地址'">
             <el-input v-model="current.linkUrl" placeholder="https://..." />
@@ -61,6 +71,7 @@
               <el-upload :show-file-list="false" :http-request="uploadFile" :disabled="!current.id">
                 <el-button size="small">{{ current.fileName ? '替换' : '上传' }}文件</el-button>
               </el-upload>
+              <el-button v-if="attachmentPage" size="small" @click="attachmentVisible = true">预览附件</el-button>
               <span v-if="!current.id" class="muted">（先保存页面再上传）</span>
             </div>
           </el-form-item>
@@ -84,6 +95,16 @@
           <el-form-item label="学生可见">
             <el-switch v-model="current.studentVisible" />
           </el-form-item>
+          <template v-if="current.pageType === 'MQTT'">
+            <el-form-item label="学生发送">
+              <el-switch v-model="current.mqttSend.enabled" active-text="允许向本组发消息" />
+            </el-form-item>
+            <el-form-item v-if="current.mqttSend.enabled" label="快捷发送">
+              <el-select v-model="current.mqttSend.payloads" multiple filterable allow-create default-first-option
+                :multiple-limit="6" class="w240" placeholder="输入一条消息后按回车" />
+              <Hint>每条消息对应学生端的一个一键发送按钮。保存页面后生效。</Hint>
+            </el-form-item>
+          </template>
           <el-form-item label="给哪些组看">
             <el-select v-model="current.visibleRoleList" multiple filterable allow-create default-first-option clearable
               placeholder="全班都看" class="w240">
@@ -101,7 +122,33 @@
         </el-form>
       </el-card>
     </div>
+    <el-dialog v-model="attachmentVisible" :title="attachmentPage?.fileName || '附件预览'" width="min(1050px, 96vw)" destroy-on-close>
+      <PageContent v-if="attachmentPage" :key="attachmentPage.filePath" :page="attachmentPage" />
+    </el-dialog>
     <StartLessonDialog v-model="startVisible" :course-id="course.id" />
+    <el-dialog v-model="videosVisible" title="课程视频" width="min(640px, 95vw)">
+      <p>替换后，引用这个视频的课件和导学案会播放新文件。已经打开的课堂页面刷新后即可看到。</p>
+      <el-table v-loading="videosLoading" :data="videos" empty-text="本课程还没有随课程包导入的视频">
+        <el-table-column prop="name" label="视频" />
+        <el-table-column label="操作" width="130">
+          <template #default="{ row }">
+            <el-upload :accept="'.' + row.name.split('.').pop()" :show-file-list="false" :disabled="!!replacingVideo"
+              :http-request="(opt: UploadRequestOptions) => replaceVideo(row.name, opt)">
+              <el-button size="small" :loading="replacingVideo === row.name">替换视频</el-button>
+            </el-upload>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
+    <el-dialog v-model="groupDefaultsVisible" title="课程默认分组" width="min(460px, 95vw)">
+      <el-form :model="groupDefaults" label-width="120px">
+        <GroupDefaultsFields v-model="groupDefaults" />
+      </el-form>
+      <template #footer>
+        <el-button @click="groupDefaultsVisible = false">取消</el-button>
+        <el-button type="primary" :loading="savingGroupDefaults" @click="saveGroupDefaults">保存默认分组</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -117,10 +164,13 @@ import RichEditor from '../../components/RichEditor.vue'
 import PageContent from '../../components/PageContent.vue'
 import StartLessonDialog from '../../components/StartLessonDialog.vue'
 import Hint from '../../components/Hint.vue'
+import GroupDefaultsFields from '../../components/GroupDefaultsFields.vue'
+import { readMqttPage, writeMqttPage } from '../../utils/mqttPage'
+import { resolveCourseMedia } from '../../utils/courseMedia'
 
 // 页面可见角色：后端存 "门铃,显示"，编辑时用数组
 const toList = (s?: string | null) => (s ? s.split(',').map(x => x.trim()).filter(Boolean) : [])
-const withList = (p: any) => ({ ...p, visibleRoleList: toList(p.visibleRoles) })
+const withList = (p: any) => ({ ...p, visibleRoleList: toList(p.visibleRoles), mqttSend: readMqttPage(p.content || '') })
 const roleSuggestions = computed(() => {
   const set = new Set<string>(['门铃', '显示'])
   for (const p of pages.value) toList(p.visibleRoles).forEach(r => set.add(r))
@@ -133,12 +183,72 @@ const auth = useAuthStore()
 const course = ref<any>(null)
 const pages = ref<any[]>([])
 const current = ref<any>(null)
+const mediaRevision = ref(0)
+const attachmentVisible = ref(false)
+const viewPage = computed(() => current.value && ({
+  ...current.value,
+  content: resolveCourseMedia(current.value.content || '', course.value?.id, mediaRevision.value),
+}))
+const attachmentPage = computed(() => current.value?.filePath && current.value.pageType !== 'SCRATCH'
+  ? { ...current.value, content: null, linkUrl: null }
+  : null)
 const saving = ref(false)
 const papers = ref<any[]>([])
 const pyProblems = ref<any[]>([])
 const currentPaper = computed(() => papers.value.find(p => p.id === current.value?.refId))
 const startVisible = ref(false)
 const isOwner = computed(() => course.value && course.value.teacherId === auth.user?.userId)
+const groupDefaultsVisible = ref(false)
+const savingGroupDefaults = ref(false)
+const groupDefaults = ref({ groupCount: 0, maxSize: 0, joinOpen: false })
+const videosVisible = ref(false)
+const videosLoading = ref(false)
+const videos = ref<{ name: string; size: number }[]>([])
+const replacingVideo = ref('')
+
+async function openVideos() {
+  videosVisible.value = true
+  videosLoading.value = true
+  try {
+    videos.value = await api.get(`/teacher/courses/${course.value.id}/videos`)
+  } catch (err) {
+    ElMessage.error(errMsg(err))
+  } finally {
+    videosLoading.value = false
+  }
+}
+
+async function replaceVideo(name: string, opt: UploadRequestOptions) {
+  replacingVideo.value = name
+  try {
+    await api.upload(`/teacher/courses/${course.value.id}/videos/replace`, opt.file, { name })
+    mediaRevision.value = Date.now()
+    ElMessage.success('已替换视频')
+  } catch (err) {
+    ElMessage.error(errMsg(err))
+  } finally {
+    replacingVideo.value = ''
+  }
+}
+
+function openGroupDefaults() {
+  const c = course.value
+  groupDefaults.value = { groupCount: c.defaultGroupCount, maxSize: c.defaultGroupMaxSize, joinOpen: c.defaultGroupJoinOpen }
+  groupDefaultsVisible.value = true
+}
+
+async function saveGroupDefaults() {
+  savingGroupDefaults.value = true
+  try {
+    Object.assign(course.value, await api.put(`/teacher/courses/${course.value.id}/group-defaults`, groupDefaults.value))
+    groupDefaultsVisible.value = false
+    ElMessage.success('已保存课程默认分组')
+  } catch (err) {
+    ElMessage.error(errMsg(err))
+  } finally {
+    savingGroupDefaults.value = false
+  }
+}
 
 // 作品提交页的专属设置（允许的文件类型、自动评分规则等）由作业模块提供
 const homeworkSettings = defineAsyncComponent(() => import('../homework/HomeworkPageSettings.vue'))
@@ -159,14 +269,20 @@ function select(p: any) {
   current.value = withList(p)
 }
 
-function newPage() {
-  current.value = { title: '新页面', pageType: 'TEXT', content: '', studentVisible: true, score: 0, visibleRoleList: [] }
+function newPage(preset?: 'DANMAKU' | 'RANK') {
+  const title = preset === 'RANK' ? '论证墙' : preset === 'DANMAKU' ? '匿名弹幕墙' : '新页面'
+  current.value = withList({ title, pageType: preset ? 'SURVEY' : 'TEXT', content: '', studentVisible: true,
+    score: 0, surveyWallPreset: preset })
 }
 
 async function save() {
   saving.value = true
   try {
     const body = { ...current.value, visibleRoles: (current.value.visibleRoleList || []).join(',') || null }
+    if (body.pageType === 'MQTT') {
+      body.content = writeMqttPage(body.content || '', body.mqttSend.enabled, body.mqttSend.payloads)
+    }
+    delete body.mqttSend
     delete body.visibleRoleList
     const saved = current.value.id
       ? await api.put(`/teacher/pages/${current.value.id}`, body)

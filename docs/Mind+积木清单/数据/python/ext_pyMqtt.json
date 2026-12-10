@@ -1,0 +1,321 @@
+{
+ "name": "MQTT-py",
+ "color": [
+  "#8B93E9",
+  null,
+  null
+ ],
+ "blocks": [
+  {
+   "opcode": "initMqtt",
+   "blockType": "command",
+   "text": "初始化MQTT[SETTING]",
+   "arguments": {
+    "SETTING": {
+     "type": "form_settings",
+     "inputParams": {
+      "color": "#8B93E9",
+      "formItems": [
+       {
+        "label": "MQTT平台",
+        "name": "platform",
+        "type": "select",
+        "defaultValue": "easy iot",
+        "valueSplit": "_",
+        "childValueLowerCase": true,
+        "options": [
+         {
+          "label": "Easy IoT",
+          "value": "easy iot"
+         },
+         {
+          "label": "SIOT",
+          "value": "siot"
+         }
+        ],
+        "child": {
+         "easy_iot": [
+          {
+           "label": "EasyIoT服务器",
+           "name": "Server",
+           "type": "select",
+           "defaultValue": "China",
+           "options": [
+            {
+             "label": "EasyIoT 中国",
+             "value": "China"
+            },
+            {
+             "label": "EasyIoT 全球",
+             "value": "Global"
+            }
+           ]
+          },
+          {
+           "label": "EasyIoT Port",
+           "name": "Port",
+           "type": "inputNumber",
+           "defaultValue": "1883"
+          },
+          {
+           "label": "Iot_id",
+           "name": "Username",
+           "type": "inputText",
+           "defaultValue": "BJfSnAzni4"
+          },
+          {
+           "label": "Iot_pwd",
+           "name": "Password",
+           "type": "inputText",
+           "defaultValue": "BJfSnAzni4"
+          }
+         ],
+         "siot": [
+          {
+           "label": "SIoT服务器",
+           "name": "Server",
+           "type": "inputText",
+           "defaultValue": "192.168."
+          },
+          {
+           "label": "SIoT Port",
+           "name": "Port",
+           "type": "inputNumber",
+           "defaultValue": "1883"
+          },
+          {
+           "label": "SIoT 用户名",
+           "name": "User",
+           "type": "inputText",
+           "defaultValue": "siot"
+          },
+          {
+           "label": "SIoT 密码",
+           "name": "Password",
+           "type": "inputText",
+           "defaultValue": "dfrobot"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "inputTypes": "setting"
+    }
+   },
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(import siot)"
+    ]
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "connect",
+   "blockType": "command",
+   "text": "MQTT发起连接",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addInit(connect, siot.connect(), 0, true)"
+    ]
+   }
+  },
+  {
+   "opcode": "loop_forever",
+   "blockType": "command",
+   "text": "MQTT保持连接,永久",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addInit(loop, siot.loop(), 0, true)"
+    ]
+   }
+  },
+  {
+   "opcode": "loop_never_forever",
+   "blockType": "command",
+   "text": "MQTT保持连接,超时时间[Time]秒",
+   "arguments": {
+    "Time": {
+     "type": "slider",
+     "inputParams": {
+      "rangeMax": 59,
+      "rangeMin": 1
+     },
+     "defaultValue": 30
+    }
+   },
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addInit(loop, siot.loop(30), 0, true)"
+    ]
+   }
+  },
+  {
+   "opcode": "disconnect",
+   "blockType": "command",
+   "text": "MQTT断开连接",
+   "code": "siot.stop()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "subscribe",
+   "blockType": "command",
+   "text": "MQTT订阅[Topic]",
+   "arguments": {
+    "Topic": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "topic/a"
+    }
+   },
+   "code": "siot.getsubscribe(topic=topic/a)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "pushlish",
+   "blockType": "command",
+   "text": "MQTT发布[INFO]到[Topic]",
+   "arguments": {
+    "INFO": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "hello"
+    },
+    "Topic": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "topic/a"
+    }
+   },
+   "code": "siot.publish(topic=topic/a, data=hello)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "pushlish_save",
+   "blockType": "command",
+   "text": "MQTT发布[INFO]到[Topic]并存数据库 (SIoT V2)",
+   "arguments": {
+    "INFO": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "hello"
+    },
+    "Topic": {
+     "type": "string",
+     "inputParams": {
+      "symbol": "\"\""
+     },
+     "defaultValue": "topic/a"
+    }
+   },
+   "code": "siot.publish_save(topic=topic/a, data=hello)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "sep": "---"
+  },
+  {
+   "opcode": "received",
+   "blockType": "hat",
+   "text": "当MQTT从[Topic]接收到[MqttInfo]",
+   "arguments": {
+    "Topic": {
+     "type": "specialBlock_eventHead_origin",
+     "name": "VALUE",
+     "inputParams": {
+      "parent": "received",
+      "block": "topic_eventHeadInner_"
+     }
+    },
+    "MqttInfo": {
+     "type": "specialBlock_eventHead_origin",
+     "name": "VALUE",
+     "inputParams": {
+      "parent": "received",
+      "block": "mqttInfo_eventHeadInner_"
+     }
+    }
+   },
+   "code": "def on_message_callback(client, userdata, msg):",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addInit(addCallback, siot.set_callback(on_message_callback), 0, true)"
+    ]
+   }
+  },
+  {
+   "opcode": "topic_eventHeadInner_",
+   "blockType": "reporter",
+   "text": "MQTT主题",
+   "code": "msg.topic",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  },
+  {
+   "opcode": "mqttInfo_eventHeadInner_",
+   "blockType": "reporter",
+   "text": "MQTT信息",
+   "code": "msg.payload.decode()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  }
+ ],
+ "menus": {},
+ "extraPrims": []
+}

@@ -51,8 +51,15 @@ public class NetGateController {
         Double homeworkPass = b.dbl("homeworkPass");
         gate.save(CurrentUser.id(), lessonId, testId, pass, b.intv("maxTries", 1), b.bool("enabled", true),
                 b.longs("pageIds"), homeworkPass == null ? 100 : homeworkPass, b.bool("requireGroup", false), b.bool("groupPrograms", false),
-                b.bool("requirePair", false));
-        gate.setClosedMode(lessonId, b.str("closedMode"));
+                b.bool("requirePair", false), b.str("closedMode"));
+        return ApiResponse.ok(null);
+    }
+
+    @PutMapping("/api/teacher/quiz/lessons/{lessonId}/net-gate/group-lock")
+    public ApiResponse<Void> setGroupLock(@PathVariable Long lessonId, @RequestBody Map<String, Object> body) {
+        Object locked = body.get("locked");
+        if (!(locked instanceof Boolean)) throw new IllegalArgumentException("请指定是否锁定分组");
+        gate.setGroupsLocked(CurrentUser.id(), lessonId, (Boolean) locked);
         return ApiResponse.ok(null);
     }
 

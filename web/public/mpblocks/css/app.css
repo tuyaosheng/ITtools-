@@ -1,6 +1,10 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; background: #f9f9f9; color: #333; }
 #app { display: flex; flex-direction: column; height: 100vh; }
+.work-result { display: flex; flex: none; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 7px 12px; background: #fff8ec; color: #624523; border-bottom: 1px solid #ebcea3; font-size: 14px; }
+.work-result[hidden] { display: none; }
+.work-result strong { font-size: 17px; color: #754414; white-space: nowrap; }
+.work-result span { min-width: 0; overflow-wrap: anywhere; }
 .bar { display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 48px; background: #ffb23f; color: #fff; flex: none; }
 .brand { font-size: 18px; font-weight: 700; letter-spacing: 1px; white-space: nowrap; }
 .brand .dev { margin-left: 8px; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: rgba(255,255,255,.25); font-weight: 400; }
@@ -27,10 +31,17 @@ button.mini { margin-left: auto; height: 22px; padding: 0 8px; font-size: 12px; 
 #code { flex: 1; margin: 0; padding: 8px 10px; overflow: auto; font: 12px/1.5 Consolas, "Courier New", monospace; white-space: pre; color: #24292e; background: #fff; }
 .warn { padding: 6px 10px; background: #fff4e5; color: #b26a00; font-size: 12px; border-top: 1px solid #ffd8a8; }
 .serial-pane[hidden] { display: none; }
-.serial-pane { height: 180px; flex: none; display: flex; flex-direction: column; border-top: 1px solid #ddd; background: #1e1e1e; color: #ddd; }
-.serial-pane .pane-head { background: #2b2b2b; color: #eee; border-bottom: 1px solid #333; }
-.serial-pane input { width: 260px; height: 24px; border: 1px solid #555; background: #111; color: #eee; padding: 0 6px; border-radius: 4px; }
-#serialOut { flex: 1; margin: 0; padding: 6px 10px; overflow: auto; font: 12px/1.4 Consolas, monospace; white-space: pre-wrap; }
+#app:has(.serial-pane:not([hidden])) .main { min-height: 80px; }
+.serial-pane { height: var(--serial-height, min(270px, 45vh)); flex: 0 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; border-top: 1px solid #ddd; background: #1e1e1e; color: #ddd; }
+.serial-pane .pane-head { flex: none; flex-wrap: wrap; background: #2b2b2b; color: #eee; border-bottom: 1px solid #333; font-size: 14px; }
+.serial-setting { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 400; }
+.serial-setting select { height: 28px; padding: 0 4px; border: 1px solid #777; border-radius: 4px; background: #222; color: #eee; font: inherit; }
+.serial-pane input { width: min(260px, 100%); min-width: 0; height: 30px; border: 1px solid #555; background: #111; color: #eee; padding: 0 8px; border-radius: 4px; font-size: 14px; }
+#serialOut { flex: 1; min-height: 0; margin: 0; padding: 8px 12px; overflow: auto; font: var(--serial-font-size, 16px)/1.55 Consolas, "Microsoft YaHei", monospace; white-space: pre-wrap; }
+@media (max-width: 520px) {
+  .serial-pane .pane-head .grow { display: none; }
+  .serial-pane input { flex: 1 1 130px; }
+}
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 1000; }
 .modal[hidden] { display: none; }
 .dialog { background: #fff; border-radius: 10px; width: min(520px, 94vw); max-height: calc(100% - 24px); display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
@@ -50,7 +61,7 @@ button.mini { margin-left: auto; height: 22px; padding: 0 8px; font-size: 12px; 
 .toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); background: rgba(0,0,0,.78); color: #fff; padding: 8px 18px; border-radius: 18px; font-size: 14px; z-index: 2000; max-width: 80vw; }
 canvas.oled { image-rendering: pixelated; background: #000; border-radius: 4px; display: block; margin: 0 auto; }
 /* 工具箱：分类名字和 Mind+ 一样的大小 */
-.scratchCategoryMenu { font-size: 12px; }
+.scratchCategoryMenu { font-size: 13px; }
 .blocklyFlyoutLabelText { font-size: 14px; fill: #575e75; font-weight: 700; }
 
 /* 上传方式 */
@@ -88,3 +99,87 @@ canvas.oled { image-rendering: pixelated; background: #000; border-radius: 4px; 
 /* MQTT 设置：Topic_1~4 收起 */
 .more-topics { margin: 4px 0 6px; }
 .more-topics summary { cursor: pointer; color: #666; font-size: 13px; padding: 4px 0; }
+
+/* 模拟运行：右边的虚拟板子 */
+.sim-pane[hidden] { display: none; }
+.sim-pane { width: 400px; flex: none; display: flex; flex-direction: column; border-left: 1px solid #ddd; background: #fffaf2; min-height: 0; }
+.sim-pane .hint-i { color: #e08a00; cursor: help; font-weight: 400; }
+.sim-body { flex: 1; overflow: auto; padding: 10px 14px 14px; }
+.sim-stage { position: relative; padding: 14px 6px 4px; }
+.sim-board { position: relative; width: 100%; max-width: 360px; margin: 0 auto; transition: transform .15s; transform-style: preserve-3d; filter: drop-shadow(0 6px 10px rgba(80, 50, 0, .28)); }
+.sim-board-svg { display: block; width: 100%; height: auto; user-select: none; touch-action: none; }
+.sim-board .sim-screen { position: absolute; image-rendering: pixelated; pointer-events: none; }
+.sim-board .hp-hit, .sim-board .hp-btn, .sim-board .hp-touch { cursor: pointer; }
+.sim-board .hp-btn.down { transform: translateY(0.45px); }
+.sim-board .hp-btn.down .cap { fill: #9a9a9a; }
+.sim-board .hp-touch:hover { fill: rgba(255, 255, 255, .12); }
+.sim-board .hp-touch.down { fill: rgba(255, 120, 0, .28); }
+.sim-buzz { position: absolute; right: 4px; top: 2px; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: #eee; color: #aaa; font-size: 15px; }
+.sim-buzz.on { background: #ffb23f; color: #fff; animation: simBuzz .25s infinite alternate; }
+@keyframes simBuzz { from { transform: scale(1); } to { transform: scale(1.18); } }
+.sim-status { font-size: 12px; font-weight: 400; padding: 2px 8px; border-radius: 10px; background: #eee; color: #888; }
+.sim-status.run { background: #e6f6e8; color: #2e9e3a; }
+.sim-status.err { background: #ffe8ea; color: #d33; }
+.sim-ctl { margin-top: 8px; background: #fff; border: 1px solid #f1e3cc; border-radius: 10px; padding: 8px 10px; }
+.sim-row { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 13px; }
+.sim-row .lb { width: 64px; flex: none; color: #8a6a3a; }
+.sim-row input[type=range] { flex: 1; min-width: 0; accent-color: #ffb23f; }
+.sim-row .v { width: 40px; text-align: right; color: #666; font-variant-numeric: tabular-nums; font-size: 12px; }
+.sim-row button.mini, .sim-pins button.mini { margin-left: 0; }
+.sw { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 13px; color: #555; }
+.sw input { accent-color: #ffb23f; }
+.sim-pins { margin-top: 8px; background: #fff; border: 1px solid #f1e3cc; border-radius: 10px; padding: 6px 10px; }
+.sim-pins[hidden] { display: none; }
+.sim-pins .sub { font-size: 12px; color: #8a6a3a; margin-bottom: 4px; }
+.sim-pin { display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 13px; }
+.sim-pin b { width: 34px; }
+.sim-pin .mode { width: 64px; color: #999; font-size: 12px; }
+.sim-pin .dot { width: 14px; height: 14px; border-radius: 50%; background: #ddd; box-shadow: inset 0 0 0 1px #ccc; }
+.sim-pin .dot.on { background: #ff4d4f; box-shadow: 0 0 8px #ff4d4f; }
+.sim-pin .bar { flex: 1; height: 8px; border-radius: 4px; background: #eee; overflow: hidden; }
+.sim-pin .bar i { display: block; height: 100%; background: #ffb23f; }
+.sim-pin input[type=range] { flex: 1; accent-color: #ffb23f; }
+.sim-pin .val { min-width: 56px; color: #666; font-size: 12px; }
+#serialOut .err { color: #ff7b7b; }
+#serialOut .sys { color: #7fc8ff; }
+/* 嵌在作品页里比较窄：模拟器窄一点 */
+@media (max-width: 1100px) {
+  .sim-pane { width: 320px; }
+  .sim-body { padding: 6px 8px 10px; }
+  .sim-row .lb { width: 56px; }
+}
+
+/* 选主板 */
+.board-sel { margin-left: 8px; height: 24px; border: none; border-radius: 12px; padding: 0 6px; font-size: 12px; background: rgba(255,255,255,.28); color: #fff; font-weight: 400; cursor: pointer; }
+.board-sel option { color: #333; }
+
+/* 行空板模拟器 */
+.sim-board.sim-unihiker { max-width: 270px; }
+.sim-board .uh-hit, .sim-board .uh-tab { cursor: pointer; }
+.sim-board .uh-tab.down { fill: #9fa1a5; }
+.sim-rfid { margin-top: 8px; padding: 10px; border: 1px solid #deb8c7; border-radius: 10px; background: #fff8fb; color: #59263e; }
+.rfid-cards { display: flex; gap: 8px; flex-wrap: wrap; margin: 7px 0; }
+.rfid-cards button { flex: 1; padding: 7px 9px; border: 1px solid #a5446a; border-radius: 7px; background: white; color: #59263e; cursor: pointer; }
+.rfid-cards button span { display: block; font-variant-numeric: tabular-nums; font-size: 12px; }
+.rfid-cards button:hover:enabled { background: #fae6ee; }
+.rfid-cards button:focus-visible { outline: 2px solid #59263e; outline-offset: 2px; }
+.rfid-cards button:disabled { opacity: .55; cursor: wait; }
+.rfid-status { font-size: 13px; }
+.sim-devs { margin-top: 8px; background: #fff; border: 1px solid #f1e3cc; border-radius: 10px; padding: 6px 10px; }
+.sim-devs[hidden] { display: none; }
+.sim-devs .sub { font-size: 12px; color: #8a6a3a; margin-bottom: 4px; }
+.sim-dev { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 13px; flex-wrap: wrap; }
+.sim-dev b { width: 64px; flex: none; font-weight: 600; }
+.sim-dev input[type=range] { flex: 1; min-width: 60px; accent-color: #ffb23f; }
+.sim-dev .val { min-width: 44px; color: #666; font-size: 12px; }
+.sim-dev .lb2 { color: #999; font-size: 12px; }
+.sim-dev svg.servo { width: 60px; height: 34px; }
+.sim-dev .strip { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+.sim-dev .strip i { width: 14px; height: 14px; border-radius: 50%; background: #e9e9e9; display: inline-block; }
+
+/* 图形化设置得分点模式 */
+body.rule-pick-mode .blocklyBlockCanvas .blocklyDraggable { cursor: pointer !important; }
+body.rule-pick-mode .blocklyBlockCanvas .blocklyDraggable:hover > .blocklyPath { filter: brightness(1.08) drop-shadow(0 0 6px rgba(64, 158, 255, .65)); }
+.blocklyBlockCanvas .mp-rule-picked > .blocklyPath { stroke: #1d4ed8 !important; stroke-width: 3.5px !important; filter: drop-shadow(0 0 8px rgba(37, 99, 235, .75)); }
+.rule-pick-banner { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 40; padding: 6px 14px; border-radius: 18px; background: rgba(29, 78, 216, .92); color: #fff; font-size: 13px; box-shadow: 0 4px 12px rgba(29, 78, 216, .28); pointer-events: none; white-space: nowrap; }
+.rule-pick-banner[hidden] { display: none; }

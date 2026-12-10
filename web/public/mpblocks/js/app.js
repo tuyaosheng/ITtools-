@@ -3,7 +3,44 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(location.search);
+  var demoPage = params.get('demoPage');
+  var ruleBuilder = params.get('ruleBuilder') === '1';
+  var ruleStarterPage = params.get('starterPage');
+  var ruleStarterProject = null;
+  var peerPreview = params.get('mode') === 'peer' && params.has('file');
   var H = 'dev-DFRobot-handpyEsp32@0.0.6_';
+  // 主板：掌控板（上传模式）或行空板 M10（Python 积木模式），页面打开时由 board.js 定
+  var IS_PY = !!window.MP_IS_PY;
+  var BOARD = window.MP_BOARD_INFO;
+  var CG = IS_PY ? window.MPCodegenPy : window.MPCodegen;
+  // 换主板 = 带上 board 参数重新打开页面；pending 是要在新主板里打开的程序（打开了另一种主板的文件时）
+  var switchingBoard = false;
+  function switchBoard(board, pending, automatic) {
+    switchingBoard = true;
+    var u = new URL(location.href);
+    if (board === 'unihiker') u.searchParams.set('board', 'unihiker'); else u.searchParams.delete('board');
+    try {
+      if (pending) sessionStorage.setItem('mpblocks.pending', JSON.stringify(pending));
+      else if (!automatic) sessionStorage.setItem('mpblocks.forceBoard', board);
+    } catch (e) { /* 无痕模式 */ }
+    location.replace(u.toString());
+  }
+  function takeSession(key) {
+    try { var v = sessionStorage.getItem(key); sessionStorage.removeItem(key); return v; } catch (e) { return null; }
+  }
+  document.title = '图形化编程 · ' + BOARD.name;
+  (function () {
+    var sel = $('boardSel');
+    if (!sel) return;
+    sel.value = window.MP_BOARD;
+    if (params.get('readonly') === '1' || params.get('file') || params.get('student')) sel.disabled = true;
+    sel.onchange = function () {
+      var to = sel.value;
+      sel.value = window.MP_BOARD;
+      dialog('换成' + (to === 'unihiker' ? '行空板 M10' : '掌控板'), '换主板后是新主板的空白程序，现在的积木不会带过去。<br>要留着可以先点“另存为”存到电脑。',
+        [{ text: '取消' }, { text: '换主板', ok: true, onClick: function () { switchBoard(to); } }]);
+    };
+  })();
 
   // ---------------- 小工具 ----------------
   var toastTimer = null;
@@ -62,24 +99,58 @@
   // ---------------- 课堂里打开时的环境（服务器给：项目名、服务器地址、组名、配对号、保存接口）----------------
   var CTX = { lesson: params.get('lesson'), page: params.get('page'), mode: params.get('mode') || '' };
   var READONLY = params.get('readonly') === '1';
+  var selectedExtensions = [];
+  var legacyRfid = false;
+  var starterLegacyRfid = false;
+  var latestSubmission = null;
 
   // 和平台后端说话：同源，带登录会话和 CSRF 头
   function xsrf() { var m = document.cookie.match(/XSRF-TOKEN=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; }
-  async function api(method, url, body) {
+  async function api(method, url, body, keepalive) {
     var isForm = body instanceof FormData;
-    var r = await fetch(url, {
-      method: method, credentials: 'same-origin',
-      headers: isForm ? { 'X-XSRF-TOKEN': xsrf() } : { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() },
-      body: isForm ? body : body === undefined ? undefined : JSON.stringify(body)
-    });
+    var r;
+    try {
+      r = await fetch(url, {
+        method: method, credentials: 'same-origin', keepalive: !!keepalive,
+        headers: isForm ? { 'X-XSRF-TOKEN': xsrf() } : { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf() },
+        body: isForm ? body : body === undefined ? undefined : JSON.stringify(body)
+      });
+    } catch (err) {
+      err.retryable = true;
+      throw err;
+    }
     var j = await r.json().catch(function () { return {}; });
-    if (!r.ok || (j.code !== undefined && j.code !== 0)) throw new Error(j.message || ('出错了（' + r.status + '）'));
+    if (!r.ok || (j.code !== undefined && j.code !== 0)) {
+      var error = new Error(j.message || ('出错了（' + r.status + '）'));
+      error.retryable = r.status === 429 || r.status >= 500;
+      throw error;
+    }
     return j.data;
   }
 
   // 平台注入（课堂里）：{ load(), save(project, code), submit(blob, code) }
   var host = window.MP_HOST || null;
-  if (!host && CTX.lesson && CTX.page && params.get('student')) {
+  if (!host && ruleBuilder) {
+    host = {
+      load: async function () {
+        if (!ruleStarterPage) return { project: null, context: { label: '图形化设置得分点' } };
+        var result = await api('GET', '/api/teacher/mpblocks/pages/' + encodeURIComponent(ruleStarterPage) + '/starter');
+        ruleStarterProject = result && result.project ? result.project : null;
+        return { project: ruleStarterProject, starter: ruleStarterProject, context: { label: '图形化设置得分点' } };
+      }
+    };
+  } else if (!host && demoPage) {
+    host = {
+      load: async function () {
+        var result = await api('GET', '/api/teacher/mpblocks/pages/' + encodeURIComponent(demoPage) + '/starter');
+        return { project: result.project, context: {
+          label: '教师模拟演示', runMode: 'SIM', extensions: params.get('extensions'),
+          mpDictionaryKeysText: params.get('dictionaryKeysText') !== '0',
+          mpDictionaryValuesText: params.get('dictionaryValuesText') !== '0'
+        } };
+      }
+    };
+  } else if (!host && CTX.lesson && CTX.page && params.get('student')) {
     // 老师看学生自动保存的积木（只读）
     host = { load: function () { return api('GET', '/api/teacher/mpblocks/lessons/' + CTX.lesson + '/pages/' + CTX.page + '/students/' + params.get('student')); } };
     READONLY = true;
@@ -87,16 +158,18 @@
     var base = '/api/student/mpblocks/lessons/' + CTX.lesson + '/pages/' + CTX.page;
     host = {
       load: function () { return api('GET', base); },
-      save: function (project, code) { return api('PUT', base, { project: project, code: code }); },
-      submit: async function (blob, code) {
+      save: function (project, code, keepalive) { return api('PUT', base, { project: project, code: code }, keepalive); },
+      submit: async function (blob, code, keepalive) {
         var fd = new FormData();
-        fd.append('file', new File([blob], (CTX.fileName || '作品') + '.mpcode', { type: 'application/zip' }));
-        fd.append('title', CTX.fileName || '图形化编程作品');
-        var r = await api('POST', '/api/student/homework/lessons/' + CTX.lesson + '/pages/' + CTX.page, fd);
-        try { window.parent && window.parent.postMessage({ type: 'mpblocks-submitted' }, location.origin); } catch (e) { /* 不在框架里 */ }
-        var sub = r && r.submission;
-        var auto = sub && sub.autoScore != null ? '，自动评分 ' + sub.autoScore + (sub.autoMax ? ' / ' + sub.autoMax : '') : '';
-        return { message: '作品已提交' + auto };
+        fd.append('file', new File([blob], (CTX.fileName || '作品') + '.' + BOARD.ext, { type: 'application/zip' }));
+        fd.append('title', (latestSubmission && latestSubmission.title) || CTX.fileName || '图形化编程作品');
+        if (latestSubmission && latestSubmission.description != null) fd.append('description', latestSubmission.description);
+        if (latestSubmission && latestSubmission.selfScore != null) fd.append('selfScore', latestSubmission.selfScore);
+        var r = await api('POST', '/api/student/homework/lessons/' + CTX.lesson + '/pages/' + CTX.page, fd, keepalive);
+        latestSubmission = r.submission;
+        window.parent.postMessage({ type: 'mpblocks-submitted', lesson: CTX.lesson, page: CTX.page,
+          submission: r.submission, canSubmit: r.canSubmit }, location.origin);
+        return r;
       }
     };
   } else if (!host && params.get('starter')) {
@@ -104,14 +177,14 @@
     var sbase = '/api/teacher/mpblocks/pages/' + encodeURIComponent(params.get('starter')) + '/starter';
     host = {
       load: function () { return api('GET', sbase); },
-      save: function (project) { return api('PUT', sbase, { project: project }); },
+      save: function (project, code, keepalive) { return api('PUT', sbase, { project: project }, keepalive); },
       starterMode: true
     };
   } else if (!host && params.get('free')) {
     // 学生随时练习（不在课里）：每人一份，自动保存到平台，换电脑也能接着做
     host = {
       load: function () { return api('GET', '/api/student/mpblocks/free'); },
-      save: function (project, code) { return api('PUT', '/api/student/mpblocks/free', { project: project, code: code }); }
+      save: function (project, code, keepalive) { return api('PUT', '/api/student/mpblocks/free', { project: project, code: code }, keepalive); }
     };
   } else if (!host && params.get('file')) {
     // 老师打开学生交的 .mpcode（只读）
@@ -142,6 +215,127 @@
     trashcan: true
   });
   window.MP_WORKSPACE = workspace;
+  window.MP_SELECTED_EXTENSIONS = function () { return selectedExtensions.slice(); };
+  var extensionButton = $('btnExtensions');
+  extensionButton.hidden = READONLY;
+
+  function updateExtensions() {
+    if (!READONLY) workspace.updateToolbox(window.MP_TOOLBOX_XML(selectedExtensions, legacyRfid));
+  }
+
+  function extensionOf(opcode) {
+    var info = window.MP_BLOCK_INFO[opcode];
+    return info && window.MP_EXTENSIONS.some(function (ext) { return ext.id === info.cat; }) ? info.cat : null;
+  }
+
+  function includeExtension(id) {
+    if (id && selectedExtensions.indexOf(id) < 0) selectedExtensions.push(id);
+  }
+
+  function projectOpcodes(p) {
+    var targets = p && p.targets || [];
+    if (p && !targets.length) Object.keys(p).forEach(function (key) {
+      if (p[key] && p[key].targets) targets = targets.concat(p[key].targets);
+    });
+    return targets.reduce(function (out, target) {
+      return out.concat(Object.keys(target.blocks || {}).map(function (id) { return target.blocks[id].opcode; }));
+    }, []);
+  }
+
+  function configureExtensions(p) {
+    var opcodes = projectOpcodes(p);
+    selectedExtensions = [];
+    var saved = p && p.ittools && p.ittools.extensions;
+    var defaults = Array.isArray(saved) ? saved : String(CTX.extensions || '').split(',');
+    defaults.forEach(function (id) {
+      if (window.MP_EXTENSIONS.some(function (ext) { return ext.id === id; })) includeExtension(id);
+    });
+    opcodes.forEach(function (op) { if (!/^ittools_rfid_/.test(op)) includeExtension(extensionOf(op)); });
+    legacyRfid = starterLegacyRfid || opcodes.some(function (op) { return /^ittools_rfid_/.test(op); });
+    updateExtensions();
+  }
+
+  extensionButton.onclick = function () {
+    var used = workspace.getAllBlocks().map(function (block) { return extensionOf(block.type); });
+    var options = window.MP_EXTENSIONS.map(function (ext) {
+      var required = used.indexOf(ext.id) >= 0 && (ext.id !== 'rfid' || workspace.getAllBlocks().some(function (block) {
+        return /^ext-DFRobot-DFR0231@/.test(block.type);
+      }));
+      return '<label style="display:block;margin:.65em 0"><input type="checkbox" value="' + esc(ext.id) + '"' +
+        ((required || selectedExtensions.indexOf(ext.id) >= 0) ? ' checked' : '') + (required ? ' disabled' : '') +
+        '> ' + esc(ext.name) + (required ? '（程序正在使用）' : '') + '</label>';
+    }).join('');
+    dialog('扩展', options, [{ text: '取消' }, { text: '应用', ok: true, onClick: function () {
+      var selected = Array.from($('dlgBody').querySelectorAll('input:checked')).map(function (input) { return input.value; });
+      if (selected.length === selectedExtensions.length && selected.every(function (id) { return selectedExtensions.indexOf(id) >= 0; })) return;
+      selectedExtensions = selected;
+      updateExtensions();
+      workChanged(true);
+    } }]);
+  };
+  var undoButton = $('btnUndo');
+  var redoButton = $('btnRedo');
+  undoButton.hidden = READONLY;
+  redoButton.hidden = READONLY;
+
+  function updateUndoButton() {
+    undoButton.disabled = READONLY || !workspace.hasUndoStack();
+    redoButton.disabled = READONLY || !workspace.redoStack_.length;
+  }
+
+  function undoWorkspace(redo) {
+    if (READONLY || loading || workspace.isDragging()) return;
+    Blockly.hideChaff();
+    // 粘贴和移动的事件由 Blockly 异步入栈。快速撤销前先提交已生成的事件。
+    Blockly.Events.fireNow_();
+    workspace.undo(redo);
+    updateUndoButton();
+  }
+
+  undoButton.onclick = function () { undoWorkspace(false); };
+  redoButton.onclick = function () { undoWorkspace(true); };
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || document.fullscreenElement
+      || !$('modal').hidden || window.parent === window) return;
+    window.parent.postMessage({ type: 'mpblocks-exit-expanded' }, location.origin);
+  });
+
+  // Scratch Blocks 也监听了旧式 keyCode；接管这些组合键，避免一次按键执行两遍。
+  document.addEventListener('keydown', function (e) {
+    if (READONLY || !(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing) return;
+    var key = e.key.toLowerCase();
+    if (['c', 'v', 'z', 'y'].indexOf(key) < 0) return;
+    e.stopPropagation();
+    var target = e.target;
+    if (e.defaultPrevented || loading || workspace.isDragging() || !workspace.isVisible() ||
+        !$('modal').hidden || (target instanceof Element &&
+          (target.closest('input, textarea, select') || target.isContentEditable))) return;
+
+    if (key === 'c') {
+      var selection = window.getSelection();
+      if (selection && !selection.isCollapsed) return;
+      var selected = Blockly.selected;
+      if (!selected || !selected.isMovable() ||
+          (selected.workspace !== workspace && selected.workspace.targetWorkspace !== workspace)) return;
+      e.preventDefault();
+      Blockly.hideChaff();
+      Blockly.copy_(selected);
+    } else if (key === 'v') {
+      if (!Blockly.clipboardXml_) return;
+      e.preventDefault();
+      var group = Blockly.Events.getGroup();
+      if (!group) Blockly.Events.setGroup(true);
+      try {
+        workspace.paste(Blockly.clipboardXml_.cloneNode(true));
+      } finally {
+        Blockly.Events.setGroup(group);
+      }
+    } else {
+      e.preventDefault();
+      undoWorkspace(key === 'y' || e.shiftKey);
+    }
+  }, true);
 
   // 拖积木到左边（分类栏 / 积木区）：和 Mind+ 一样盖一层半透明遮罩，中间一个垃圾桶，进到能删除的地方桶盖翘起来、积木变淡
   (function () {
@@ -200,6 +394,7 @@
   workspace.registerButtonCallback('MP_NEW_NUMBER', function () { newVar('', '数字类型'); });
   workspace.registerButtonCallback('MP_NEW_STRING', function () { newVar('string', '字符串类型'); });
   workspace.registerButtonCallback('MP_NEW_LIST', function () { newVar('list', '列表'); });
+  workspace.registerButtonCallback('MP_NEW_MC', function () { newVar('mcnumber', ''); });
 
   // 自定义模块（函数）：名字 + 参数（数字或字符串 / 布尔值）
   Blockly.Procedures.externalProcedureDefCallback = function (mutation, cb) {
@@ -280,6 +475,47 @@
     });
   };
 
+  window.MPApp.editPyMqtt = function (json, done) {
+    var settings;
+    try { settings = JSON.parse(json) || {}; } catch (e) { settings = {}; }
+    var platforms = settings.platform_child || {};
+    var siot = Object.assign({ Server: CTX.server || location.hostname, Port: '1883', User: 'siot', Password: 'dfrobot' }, platforms.siot);
+    var easy = Object.assign({ Server: 'China', Port: '1883', Username: '', Password: '' }, platforms.easy_iot);
+    function row(label, control) {
+      return '<label class="form-row">' + label + control + '</label>';
+    }
+    function fields(prefix, cfg, userKey) {
+      return row('端口', '<input required type="number" min="1" max="65535" id="' + prefix + 'Port" value="' + esc(cfg.Port) + '">') +
+        row('账号', '<input id="' + prefix + 'User" value="' + esc(cfg[userKey]) + '">') +
+        row('密码', '<input type="password" id="' + prefix + 'Password" value="' + esc(cfg.Password) + '">');
+    }
+    var html = row('物联网平台', '<select id="pyPlatform"><option value="siot">SIoT</option><option value="easy iot">EasyIoT</option></select>') +
+      '<div id="pySiot">' + row('服务器地址', '<input id="siServer" value="' + esc(siot.Server) + '">') + fields('si', siot, 'User') + '</div>' +
+      '<div id="pyEasy">' + row('服务器', '<select id="eiServer"><option value="China">EasyIoT 中国</option><option value="Global">EasyIoT 全球</option></select>') + fields('ei', easy, 'Username') + '</div>';
+    dialog('行空板 MQTT 初始化参数', html, [{ text: '取消' }, { text: '确定', ok: true, onClick: function () {
+      var isEasy = $('pyPlatform').value === 'easy iot';
+      if (!$(isEasy ? 'eiPort' : 'siPort').reportValidity()) return false;
+      function save(prefix, cfg, userKey) {
+        cfg.Server = $(prefix + 'Server').value.trim();
+        cfg.Port = $(prefix + 'Port').value;
+        cfg[userKey] = $(prefix + 'User').value;
+        cfg.Password = $(prefix + 'Password').value;
+      }
+      save('si', siot, 'User');
+      save('ei', easy, 'Username');
+      settings.platform = $('pyPlatform').value;
+      settings.platform_child = Object.assign({}, platforms, { siot: siot, easy_iot: easy });
+      done(JSON.stringify(settings));
+    } }]);
+    $('eiServer').value = easy.Server;
+    $('pyPlatform').value = settings.platform === 'easy iot' ? 'easy iot' : 'siot';
+    $('pyPlatform').onchange = function () {
+      $('pySiot').hidden = this.value !== 'siot';
+      $('pyEasy').hidden = this.value !== 'easy iot';
+    };
+    $('pyPlatform').onchange();
+  };
+
   // 屏幕文字预览：128x64 黑底白字
   window.MPApp.previewText = function (block) {
     if (!block) return;
@@ -338,19 +574,34 @@
 
   // ---------------- 默认程序：ESP32 主程序 + 循环执行（Mind+ 新建项目就是这样）----------------
   function defaultProgram() {
-    workspace.clear();
-    var xml = '<xml><block type="' + H + 'start" x="80" y="80"><next><block type="control_forever"></block></next></block></xml>';
-    Blockly.Xml.domToWorkspace(Blockly.Xml.textToDom(xml), workspace);
+    Blockly.Events.disable();
+    try {
+      workspace.clear();
+      var xml = '<xml><block type="' + BOARD.head + '" x="80" y="80"><next><block type="control_forever"></block></next></block></xml>';
+      Blockly.Xml.domToWorkspace(Blockly.Xml.textToDom(xml), workspace);
+      workspace.clearUndo();
+      updateUndoButton();
+    } finally {
+      Blockly.Events.enable();
+    }
   }
 
   // ---------------- 代码区 ----------------
   var lastCode = '';
-  var dirty = false;
-  var HOLD = { on: false, releaseAt: 0 };
+  var choosingStart = false;
+  var editorReady = false;
   var lastCpp = '';
   // lastCode 始终是 MicroPython（存进作品里）；Mind+ 方式时代码区显示 C++（和 Mind+ 上传模式生成的一样）
+  function codeOptions(extra) {
+    return Object.assign({
+      mqttServer: CTX.server || location.hostname,
+      mqttPort: CTX.mqttPort,
+      dictionaryKeysText: CTX.mpDictionaryKeysText !== false,
+      dictionaryValuesText: CTX.mpDictionaryValuesText !== false
+    }, extra);
+  }
   function refreshCode() {
-    var r = window.MPCodegen.generate(workspace);
+    var r = CG.generate(workspace, codeOptions());
     lastCode = r.code;
     var shown = r.code, warnings = r.warnings;
     if (upMode() === 'mindplus' && window.MPCppGen && window.MPCppGen.ready()) {
@@ -367,15 +618,13 @@
   var codeTimer = null;
   workspace.addChangeListener(function (e) {
     if (e.type === Blockly.Events.UI) return;
+    updateUndoButton();
     clearTimeout(codeTimer);
     codeTimer = setTimeout(refreshCode, 200);
-    // 第一次打开、还没在“从哪里开始？”里选：不保存（不然空白程序先存进这一页，起始程序就拿不到了）；
-    // 学生关掉选择框没选时，等他自己动了积木才开始保存
-    if (HOLD.on) {
-      if (!HOLD.releaseAt || Date.now() < HOLD.releaseAt) return;
-      HOLD.on = false;
-    }
-    if (!loading) { dirty = true; scheduleSave(); }
+    // 单纯拖动工作区上的积木位置只存草稿，连接关系或参数有变化才重新交作品。
+    var repositioned = e.type === Blockly.Events.MOVE && e.oldParentId === e.newParentId && e.oldInputName === e.newInputName;
+    if (editorReady && !loading) workChanged(!repositioned);
+    if (ruleBuilder && editorReady && !loading) scheduleRuleState();
   });
   $('btnCode').onclick = function () {
     var p = $('codePane');
@@ -389,6 +638,33 @@
     this.classList.toggle('on', !p.hidden);
     Blockly.svgResize(workspace);
   };
+  (function configureSerialPane() {
+    var pane = $('serialPane');
+    var output = $('serialOut');
+
+    function bindSetting(id, key, apply) {
+      var field = $(id);
+      try {
+        var stored = localStorage.getItem(key);
+        if (Array.from(field.options).some(function (option) { return option.value === stored; })) field.value = stored;
+      } catch (e) { /* 存储不可用时仍可在本页调整 */ }
+      apply(field.value);
+      field.onchange = function () {
+        var atBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 3;
+        apply(field.value);
+        if (atBottom) output.scrollTop = output.scrollHeight;
+        Blockly.svgResize(workspace);
+        try { localStorage.setItem(key, field.value); } catch (e) { /* 存储不可用 */ }
+      };
+    }
+
+    bindSetting('serialFontSize', 'mpblocks.serialFontSize', function (value) {
+      pane.style.setProperty('--serial-font-size', value + 'px');
+    });
+    bindSetting('serialHeight', 'mpblocks.serialHeight', function (value) {
+      pane.style.setProperty('--serial-height', 'min(' + value + 'px, ' + (Number(value) > 270 ? '65vh' : '45vh') + ')');
+    });
+  })();
   $('btnCopy').onclick = function () {
     navigator.clipboard && navigator.clipboard.writeText($('code').textContent).then(function () { toast('代码已复制'); }, function () { toast('复制不了，手动选中复制'); });
   };
@@ -396,25 +672,100 @@
 
   // ---------------- 打开 / 另存为 / 新建 ----------------
   var loading = false;
+  // 程序是另一种主板的：换到那种主板再打开（返回 true 表示要换页面了）
+  function wrongBoard(p, pending) {
+    var b = window.MPProject.boardOf(p);
+    if (!b || b === window.MP_BOARD) return false;
+    switchBoard(b, pending ? p : null, true);
+    return true;
+  }
   function loadProjectJson(p) {
+    if (wrongBoard(p, true)) return false;
     loading = true;
+    Blockly.Events.disable();
     try {
-      window.MPProject.load(workspace, p);
+      configureExtensions(p);
+      var disconnected = window.MPProject.load(workspace, p);
+      if (disconnected) toast('已拆开 ' + disconnected + ' 处积木形状不符的连接，请重新连接。', 4500);
       if (!workspace.getTopBlocks().length) defaultProgram();
+      workspace.clearUndo();
+      updateUndoButton();
     } finally {
+      Blockly.Events.enable();
       loading = false;
     }
     refreshCode();
+    if (ruleBuilder) postRuleState();
+    return true;
   }
   $('btnNew').onclick = function () {
-    dialog('新建项目', '清空现在的积木，从“ESP32 主程序”重新开始？', [{ text: '取消' }, {
-      text: '新建', ok: true, onClick: function () { defaultProgram(); refreshCode(); dirty = true; scheduleSave(); }
+    dialog('新建项目', '清空现在的积木，从“' + (IS_PY ? 'Python主程序开始' : 'ESP32 主程序') + '”重新开始？', [{ text: '取消' }, {
+      text: '新建', ok: true, onClick: function () { configureExtensions(null); defaultProgram(); refreshCode(); workChanged(true); if (ruleBuilder) postRuleState(); }
     }]);
   };
   function pickFile() { $('fileInput').value = ''; $('fileInput').click(); }
 
   // ---- 从老师给的起始程序 / 自己以前的程序开始 ----
   var STARTER = null;          // 课堂里：这一页老师给的起始程序（有才有）
+  var uidTransfer = null;
+  var uidStorageKey = '';
+  var uidOutputTail = '';
+  var loadedRfidTransfer = null;
+  var UID_PATTERN = /^[0-9a-f]{4,20}$/i;
+  function readCapturedUid() {
+    if (!uidStorageKey) return '';
+    try {
+      var uid = localStorage.getItem(uidStorageKey) || '';
+      return UID_PATTERN.test(uid) ? uid : '';
+    } catch (e) { return ''; }
+  }
+
+  function reportUidToTaskSheet() {
+    if (!uidTransfer || uidTransfer.role !== 'fill' || window.parent === window) return;
+    window.parent.postMessage({
+      type: 'mpblocks-rfid-uid',
+      lesson: CTX.lesson,
+      page: CTX.page,
+      uid: readCapturedUid()
+    }, location.origin);
+  }
+
+  window.addEventListener('storage', function (event) {
+    if (event.key === uidStorageKey) reportUidToTaskSheet();
+  });
+  window.addEventListener('message', function (event) {
+    if (event.origin === location.origin && event.source === window.parent && event.data?.type === 'mpblocks-rfid-uid-request') {
+      reportUidToTaskSheet();
+    }
+  });
+
+  async function setupUidTransfer() {
+    if (!IS_PY || !studentHost() || !CTX.lesson || !CTX.page || !STARTER) return;
+    var flow = STARTER.ittools && STARTER.ittools.rfidTransfer;
+    if (!flow || !/^[a-z0-9-]{1,48}$/.test(flow.channel) || !['capture', 'fill'].includes(flow.role)) return;
+    try {
+      var me = await api('GET', '/api/auth/me');
+      if (!me || !me.userId || me.role !== 'STUDENT') return;
+      uidStorageKey = 'mpblocks.rfid.' + me.userId + '.' + CTX.lesson + '.' + flow.channel;
+      uidTransfer = flow;
+      if (flow.role === 'fill') {
+        $('btnUseRfidUid').hidden = false;
+        reportUidToTaskSheet();
+      }
+    } catch (e) { /* 手工填写仍可用 */ }
+  }
+  $('btnUseRfidUid').onclick = function () {
+    var uid = readCapturedUid();
+    if (!uid) { toast('请先在实验一运行并刷卡，看到串口输出后再回来。', 4500); return; }
+    var dictionary = workspace.getBlockById(uidTransfer.blockId);
+    var input = dictionary && dictionary.type === 'dictionary_init' && dictionary.getInputTargetBlock(uidTransfer.input);
+    var field = input && input.isShadow() && input.getField('TEXT');
+    if (!field) { toast('找不到字典的第二个键，请检查这处输入框，或手动填入 ' + uid, 5000); return; }
+    field.setValue(CTX.mpDictionaryKeysText === false ? JSON.stringify(uid) : uid);
+    refreshCode();
+    workChanged(true);
+    toast('已填入字典第二个键：' + uid);
+  };
   function studentHost() { return !!host && !READONLY && !host.starterMode && !!(params.get('free') || (CTX.lesson && CTX.page)); }
   function historyAllowed() { return studentHost() && (!!params.get('free') || CTX.allowHistory !== false); }
   function fmtTime(t) {
@@ -439,10 +790,11 @@
     if (!r.ok) throw new Error('下载作品失败（' + r.status + '）');
     return window.MPProject.fromFile(await r.blob());
   }
-  function useProject(p, msg) {
-    HOLD.on = false;
-    if (p) loadProjectJson(p); else { defaultProgram(); refreshCode(); }
-    dirty = true; scheduleSave();
+  function useProject(p, msg, submit) {
+    choosingStart = false;
+    if (p) { if (!loadProjectJson(p)) return; }
+    else { defaultProgram(); refreshCode(); }
+    workChanged(submit);
     if (msg) toast(msg);
   }
   // 选项：老师给的起始程序 / 我以前的程序（列表）/ 电脑里的文件 / 空白
@@ -459,8 +811,8 @@
     } else if (opts.historyEmpty) {
       html += '<div class="opt muted">我以前的程序：还没有</div>';
     }
-    if (opts.file) html += '<label class="opt"><input type="radio" name="st" value="file"' + (!opts.starter && !(history && history.length) ? ' checked' : '') + '> <b>电脑里的文件</b>（.mpcode，Mind+ 做的也行）</label>';
-    if (opts.blank) html += '<label class="opt"><input type="radio" name="st" value="blank"' + (!opts.starter && !(history && history.length) ? ' checked' : '') + '> <b>空白</b>（只有“ESP32 主程序”）</label>';
+    if (opts.file) html += '<label class="opt"><input type="radio" name="st" value="file"' + (!opts.starter && !(history && history.length) ? ' checked' : '') + '> <b>电脑里的文件</b>（.mpcode / .mp，Mind+ 做的也行）</label>';
+    if (opts.blank) html += '<label class="opt"><input type="radio" name="st" value="blank"' + (!opts.starter && !(history && history.length) ? ' checked' : '') + '> <b>空白</b>（只有主程序积木）</label>';
     html += '</div>';
     dialog(title, html, [{ text: '取消' }, {
       text: '确定', ok: true, onClick: function () {
@@ -468,12 +820,12 @@
         if (!el) { toast('先选一项'); return false; }
         var v = el.value;
         if (v === 'file') { pickFile(); return; }
-        if (v === 'blank') { useProject(null, '已换成空白程序'); return; }
-        if (v === 'starter') { useProject(JSON.parse(JSON.stringify(STARTER)), '已载入老师给的起始程序'); return; }
+        if (v === 'blank') { useProject(null, '已换成空白程序', !choosingStart); return; }
+        if (v === 'starter') { useProject(JSON.parse(JSON.stringify(STARTER)), '已载入老师给的起始程序', !choosingStart); return; }
         var h = history[Number(v.slice(1))];
         fetchHistory(h).then(function (p) {
           if (!p) throw new Error('这份程序是空的');
-          useProject(p, '已载入：' + historyLabel(h));
+          useProject(p, '已载入：' + historyLabel(h), true);
         }).catch(function (err) { toast('打不开：' + (err.message || err), 5000); });
       }
     }], onClose);
@@ -483,10 +835,10 @@
     var history = [];
     if (historyAllowed()) { try { history = await loadHistory(); } catch (e) { history = []; } }
     if (!STARTER && !history.length) { defaultProgram(); refreshCode(); return; }
-    HOLD.on = true; HOLD.releaseAt = 0;
+    choosingStart = true;
     defaultProgram(); refreshCode();
     chooseStart('从哪里开始？', '这一页还没有你的程序，选一个开始（之后自动保存在这一页）：', { starter: !!STARTER, blank: true }, history,
-      function () { if (HOLD.on) { HOLD.releaseAt = Date.now() + 800; dirty = false; } });
+      function () { choosingStart = false; });
   }
   $('btnOpen').onclick = async function () {
     if (!studentHost() || (!STARTER && !historyAllowed())) { pickFile(); return; }
@@ -499,9 +851,9 @@
     var f = e.target.files[0];
     if (!f) return;
     try {
-      loadProjectJson(await window.MPProject.fromFile(f));
-      HOLD.on = false;
-      dirty = true; scheduleSave();
+      if (!loadProjectJson(await window.MPProject.fromFile(f))) return;
+      choosingStart = false;
+      workChanged(true);
       toast('已打开 ' + f.name);
     } catch (err) {
       toast('打不开：' + (err.message || err), 5000);
@@ -517,16 +869,43 @@
   }
   $('btnSaveAs').onclick = function () {
     refreshCode();
-    download(window.MPProject.toMpcode(workspace, lastCode), (CTX.fileName || '掌控板程序') + '.mpcode');
+    download(window.MPProject.toMpcode(workspace, lastCode, codeOptions()), (CTX.fileName || (IS_PY ? '行空板程序' : '掌控板程序')) + '.' + BOARD.ext);
   };
 
   // ---------------- 上传方式：Mind+ 方式（学生机上的掌控板助手本机编译）/ MicroPython 方式（浏览器串口）----------------
-  // 默认 Mind+ 方式（老师定）；学生在下拉框里改过就记住
-  var UP = { pref: 'mindplus', agent: null, busy: false, loaded: {} };
-  try { UP.pref = localStorage.getItem('mpblocks.upMode2') || 'mindplus'; } catch (e) { /* 无痕模式 */ }
+  // 默认运行方式老师定（系统设置 + 每堂课可改）：有实物 → Mind+ 方式，没有实物 → 模拟运行。
+  // 每次进入课堂实验取这堂课的默认设置，学生可在打开的编辑器里临时切换。
+  var UP = { pref: 'mindplus', agent: null, busy: false, loaded: {}, teacherDefault: 'HARDWARE' };
+  var UH = { job: null, msg: '', stopping: false, starting: false, checking: false };
+  function prefKey() { return 'mpblocks.upMode3.' + (IS_PY ? 'py.' : '') + UP.teacherDefault; }
+  function classroomEditor() { return !!(CTX.lesson && CTX.page); }
+  if (IS_PY) { $('outTitle').textContent = '行空板输出'; $('btnSerial').title = '显示 / 隐藏 行空板输出'; }
+  var PY_MODES = { auto: 1, sim: 1, uhrun: 1, pyfile: 1 }, HP_MODES = { mindplus: 1, mpy: 1, auto: 1, sim: 1 };
+  function loadPref() {
+    if (demoPage) { UP.pref = 'sim'; return; }
+    var def = UP.teacherDefault === 'SIM' ? 'sim' : IS_PY ? 'uhrun' : 'mindplus';
+    UP.pref = def;
+    if (classroomEditor()) return;
+    try {
+      UP.pref = localStorage.getItem(prefKey()) || (!IS_PY && UP.teacherDefault === 'HARDWARE' && localStorage.getItem('mpblocks.upMode2')) || def;
+    } catch (e) { /* 无痕模式 */ }
+    if (!(IS_PY ? PY_MODES : HP_MODES)[UP.pref]) UP.pref = def;
+  }
+  if (IS_PY) {
+    $('upMode').innerHTML = '<option value="auto">自动（有实体板就用实物）</option><option value="sim">模拟运行（没有实物）</option><option value="uhrun">在行空板上运行（插数据线）</option><option value="pyfile">下载 .py（拷到行空板运行）</option>';
+    $('upMode').title = '自动：助手检测到行空板时用实物，否则用模拟器。也可手动选择运行方式。';
+  }
+  if (demoPage) $('upMode').disabled = true;
+  loadPref();
   function agentReady() { return !!(UP.agent && UP.agent.online && UP.agent.mindplus && window.MPCppGen && window.MPCppGen.ready()); }
   function upMode() {
-    if (UP.pref === 'mpy' || UP.pref === 'mindplus') return UP.pref;
+    if (demoPage) return 'sim';
+    if (IS_PY && UP.pref === 'auto') {
+      if (UH.job || UH.starting) return 'uhrun';
+      if (SIM.running) return 'sim';
+      return UP.agent && UP.agent.online && UP.agent.unihiker ? 'uhrun' : 'sim';
+    }
+    if (UP.pref === 'mpy' || UP.pref === 'mindplus' || UP.pref === 'sim' || UP.pref === 'pyfile' || UP.pref === 'uhrun') return UP.pref;
     return agentReady() ? 'mindplus' : 'mpy';
   }
   async function loadMindplusPrims(files) {
@@ -551,13 +930,37 @@
     if (upMode() !== before) refreshCode();
   }
   function applyMode() {
+    if (peerPreview) return;
     var m = upMode();
     $('upMode').value = UP.pref;
-    var mp = m === 'mindplus';
-    $('btnConnect').hidden = mp;
-    $('btnFlash').hidden = mp;
-    $('serialInput').hidden = mp;
-    $('codeLang').textContent = mp ? 'C++（Mind+ 上传模式，只读）' : 'MicroPython（只读）';
+    var mp = m === 'mindplus', sim = m === 'sim', pyf = m === 'pyfile', uh = m === 'uhrun';
+    $('btnConnect').hidden = mp || sim || pyf || uh;
+    $('btnFlash').hidden = mp || sim || pyf || uh;
+    $('serialInput').hidden = mp || pyf || uh;
+    $('codeLang').textContent = mp ? 'C++（Mind+ 上传模式，只读）' : IS_PY ? 'Python（只读）' : 'MicroPython（只读）';
+    applySim(sim);
+    if (sim) return;
+    if (uh) {
+      var us = $('devState'), ua = UP.agent;
+      if (UH.job) { us.className = 'state on'; us.textContent = UH.msg || '行空板 · 运行中'; }
+      else if (!ua || !ua.online) { us.className = 'state off'; us.textContent = '没有打开助手'; }
+      else if (!ua.unihiker) { us.className = 'state off'; us.textContent = '助手 · 没连上行空板'; }
+      else { us.className = 'state on'; us.textContent = '行空板 · ' + ua.unihiker; }
+      us.title = '用数据线插好行空板，学生机上打开“掌控板助手”（新版也管行空板），程序会传到行空板上运行';
+      $('btnUpload').disabled = UH.stopping || (UH.starting && !UH.job);
+      $('btnUpload').textContent = UH.job ? '■ 停止' : '▶ 在行空板上运行';
+      return;
+    }
+    if (pyf) {
+      var st = $('devState');
+      st.className = 'state off';
+      st.textContent = '行空板 · 下载程序文件';
+      st.title = '把程序存成 .py 文件，用行空板网页（10.1.2.3）或文件管理拷到行空板上运行';
+      $('btnUpload').disabled = false;
+      $('btnUpload').textContent = '下载 .py';
+      return;
+    }
+    $('btnUpload').textContent = '上传到设备';
     if (mp) {
       if (UP.busy) return;
       var s = $('devState'), a = UP.agent;
@@ -572,16 +975,79 @@
   }
   $('upMode').onchange = function () {
     UP.pref = this.value;
-    try { localStorage.setItem('mpblocks.upMode2', UP.pref); } catch (e) { /* 无痕模式 */ }
+    if (!classroomEditor()) {
+      try { localStorage.setItem(prefKey(), UP.pref); } catch (e) { /* 无痕模式 */ }
+    }
     applyMode();
     refreshCode();
   };
+
+  // ---------------- 模拟运行：右边显示虚拟掌控板，程序在电脑里跑 ----------------
+  var SIM = { mounted: false, running: false };
+  function applySim(on) {
+    var pane = $('simPane');
+    if (!window.MPSim) { pane.hidden = true; return; }
+    if (on && !SIM.mounted) {
+      SIM.mounted = true;
+      window.MPSim.mount(pane, {
+        onOut: function (t) { appendRunOutput(t); },
+        onError: function (t) {
+          appendOut('\n出错了：' + t + '\n程序停在这里了，改好积木再点“模拟运行”。\n');
+          $('serialPane').hidden = false;
+          $('btnSerial').classList.add('on');
+          Blockly.svgResize(workspace);
+          toast('程序出错了，看下面“串口”里的说明', 4000);
+        },
+        onState: function (r) { if (!r) flushRunOutput(); SIM.running = r; applyMode(); }
+      });
+    }
+    if (!on && SIM.mounted && SIM.running) window.MPSim.stop();
+    var changed = pane.hidden === on;
+    pane.hidden = !on;
+    if (changed) Blockly.svgResize(workspace);
+    if (!on) return;
+    var s = $('devState');
+    s.className = 'state ' + (SIM.running ? 'on' : 'off');
+    s.textContent = SIM.running ? '模拟器 · 运行中' : '模拟器';
+    s.title = '';
+    var b = $('btnUpload');
+    b.disabled = false;
+    b.textContent = SIM.running ? '■ 停止' : '▶ 模拟运行';
+  }
+  function runSim() {
+    if (SIM.running) { window.MPSim.stop(); return; }
+    var r = CG.generate(workspace, codeOptions({ sim: true, captureRfidUid: capturesUid() }));
+    uidOutputTail = '';
+    outBuf = '';
+    appendOut('');
+    window.MPSim.run(r.code, { localOnly: !!demoPage });
+  }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function appendOut(t) {
     outBuf = (outBuf + t).slice(-20000);
     var o = $('serialOut');
     o.textContent = outBuf;
     o.scrollTop = o.scrollHeight;
+  }
+  function capturesUid() { return !!uidTransfer && uidTransfer.role === 'capture'; }
+  function uidOutputLine(line) {
+    var prefix = CG.uidOutputPrefix;
+    if (!line.startsWith(prefix)) return line;
+    var uid = line.slice(prefix.length).trim();
+    if (UID_PATTERN.test(uid)) {
+      try { localStorage.setItem(uidStorageKey, uid); } catch (e) { /* 串口仍会显示卡号 */ }
+    }
+    return line.slice(prefix.length);
+  }
+  function appendRunOutput(text) {
+    if (!capturesUid()) { appendOut(text); return; }
+    var lines = (uidOutputTail + text).split('\n');
+    uidOutputTail = lines.pop();
+    if (lines.length) appendOut(lines.map(uidOutputLine).join('\n') + '\n');
+  }
+  function flushRunOutput() {
+    if (uidOutputTail) appendOut(uidOutputLine(uidOutputTail));
+    uidOutputTail = '';
   }
   async function uploadViaAgent() {
     if (!UP.agent || !UP.agent.online) {
@@ -626,10 +1092,64 @@
     }
   }
 
+  // ---------------- 行空板：助手把程序传到板子上运行，输出显示在下面 ----------------
+  async function runOnUnihiker() {
+    if (UH.job) {
+      UH.stopping = true;
+      applyMode();
+      try { await api('POST', '/api/mpagent/client/jobs/' + UH.job + '/stop'); } catch (e) { /* 下面轮询会收尾 */ }
+      return;
+    }
+    var a = UP.agent;
+    if (!a || !a.online) {
+      dialog('没有打开助手', '在行空板上运行，要在这台电脑上打开“掌控板助手”（交付包“学生机脚本”里的 ITtools掌控板助手.exe，1.2.0 以上的版本也管行空板），它会把程序传到行空板上运行。<div class="hint" style="margin-left:0">没有板子时可以把运行方式换成“模拟运行”。</div>');
+      return;
+    }
+    if (!a.unihiker) {
+      dialog('助手没连上行空板', '请用数据线把行空板插到这台电脑上，等板子开机、屏幕亮起来（大约半分钟），再点一次“在行空板上运行”。<div class="hint" style="margin-left:0">插好后电脑会多出一块网卡，行空板的地址是 10.1.2.3；助手每 20 秒左右检查一次。</div>');
+      checkAgent();
+      return;
+    }
+    refreshCode();
+    $('serialPane').hidden = false;
+    $('btnSerial').classList.add('on');
+    Blockly.svgResize(workspace);
+    outBuf = '';
+    uidOutputTail = '';
+    appendOut('');
+    try {
+      var code = capturesUid() ? CG.generate(workspace, codeOptions({ captureRfidUid: true })).code : lastCode;
+      var job = await api('POST', '/api/mpagent/client/jobs', { code: code, kind: 'unihiker' });
+      UH.job = job.id;
+      UH.msg = '发给助手…';
+      UH.stopping = false;
+      applyMode();
+      var from = 0;
+      for (;;) {
+        await sleep(700);
+        var j = await api('GET', '/api/mpagent/client/jobs/' + job.id + '?logFrom=' + from);
+        if (j.log) appendRunOutput(j.log);
+        from = j.logEnd;
+        UH.msg = j.status === 'RUNNING' ? '行空板 · 运行中' : (j.message || j.status);
+        applyMode();
+        if (j.status === 'DONE') { toast(j.message || '程序运行完了', 3000); break; }
+        if (j.status === 'STOPPED') { toast('已停止', 2000); break; }
+        if (j.status === 'FAILED') { dialog('没有运行成功', esc(j.message || '') + '<div class="hint" style="margin-left:0">详细输出在下面的“行空板输出”里。</div>'); break; }
+      }
+    } catch (err) {
+      dialog('没有运行成功', esc(err.message || err));
+    } finally {
+      flushRunOutput();
+      UH.job = null;
+      UH.stopping = false;
+      applyMode();
+    }
+  }
+
   // ---------------- 串口：连接、上传 ----------------
   var serial = window.MplSerial ? new window.MplSerial() : null;
   function setDev(on, text) {
-    if (upMode() === 'mindplus' && !text) return;
+    if ((upMode() === 'mindplus' || upMode() === 'sim') && !text) return;
     var s = $('devState');
     s.className = 'state ' + (on ? 'on' : 'off');
     s.textContent = text || (on ? '已连接掌控板' : '未连接设备');
@@ -664,6 +1184,27 @@
     }
   };
   $('btnUpload').onclick = async function () {
+    if (UH.checking || (UH.starting && !UH.job)) return;
+    if (IS_PY && UP.pref === 'auto' && !UH.job && !SIM.running) {
+      UH.checking = true;
+      try { await checkAgent(); }
+      finally { UH.checking = false; }
+    }
+    if (upMode() === 'sim') { runSim(); return; }
+    if (upMode() === 'uhrun') {
+      if (UH.job) { await runOnUnihiker(); return; }
+      UH.starting = true;
+      applyMode();
+      try { await runOnUnihiker(); }
+      finally { UH.starting = false; applyMode(); }
+      return;
+    }
+    if (upMode() === 'pyfile') {
+      refreshCode();
+      download(new Blob([lastCode], { type: 'text/x-python' }), (CTX.fileName || '行空板程序') + '.py');
+      toast('已下载 .py 文件，拷到行空板上运行', 4000);
+      return;
+    }
     if (upMode() === 'mindplus') { await uploadViaAgent(); return; }
     refreshCode();
     var btn = this;
@@ -684,6 +1225,7 @@
   };
   $('btnClear').onclick = function () { outBuf = ''; $('serialOut').textContent = ''; };
   $('serialInput').onkeydown = function (e) {
+    if (e.key === 'Enter' && upMode() === 'sim') { window.MPSim.serial(this.value + '\n'); appendOut('> ' + this.value + '\n'); this.value = ''; return; }
     if (e.key === 'Enter' && serial && serial.connected()) { serial._write(this.value + '\r'); this.value = ''; }
   };
   $('btnFlash').onclick = function () {
@@ -692,39 +1234,69 @@
   };
 
   // ---------------- 课堂：自动保存、提交作品 ----------------
-  var saveTimer = null;
-  function scheduleSave() {
-    if (!host || !host.save || HOLD.on) return;
-    clearTimeout(saveTimer);
-    $('saveState').textContent = '未保存';
-    saveTimer = setTimeout(saveNow, 3000);
+  var canSubmit = false;
+  var showAutoScore = false;
+  function showScore(submission) {
+    $('workScore').hidden = !showAutoScore;
+    if (!showAutoScore) return;
+    var score = submission && submission.autoScore;
+    var max = submission && submission.autoMax;
+    $('workScore').textContent = score == null ? '自动评分：待评分' : '自动评分：' + score + (max == null ? ' 分' : ' / ' + max);
   }
-  async function saveNow() {
-    if (!host || !host.save || !dirty || HOLD.on) return;
-    refreshCode();
-    dirty = false;
-    try {
-      $('saveState').textContent = '保存中…';
-      await host.save(window.MPProject.toProject(workspace), lastCode);
-      $('saveState').textContent = '已自动保存 ' + new Date().toTimeString().slice(0, 5);
-    } catch (err) {
-      dirty = true;
-      $('saveState').textContent = '保存失败';
-    }
+  function workChanged(submit) {
+    if (!host || !host.save || READONLY || choosingStart) return;
+    workSync.change(!!(submit && canSubmit && CTX.lesson && CTX.page));
   }
-  window.addEventListener('beforeunload', function () { if (dirty) saveNow(); });
-  $('btnSubmit').onclick = async function () {
-    if (!host || !host.submit) return;
-    refreshCode();
-    try {
-      $('btnSubmit').disabled = true;
-      var r = await host.submit(window.MPProject.toMpcode(workspace, lastCode), lastCode);
-      toast(r && r.message ? r.message : '作品已提交', 4000);
-    } catch (err) {
-      toast('提交失败：' + (err.message || err), 5000);
-    } finally {
-      $('btnSubmit').disabled = false;
+  var workSync = window.createMpWorkSync({
+    ready: function () { return editorReady && !choosingStart && !loading && !workspace.isDragging(); },
+    capture: function () {
+      refreshCode();
+      var extra = host && host.starterMode && loadedRfidTransfer ? { rfidTransfer: loadedRfidTransfer } : undefined;
+      return { project: window.MPProject.toProject(workspace, extra), code: lastCode, options: codeOptions() };
+    },
+    save: function (snapshot, keepalive) {
+      return host.save(snapshot.project, snapshot.code, keepalive);
+    },
+    submit: function (snapshot, keepalive) {
+      var archive = window.MPProject.projectToMpcode(snapshot.project, snapshot.code, snapshot.options);
+      return host.submit(archive, snapshot.code, keepalive);
+    },
+    state: function (stage, value) {
+      var saveState = $('saveState'), submitState = $('submitState');
+      if (stage === 'busy') $('btnSubmit').disabled = value || !canSubmit;
+      if (stage === 'pending') {
+        saveState.textContent = '未保存';
+        if (value.submit) submitState.textContent = '修改后等待自动提交…';
+      }
+      if (stage === 'saving') saveState.textContent = '保存中…';
+      if (stage === 'saved') saveState.textContent = value ? '有新修改待保存' : '已自动保存';
+      if (stage === 'submitting') submitState.textContent = '正在提交并评分…';
+      if (stage === 'submitted') {
+        var result = value.result || {};
+        if (result.canSubmit === false) canSubmit = false;
+        if (result.config) showAutoScore = result.config.autoGrade !== false && result.config.autoVisibility !== 'NONE';
+        showScore(result.submission);
+        submitState.textContent = value.pending ? '有新修改待提交…' : value.manual ? '作品已提交' : '作品已自动提交';
+        if (value.manual) toast(result.message || '作品已提交');
+      }
+      if (stage === 'error') {
+        var message = (value.stage === 'save' ? '保存失败：' : '提交失败：') + (value.error.message || value.error);
+        if (value.stage === 'save') saveState.textContent = '保存失败';
+        if (!$('workResult').hidden) submitState.textContent = message;
+        if (value.manual) toast(message, 5000);
+      }
     }
+  });
+  window.addEventListener('online', workSync.resume);
+  window.addEventListener('pagehide', function () {
+    if (!editorReady) return;
+    Blockly.Events.fireNow_();
+    workSync.flush();
+  });
+  $('btnSubmit').onclick = function () {
+    if (!canSubmit) return;
+    Blockly.Events.fireNow_();
+    workSync.submit();
   };
 
   // ---------------- 启动 ----------------
@@ -733,21 +1305,163 @@
   $('codePane').classList.add('hidden');
   $('btnCode').classList.remove('on');
   setTimeout(function () { Blockly.svgResize(workspace); }, 0);
-  checkAgent();
-  setInterval(checkAgent, 15000);
+  if (peerPreview || ruleBuilder) {
+    ['upMode', 'devState', 'btnConnect', 'btnUpload', 'btnFlash', 'btnSerial'].forEach(function (id) { $(id).hidden = true; });
+  } else if (demoPage) applyMode();
+  else {
+    checkAgent();
+    setInterval(checkAgent, 15000);
+  }
+
+  // ---------------- 图形化设置得分点桥接 ----------------
+  var rulePickMode = false;
+  var rulePickedBlockId = null;
+  var ruleStateTimer = null;
+  var ruleBanner = null;
+  function collectBlockLabels() {
+    var map = {};
+    var spec = window.MP_SPEC;
+    if (!spec || !Array.isArray(spec.blocks)) return map;
+    spec.blocks.forEach(function (b) {
+      var texts = [];
+      var inputs = {};
+      (b.lines || []).forEach(function (ln) {
+        if (ln.text) texts.push(ln.text);
+        (ln.args || []).forEach(function (a) {
+          if (a.name) inputs[a.name] = a.name;
+        });
+      });
+      map[b.type] = { text: texts.join(' '), cat: b.cat || '', inputs: inputs };
+    });
+    return map;
+  }
+  function setRuleHighlight(blockId) {
+    if (rulePickedBlockId) {
+      var prev = workspace.getBlockById(rulePickedBlockId);
+      if (prev && prev.getSvgRoot && prev.getSvgRoot()) prev.getSvgRoot().classList.remove('mp-rule-picked');
+    }
+    rulePickedBlockId = blockId || null;
+    if (rulePickedBlockId) {
+      var cur = workspace.getBlockById(rulePickedBlockId);
+      if (cur && cur.getSvgRoot && cur.getSvgRoot()) cur.getSvgRoot().classList.add('mp-rule-picked');
+    }
+  }
+  function postRuleState(extra) {
+    if (!ruleBuilder || window.parent === window) return;
+    try {
+      var msg = Object.assign({
+        type: 'mpblocks-rule-state',
+        project: window.MPProject.toProject(workspace),
+        starter: ruleStarterProject,
+        labels: collectBlockLabels(),
+        board: window.MP_BOARD,
+        pickMode: rulePickMode,
+        pickedBlockId: rulePickedBlockId
+      }, extra || {});
+      window.parent.postMessage(msg, location.origin);
+    } catch (e) { /* 忽略 */ }
+  }
+  function scheduleRuleState() {
+    clearTimeout(ruleStateTimer);
+    ruleStateTimer = setTimeout(function () { postRuleState(); }, 200);
+  }
+  function setRulePickMode(on) {
+    rulePickMode = !!on;
+    document.body.classList.toggle('rule-pick-mode', rulePickMode);
+    if (ruleBanner) ruleBanner.hidden = !rulePickMode;
+    postRuleState();
+  }
+  if (ruleBuilder) {
+    ruleBanner = document.createElement('div');
+    ruleBanner.className = 'rule-pick-banner';
+    ruleBanner.textContent = '点选模式：点击画布上任意积木，在右侧添加对应得分点';
+    ruleBanner.hidden = true;
+    $('blocklyDiv').appendChild(ruleBanner);
+    $('blocklyDiv').addEventListener('pointerdown', function (e) {
+      if (!rulePickMode) return;
+      var target = e.target;
+      if (!target || !target.closest) return;
+      if (target.closest('.blocklyFlyout') || target.closest('.blocklyToolboxDiv') || target.closest('.blocklyZoom')) return;
+      var blkEl = target.closest('.blocklyBlockCanvas .blocklyDraggable[data-id]');
+      if (!blkEl) return;
+      var id = blkEl.getAttribute('data-id');
+      var blk = id && workspace.getBlockById(id);
+      if (!blk) return;
+      while (blk && blk.isShadow && blk.isShadow() && blk.getParent()) blk = blk.getParent();
+      e.preventDefault();
+      e.stopPropagation();
+      setRuleHighlight(blk.id);
+      postRuleState({ type: 'mpblocks-rule-pick', blockId: blk.id });
+    }, true);
+    window.addEventListener('message', async function (e) {
+      if (e.origin !== location.origin) return;
+      var d = e.data || {};
+      if (d.type !== 'mpblocks-rule-cmd') return;
+      if (d.cmd === 'setPickMode') {
+        setRulePickMode(!!d.value);
+      } else if (d.cmd === 'highlightBlock') {
+        setRuleHighlight(d.blockId || null);
+        if (d.blockId && workspace.getBlockById(d.blockId)) {
+          try { workspace.centerOnBlock(d.blockId); } catch (err) { /* 忽略 */ }
+        }
+      } else if (d.cmd === 'loadStarter') {
+        if (ruleStarterProject) {
+          if (loadProjectJson(ruleStarterProject)) toast('已载入起始程序');
+        } else {
+          defaultProgram();
+          refreshCode();
+          toast('该页未设置起始程序，已重置为空白');
+        }
+        setRuleHighlight(null);
+        postRuleState();
+      } else if (d.cmd === 'openFile') {
+        $('fileInput').click();
+      } else if (d.cmd === 'requestSnapshot') {
+        postRuleState();
+      } else if (d.cmd === 'exportMpcode') {
+        refreshCode();
+        var blob = window.MPProject.toMpcode(workspace, lastCode, codeOptions());
+        var buf = await blob.arrayBuffer();
+        window.parent.postMessage({ type: 'mpblocks-rule-mpcode', reqId: d.reqId, buffer: buf, ext: BOARD.ext }, location.origin, [buf]);
+      }
+    });
+  }
   async function boot() {
+    var pending = takeSession('mpblocks.pending'), forced = takeSession('mpblocks.forceBoard');
     if (host && host.load) {
       try {
         var r = await host.load();
         Object.assign(CTX, r.context || {});
-        if (CTX.label) $('ctxInfo').textContent = CTX.label;
-        if (host.submit && r.canSubmit !== false) $('btnSubmit').hidden = false;
         STARTER = r.starter || null;
-        if (r.project) { loadProjectJson(r.project); return; }
+        loadedRfidTransfer = (r.project && r.project.ittools && r.project.ittools.rfidTransfer)
+          || (STARTER && STARTER.ittools && STARTER.ittools.rfidTransfer) || null;
+        starterLegacyRfid = projectOpcodes(STARTER).some(function (op) { return /^ittools_rfid_/.test(op); });
+        configureExtensions(r.project || STARTER);
+        if (!pending && !forced && !r.project && r.fresh && studentHost() && STARTER && wrongBoard(STARTER, false)) return;
+        await setupUidTransfer();
+        if (CTX.label) $('ctxInfo').textContent = CTX.label;
+        if (CTX.runMode === 'SIM' || CTX.runMode === 'HARDWARE') { UP.teacherDefault = CTX.runMode; loadPref(); applyMode(); refreshCode(); }
+        if (host.submit && !READONLY) {
+          canSubmit = r.canSubmit !== false;
+          latestSubmission = r.submission;
+          showAutoScore = r.showAutoScore === true;
+          $('btnSubmit').hidden = !canSubmit;
+          $('workResult').hidden = false;
+          showScore(r.submission);
+          $('submitState').textContent = !canSubmit ? '当前不可提交' : r.submission ? '作品已提交' : '修改积木后自动提交';
+        }
+        // 换主板后：先用新主板的空白程序（自动保存会盖掉原来另一种主板的程序）；打开文件换过来的：载入那个文件
+        if (pending) { try { if (loadProjectJson(JSON.parse(pending))) workChanged(true); return; } catch (e) { /* 坏了就算了 */ } }
+        if (forced === window.MP_BOARD && r.project && window.MPProject.boardOf(r.project) !== window.MP_BOARD) {
+          defaultProgram(); refreshCode(); workChanged(false); return;
+        }
+        if (r.project) { if (wrongBoard(r.project, false)) return; loadProjectJson(r.project); return; }
         if (r.fresh && studentHost()) { await firstOpenChooser(); return; }
       } catch (err) {
         toast('读取已保存的程序失败：' + (err.message || err), 5000);
       }
+    } else if (pending) {
+      try { loadProjectJson(JSON.parse(pending)); return; } catch (e) { /* 坏了就算了 */ }
     }
     defaultProgram();
     refreshCode();
@@ -757,5 +1471,9 @@
   window.MPApp.loadProject = loadProjectJson;
   window.MPApp.getCode = function () { refreshCode(); return lastCode; };
   window.MPApp.toast = toast;
-  boot();
+  boot().finally(function () {
+    Blockly.Events.fireNow_();
+    editorReady = true;
+    if (ruleBuilder && !switchingBoard) postRuleState({ type: 'mpblocks-rule-ready' });
+  });
 })();

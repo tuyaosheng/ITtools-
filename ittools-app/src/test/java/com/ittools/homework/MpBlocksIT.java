@@ -144,6 +144,18 @@ class MpBlocksIT extends AbstractPostgresIT {
         // 没打开图形化编程的页面不行
         assertThat(raw(st[0], HttpMethod.GET, "/api/student/mpblocks/lessons/" + lesson + "/pages/" + plain, null).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
 
+        // ---- 默认运行方式：系统设置（默认有实物）→ 这堂课改成模拟运行 → 清掉又跟系统设置 ----
+        assertThat(load.get("context").get("runMode").asText()).isEqualTo("HARDWARE");
+        assertThat(call(t, HttpMethod.PUT, "/api/teacher/lessons/" + lesson + "/mp-run-mode", map("mode", "SIM")).get("mpRunMode").asText()).isEqualTo("SIM");
+        assertThat(call(st[0], HttpMethod.GET, mb, null).get("context").get("runMode").asText()).isEqualTo("SIM");
+        assertThat(call(st[0], HttpMethod.GET, "/api/student/mpblocks/free", null).get("context").get("runMode").asText()).isEqualTo("SIM");
+        assertThat(raw(t, HttpMethod.PUT, "/api/teacher/lessons/" + lesson + "/mp-run-mode", map("mode", "XX")).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(t, HttpMethod.PUT, "/api/teacher/lessons/" + lesson + "/mp-run-mode", map("mode", "")).get("mpRunMode").isNull()).isTrue();
+        call(admin, HttpMethod.PUT, "/api/admin/settings", map("mpblocks.runMode", "SIM"));
+        assertThat(call(st[0], HttpMethod.GET, mb, null).get("context").get("runMode").asText()).isEqualTo("SIM");
+        call(admin, HttpMethod.PUT, "/api/admin/settings", map("mpblocks.runMode", "HARDWARE"));
+        assertThat(call(st[0], HttpMethod.GET, mb, null).get("context").get("runMode").asText()).isEqualTo("HARDWARE");
+
         // ---- 自动保存、读回；老师能看 ----
         String good = project(proj + "/Bell1", "10.174.233.61");
         call(st[0], HttpMethod.PUT, mb, map("project", om.readTree(good), "code", "_mq.connect()"));

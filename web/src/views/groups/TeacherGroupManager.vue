@@ -16,15 +16,16 @@
 
       <div class="switcher" :class="{ open: data.joinOpen }">
         <div class="sw-text">
-          <div class="sw-title">{{ data.joinOpen ? '自由选组 · 开放中' : '自由选组 · 已关闭' }}</div>
+          <div class="sw-title">{{ data.locked ? '分组已锁定' : data.joinOpen ? '自由选组 · 开放中' : '自由选组 · 已关闭' }}</div>
           <div class="sw-sub">
-            <template v-if="data.locked">本节课开网要求全组完成，学生进组后不能自己换组</template>
+            <template v-if="data.locked">学生不能自行选组或换组。可在「成绩开网」解除锁定，老师仍可调组。</template>
+            <template v-else-if="data.groupLockPending && data.joinOpen">学生可自行选组和换组。在「成绩开网」锁定分组后开始判定。</template>
             <template v-else-if="data.joinOpen">学生可以自己选组、随时换组</template>
             <template v-else>学生不能加入或换组，只有你能调整</template>
           </div>
         </div>
         <el-button :type="data.joinOpen ? 'danger' : 'success'" :size="isMobile ? 'large' : 'default'" class="sw-btn"
-          :disabled="!count && !data.joinOpen" @click="toggleJoin">
+          :disabled="data.locked || (!count && !data.joinOpen)" @click="toggleJoin">
           {{ data.joinOpen ? '关闭选组' : '开放选组' }}
         </el-button>
       </div>
@@ -39,12 +40,12 @@
       <span class="vote">
         组长推选 <el-switch :model-value="data.voteOpen" size="small" @change="(v: any) => settings({ voteOpen: v })" />
       </span>
+      <el-button type="primary" plain size="small" @click="byNumVisible = true">按学号快速分组</el-button>
       <el-dropdown trigger="click" @command="moreCmd">
         <el-button size="small">更多操作 ▾</el-button>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item command="autoLeaders">按票数设组长</el-dropdown-item>
-            <el-dropdown-item command="byNumber">按学号分组…</el-dropdown-item>
             <el-dropdown-item command="random">随机分组</el-dropdown-item>
             <el-dropdown-item command="history">加载历史分组</el-dropdown-item>
             <el-dropdown-item command="clear" divided><span class="danger">清空全部分组</span></el-dropdown-item>
@@ -77,14 +78,18 @@
         <div class="p-head">第 {{ p.pairNo }} 对</div>
         <div class="p-groups">
           <div v-for="g in p.groups" :key="g.groupNo" class="p-group" :style="{ '--gc': groupColor(g.groupNo) }">
-            <b>{{ g.label }}</b>
-            <div class="chips"><span v-for="m in g.members" :key="m.studentId" class="chip" :class="{ absent: !m.joined }">{{ m.name }}</span></div>
+            <b class="g-label" :title="g.label">{{ g.label }}</b>
+            <div class="chips">
+              <span v-for="m in g.members" :key="m.studentId" class="chip" :class="{ absent: !m.joined }">
+                <span class="chip-name" :title="m.name">{{ m.name }}</span>
+              </span>
+            </div>
           </div>
         </div>
       </div>
       <div v-if="noPair.length" class="pair">
         <div class="p-head muted">没有配对号的组</div>
-        <div class="p-groups"><div v-for="g in noPair" :key="g.groupNo" class="p-group"><b>{{ g.label }}</b></div></div>
+        <div class="p-groups"><div v-for="g in noPair" :key="g.groupNo" class="p-group"><b class="g-label" :title="g.label">{{ g.label }}</b></div></div>
       </div>
     </div>
 
@@ -96,9 +101,8 @@
       <div v-for="g in data.groups" :key="g.groupNo" class="group" :style="{ '--gc': groupColor(g.groupNo) }">
         <div class="g-head">
           <span class="g-no">{{ g.groupNo }}</span>
-          <b>{{ g.label }}</b>
+          <b class="g-label" :title="g.label">{{ g.label }}</b>
           <el-button link size="small" class="g-role" @click="openRole(g)">{{ g.role || g.name ? '改' : '角色' }}</el-button>
-          <span class="grow" />
           <span class="g-count" :class="{ full: g.full }">{{ g.members.length }}{{ data.maxSize ? ` / ${data.maxSize}` : '' }} 人</span>
         </div>
         <div v-if="data.maxSize" class="bar"><i :style="{ width: Math.min(100, g.members.length / data.maxSize * 100) + '%' }" /></div>
@@ -107,7 +111,7 @@
           <span v-if="!g.members.length" class="muted">暂无组员</span>
           <el-dropdown v-for="m in g.members" :key="m.studentId" trigger="click" @command="(c: string) => command(c, m, g)">
             <span class="chip" :class="{ absent: !m.joined, leader: m.studentId === g.leaderId }">
-              <span v-if="m.studentId === g.leaderId" class="crown">★</span>{{ m.name }}
+              <span v-if="m.studentId === g.leaderId" class="crown">★</span><span class="chip-name" :title="m.name">{{ m.name }}</span>
               <small v-if="data.voteOpen || m.votes > 0" class="votes">{{ m.votes }}票</small>
               <small v-if="!m.joined" class="tag">未进课</small>
             </span>
@@ -126,10 +130,10 @@
     </div>
 
     <div v-if="data.ungrouped.length" class="ungrouped">
-      <div class="u-title">还没分组（{{ data.ungrouped.length }}）<span class="muted">点名字可直接放进某组</span></div>
+      <div class="u-title"><span>还没分组（{{ data.ungrouped.length }}）</span><span class="muted">点名字可直接放进某组</span></div>
       <div class="chips">
         <el-dropdown v-for="m in data.ungrouped" :key="m.studentId" trigger="click" @command="(c: string) => command(c, m, null)">
-          <span class="chip loose" :class="{ absent: !m.joined }">{{ m.name }}<small v-if="!m.joined" class="tag">未进课</small></span>
+          <span class="chip loose" :class="{ absent: !m.joined }"><span class="chip-name" :title="m.name">{{ m.name }}</span><small v-if="!m.joined" class="tag">未进课</small></span>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item v-for="n in moveTargets(0)" :key="n" :command="'move:' + n">加入{{ labelOf(n) }}</el-dropdown-item>
@@ -140,25 +144,34 @@
       </div>
     </div>
 
-    <el-dialog v-model="byNumVisible" title="按学号分组" :width="isMobile ? '94%' : '460px'" append-to-body>
-      <el-form label-width="90px">
+    <el-dialog v-model="byNumVisible" title="按学号快速分组" width="min(94vw, 30rem)" append-to-body>
+      <el-form label-width="6rem">
         <el-form-item label="每组人数"><el-input-number v-model="byNum.size" :min="1" :max="20" /></el-form-item>
         <el-form-item label="排法">
           <el-radio-group v-model="byNum.mode">
-            <el-radio value="CONSECUTIVE">挨着排（1-2-3、4-5-6）</el-radio>
+            <el-radio value="CONSECUTIVE">连续排（{{ byNumConsecutiveExample }}）</el-radio>
             <el-radio value="INTERLEAVED">间隔排（{{ byNumExample }}）</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
-      <div class="muted">全班 {{ total }} 人（含还没进课的）按学号排好，分成 {{ byNumGroups }} 组；除不尽时前几组多一人。还没进课的学生进课后自动在组里。现有分组、组长和角色会被清掉。</div>
+      <div class="muted" v-if="byNumGroups > 30">需要 {{ byNumGroups }} 组。每班最多 30 组，请增加每组人数。</div>
+      <div class="muted" v-else>
+        全班 {{ total }} 人按学号分成 {{ byNumGroups }} 组。
+        <template v-if="byNum.mode === 'CONSECUTIVE' && byNumRemainder">最后一组 {{ byNumRemainder }} 人。</template>
+        <template v-if="byNum.mode === 'INTERLEAVED'">间隔排时各组人数尽量均衡。</template>
+        还没进课的学生签到后会自动入组。
+      </div>
+      <p v-if="data.groups.some((group: any) => group.members.length || group.leaderId || group.role || group.name)" class="muted">
+        确认后会重新排本节课的分组，现有组长、角色和自定义组名会清除。
+      </p>
       <template #footer>
         <el-button @click="byNumVisible = false">取消</el-button>
-        <el-button type="primary" @click="doByNumber">分组</el-button>
+        <el-button type="primary" :loading="byNumBusy" :disabled="!byNum.size || !total || byNumGroups > 30" @click="doByNumber">确认分组</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="roleVisible" :title="`设置第 ${roleForm.groupNo} 组`" :width="isMobile ? '94%' : '420px'" append-to-body>
-      <el-form label-width="80px">
+    <el-dialog v-model="roleVisible" :title="`设置第 ${roleForm.groupNo} 组`" width="min(94vw, 28rem)" append-to-body>
+      <el-form label-width="5rem">
         <el-form-item label="角色">
           <el-select v-model="roleForm.role" clearable allow-create filterable placeholder="不设角色" class="full">
             <el-option v-for="r in data.roles" :key="r" :label="r" :value="r" />
@@ -173,11 +186,11 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="historyVisible" title="加载历史分组" :width="isMobile ? '94%' : '560px'" append-to-body>
+    <el-dialog v-model="historyVisible" title="加载历史分组" width="min(94vw, 36rem)" append-to-body>
       <el-table :data="history" size="small" empty-text="本班还没有分组记录" highlight-current-row @current-change="(r: any) => (historyPick = r?.id)">
         <el-table-column prop="courseName" label="课程" />
-        <el-table-column label="上课时间" width="140"><template #default="{ row }">{{ fmtTime(row.startedAt) }}</template></el-table-column>
-        <el-table-column prop="groupCount" label="组数" width="56" />
+        <el-table-column label="上课时间" min-width="170" show-overflow-tooltip><template #default="{ row }">{{ fmtTime(row.startedAt) }}</template></el-table-column>
+        <el-table-column prop="groupCount" label="组数" width="64" />
       </el-table>
       <template #footer>
         <el-button @click="historyVisible = false">取消</el-button>
@@ -221,7 +234,16 @@ const pairList = computed(() => {
 const noPair = computed(() => (data.value?.groups || []).filter((g: any) => !g.pairNo))
 const byNumVisible = ref(false)
 const byNum = ref({ size: 3, mode: 'CONSECUTIVE' })
-const byNumGroups = computed(() => Math.max(1, Math.floor(total.value / (byNum.value.size || 1))))
+const byNumBusy = ref(false)
+const byNumSize = computed(() => byNum.value.size || 1)
+const byNumRemainder = computed(() => total.value % byNumSize.value)
+const byNumGroups = computed(() => total.value === 0 ? 0 : byNum.value.mode === 'CONSECUTIVE'
+  ? Math.ceil(total.value / byNumSize.value)
+  : Math.min(30, Math.max(1, Math.floor(total.value / byNumSize.value))))
+const byNumConsecutiveExample = computed(() => {
+  const size = byNumSize.value
+  return size === 1 ? '1、2 各一组' : '1 至 ' + size + ' 一组'
+})
 const byNumExample = computed(() => { const n = byNumGroups.value; return `1、${1 + n}、${1 + 2 * n}` })
 const roleVisible = ref(false)
 const roleForm = ref<any>({})
@@ -261,8 +283,18 @@ async function saveRole() {
 }
 
 async function doByNumber() {
-  await run(api.post(`${base}/by-number`, byNum.value), '已按学号分组')
-  byNumVisible.value = false
+  if (byNumBusy.value || !byNum.value.size || !total.value || byNumGroups.value > 30) return
+  byNumBusy.value = true
+  try {
+    const result = await api.post(base + '/by-number', byNum.value)
+    apply(result, true)
+    byNumVisible.value = false
+    ElMessage.success('已按学号分成 ' + result.groupCount + ' 组')
+  } catch (err) {
+    ElMessage.error(errMsg(err, '按学号分组失败'))
+  } finally {
+    byNumBusy.value = false
+  }
 }
 
 async function load() {
@@ -306,7 +338,6 @@ async function confirm(msg: string) {
 async function moreCmd(c: string) {
   if (c === 'autoLeaders') run(api.post(`${base}/auto-leaders`), '已按票数确定组长')
   else if (c === 'history') openHistory()
-  else if (c === 'byNumber') byNumVisible.value = true
   else if (c === 'random') {
     if (!count.value) { ElMessage.warning('请先填写组数'); return }
     if (await confirm(`把已进课的学生随机均分到 ${count.value} 个组？现有分组和组长会被清空`)) {
@@ -364,35 +395,39 @@ onBeforeUnmount(() => window.clearInterval(poll))
 .setup, .switcher { border: 1.5px solid var(--hb-line); border-radius: 12px; background: var(--hb-paper); padding: 12px 14px; box-shadow: 3px 3px 0 var(--hb-line); }
 .setup { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
 .field { display: flex; flex-direction: column; gap: 4px; }
-.lbl { font-size: 13px; color: var(--el-text-color-secondary); display: flex; align-items: center; gap: 2px; }
+.lbl { font-size: 13px; color: var(--el-text-color-secondary); display: flex; align-items: center; gap: 2px; white-space: nowrap; }
 .num { width: 130px; }
 .save { margin-left: auto; }
-.switcher { display: flex; align-items: center; gap: 12px; background: var(--el-fill-color-light); transition: background .2s, border-color .2s; }
+.switcher { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: var(--el-fill-color-light); transition: background .2s, border-color .2s; }
 .switcher.open { background: var(--el-color-success-light-9); border-color: var(--el-color-success-light-5); }
-.sw-text { flex: 1; min-width: 0; }
+.sw-text { flex: 1 1 12rem; min-width: 0; }
 .sw-title { font-family: var(--hb-title-font); font-size: 20px; color: var(--hb-ink-deep); }
 .switcher.open .sw-title { color: var(--el-color-success-dark-2); }
 .sw-sub { font-size: 12px; color: var(--el-text-color-secondary); margin-top: 2px; }
 .sw-btn { flex: none; min-width: 96px; font-weight: 700; }
 
 .summary { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--el-fill-color); color: var(--el-text-color-regular); }
+.pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--el-fill-color); color: var(--el-text-color-regular); white-space: nowrap; }
 .pill b { font-size: 14px; color: var(--hb-ink-deep); }
 .pill.ok { background: var(--el-color-success-light-9); }
 .pill.warn { background: var(--el-color-warning-light-9); }
-.vote { font-size: 13px; color: var(--el-text-color-secondary); display: flex; align-items: center; gap: 4px; margin-right: 6px; }
+.vote { font-size: 13px; color: var(--el-text-color-secondary); display: flex; align-items: center; gap: 4px; margin-right: 6px; white-space: nowrap; }
+.summary :deep(.el-button), .r-row :deep(.el-button) { margin-left: 0; }
 
-.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 12px; }
 .group { border: 1.5px solid var(--hb-line); border-top: 5px solid var(--gc); border-radius: 12px; padding: 10px 12px; background: var(--hb-paper); }
 .g-head { display: flex; gap: 8px; align-items: center; }
-.g-no { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--gc); color: #fff; font-weight: 800; font-size: 13px; }
-.g-count { font-size: 12px; color: var(--el-text-color-secondary); }
+.g-no { width: 1.55rem; height: 1.55rem; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--gc); color: #fff; font-weight: 800; font-size: 13px; }
+.g-label, .chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-head .g-label { flex: 1; }
+.g-count { flex: none; white-space: nowrap; font-size: 12px; color: var(--el-text-color-secondary); }
 .g-count.full { color: var(--el-color-danger); font-weight: 700; }
 .bar { height: 5px; border-radius: 3px; background: var(--el-fill-color); margin: 8px 0 2px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--gc); border-radius: 3px; transition: width .3s; }
 .topic { font-size: 12px; color: var(--el-color-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px; border-radius: 999px; font-size: 13px; cursor: pointer;
+.chips :deep(.el-dropdown) { min-width: 0; max-width: 100%; }
+.chip { display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px; border-radius: 999px; font-size: 13px; cursor: pointer; box-sizing: border-box; min-width: 0; max-width: 100%; white-space: nowrap;
   background: var(--el-fill-color-light); border: 1px solid var(--el-border-color-lighter); color: var(--hb-ink-deep); user-select: none; }
 .chip:hover { border-color: var(--gc, var(--el-color-primary)); }
 .chip.leader { background: var(--el-color-warning-light-9); border-color: var(--el-color-warning-light-5); font-weight: 700; }
@@ -405,15 +440,16 @@ onBeforeUnmount(() => window.clearInterval(poll))
 .full { width: 100%; }
 .roles { border: 1.5px solid var(--hb-line); border-radius: 12px; background: var(--hb-paper); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
 .r-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.roles-input { width: 200px; }
-.g-role { margin-left: 2px; }
-.pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.roles-input { width: min(100%, 13rem); }
+.g-role { flex: none; margin-left: 0; }
+.pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 12px; }
 .pair { border: 1.5px solid var(--hb-line); border-radius: 12px; padding: 10px 12px; background: var(--hb-paper); }
 .p-head { font-family: var(--hb-title-font); font-size: 18px; color: var(--hb-ink-deep); margin-bottom: 6px; }
 .p-groups { display: flex; gap: 8px; flex-wrap: wrap; }
-.p-group { flex: 1 1 130px; border-top: 4px solid var(--gc, var(--hb-line)); border-radius: 8px; background: var(--el-fill-color-lighter); padding: 6px 8px; }
+.p-group { flex: 1 1 9rem; min-width: 0; border-top: 4px solid var(--gc, var(--hb-line)); border-radius: 8px; background: var(--el-fill-color-lighter); padding: 6px 8px; }
+.p-group .g-label { display: block; }
 .ungrouped { border: 1.5px dashed var(--hb-line); border-radius: 12px; padding: 10px 12px; }
-.u-title { font-weight: 700; color: var(--hb-ink-deep); display: flex; gap: 8px; align-items: baseline; }
+.u-title { font-weight: 700; color: var(--hb-ink-deep); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 
 /* 手机：上下排，按钮放大，组卡片单列 */
 .mgr.mobile .ctrl { grid-template-columns: 1fr; }

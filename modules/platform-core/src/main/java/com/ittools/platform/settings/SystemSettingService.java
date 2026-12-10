@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 @Service
 public class SystemSettingService {
     public static final String SCHOOL_NAME = "school.name";
+    public static final String PLATFORM_FONT_SIZE = "ui.fontSize";
     /** NORMAL 正常教学 / OPEN_CLASS 公开课 / XJH 学籍+密码 / FIXED_SEAT 班级+姓名+固定机位 */
     public static final String LOGIN_MODE = "login.mode";
     public static final String BLOCKED_EXT = "upload.blockedExtensions";
@@ -37,6 +38,8 @@ public class SystemSettingService {
     public static final String STUDENT_AVATAR = "student.allowAvatarChange";
     /** 学生按“班级 + 姓名”登录时不用输密码（机房快速登录） */
     public static final String STUDENT_NO_PASSWORD = "login.studentNoPassword";
+    public static final String AI_ENABLED = "ai.enabled";
+    public static final String AI_MODEL = "ai.model";
     /** 第三方程序登录（原 weblogin.aspx）：开关与签名密钥 */
     public static final String SSO_ENABLED = "sso.enabled";
     public static final String SSO_SECRET = "sso.secret";
@@ -52,11 +55,16 @@ public class SystemSettingService {
     public static final String MQTT_USERNAME = "mqtt.username";
     public static final String MQTT_PASSWORD = "mqtt.password";
 
+    /** 图形化编程默认运行方式：HARDWARE = 有实物（掌控板上传 / 行空板实时运行），SIM = 没有实物（模拟运行）。每堂课可以单独改。 */
+    public static final String MP_RUN_MODE = "mpblocks.runMode";
+    public static final List<String> MP_RUN_MODES = Arrays.asList("HARDWARE", "SIM");
+
     public static final List<String> LOGIN_MODES = Arrays.asList("NORMAL", "OPEN_CLASS", "XJH", "FIXED_SEAT");
 
     private static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
     static {
         DEFAULTS.put(SCHOOL_NAME, "信息科技教学辅助平台");
+        DEFAULTS.put(PLATFORM_FONT_SIZE, "18");
         DEFAULTS.put(LOGIN_MODE, "NORMAL");
         DEFAULTS.put(BLOCKED_EXT, "exe,bat,cmd,com,vbs,msi,scr,ps1,jsp,asp,aspx,php");
         DEFAULTS.put(DISK_QUOTA_MB, "50");
@@ -69,6 +77,8 @@ public class SystemSettingService {
         DEFAULTS.put(STUDENT_PASSWORD, "true");
         DEFAULTS.put(STUDENT_AVATAR, "false");
         DEFAULTS.put(STUDENT_NO_PASSWORD, "false");
+        DEFAULTS.put(AI_ENABLED, "");
+        DEFAULTS.put(AI_MODEL, "");
         DEFAULTS.put(SSO_ENABLED, "false");
         DEFAULTS.put(SSO_SECRET, "");
         DEFAULTS.put(SITE_MAX_MB, "20");
@@ -79,6 +89,7 @@ public class SystemSettingService {
         DEFAULTS.put(MQTT_PORT, "1883");
         DEFAULTS.put(MQTT_USERNAME, "siot");
         DEFAULTS.put(MQTT_PASSWORD, "dfrobot");
+        DEFAULTS.put(MP_RUN_MODE, "HARDWARE");
         // 管理员关闭的功能（逗号分隔，见 FeatureCatalog），空 = 全部开放
         DEFAULTS.put("features.disabled.student", "");
         DEFAULTS.put("features.disabled.teacher", "");
@@ -125,11 +136,23 @@ public class SystemSettingService {
                 throw new IllegalArgumentException("未知参数：" + e.getKey());
             }
             String v = e.getValue() == null ? "" : e.getValue().trim();
+            if (PLATFORM_FONT_SIZE.equals(e.getKey()) && !v.matches("1[6-9]|20")) {
+                throw new IllegalArgumentException("平台字号应为 16 至 20 的整数");
+            }
             if (LOGIN_MODE.equals(e.getKey()) && !LOGIN_MODES.contains(v)) {
                 throw new IllegalArgumentException("无效的工作模式：" + v);
             }
+            if (AI_ENABLED.equals(e.getKey()) && !v.isEmpty() && !"true".equals(v) && !"false".equals(v)) {
+                throw new IllegalArgumentException("无效的 AI 教学开关");
+            }
+            if (AI_MODEL.equals(e.getKey()) && (v.length() > 200 || v.matches("(?s).*[\\p{Cntrl}].*"))) {
+                throw new IllegalArgumentException("AI 模型 ID 最多 200 字，不支持控制字符");
+            }
             if (SINGLE_LOGIN_MODE.equals(e.getKey()) && !SINGLE_LOGIN_MODES.contains(v)) {
                 throw new IllegalArgumentException("无效的单处登录方式：" + v);
+            }
+            if (MP_RUN_MODE.equals(e.getKey()) && !MP_RUN_MODES.contains(v)) {
+                throw new IllegalArgumentException("无效的图形化编程运行方式：" + v);
             }
             if (MQTT_PORT.equals(e.getKey()) && !(v.matches("[0-9]{1,5}") && Integer.parseInt(v) >= 1 && Integer.parseInt(v) <= 65535)) {
                 throw new IllegalArgumentException("MQTT 端口应为 1~65535");

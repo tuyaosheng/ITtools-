@@ -12,7 +12,48 @@
   LABEL_BEFORE[H + 'esp32_set_pinMode'] = '引脚操作';
   LABEL_BEFORE[H + 'esp32_timer'] = '系统资源';
 
-  var CATS = [
+  var CATS_PY = (function () {
+    // 行空板（Python 积木模式）：分类和 Mind+ 一样，“更多”放在同一分类后半截（有小标题）
+    var col = function (c) { return [c, c, window.MP_DARKEN(c)]; };
+    var U = col('#00C4DD');
+    return [
+      { id: 'control', name: '控制', colour: C.control, more: 'control_more' },
+      { id: 'operators', name: '运算符', colour: col('#40BF4A'), more: 'operators_more' },
+      { id: 'numbers', name: '数字', colour: col('#ff8c1a'), more: 'numbers_more' },
+      { id: 'texts', name: '文本', colour: col('#8f1bf9'), more: 'texts_more' },
+      { id: 'variables', name: '变量', colour: col('#ED1B1B'), custom: 'MP_VARIABLE_PY' },
+      { id: 'pylist', name: '列表', colour: col('#4cb5b1') },
+      { id: 'pytuple', name: '元组', colour: col('#ffaa2e') },
+      { id: 'pydict', name: '字典', colour: col('#c952e1') },
+      { id: 'pyset', name: '集合', colour: col('#48bef9') },
+      { id: 'myBlocks', name: '函数', colour: C.myBlocks, custom: 'PROCEDURE' },
+      { id: 'pythonBase', name: 'Python', colour: col('#2e5474') },
+      { id: 'unihiker', name: '行空板M10', colour: U },
+      { id: 'unihiker_screen', name: '屏幕显示', colour: U },
+      { id: 'unihiker_event', name: '鼠标键盘', colour: U },
+      { id: 'unihiker_thread', name: '多线程', colour: U },
+      { id: 'unihiker_buzzer', name: '蜂鸣器', colour: U },
+      { id: 'unihiker_audio', name: '音频录放', colour: U },
+      { id: 'pinpong', name: 'pinpong', colour: col('#4A8CFF') },
+      { id: 'dht', name: '温湿度', colour: col('#4DB6AC') },
+      { id: 'servo', name: '舵机', colour: col('#FF8C1A') },
+      { id: 'rfid', name: 'NFC 模块', colour: col('#5867D6') },
+      { id: 'legacyrfid', name: 'RFID / NFC', colour: col('#AF4B73') },
+      { id: 'sonar', name: '超声波', colour: col('#9966FF') },
+      { id: 'neopixel', name: '灯带', colour: col('#E74C9B') },
+      { id: 'pywifi', name: 'Wi-Fi', colour: col('#237B83') },
+      { id: 'pymqtt', name: 'MQTT', colour: col('#8B93E9') }
+    ];
+  })();
+  // 行空板分类里的小标题（Mind+ 一样）
+  var PY_LABEL = {
+    'ext-DFRobot-unihiker@0.0.3_isButtonABPressed': '板载传感器',
+    'ext-DFRobot-unihiker@0.0.3_unihikerPin': '引脚操作',
+    pythonBase_input: '输入输出', pythonBase_file_open: '文件功能', pythonBase_get_time: '系统时间'
+  };
+  if (window.MP_IS_PY) Object.keys(PY_LABEL).forEach(function (k) { LABEL_BEFORE[k] = PY_LABEL[k]; });
+
+  var CATS = window.MP_IS_PY ? CATS_PY : [
     { id: 'control', name: '控制', colour: C.control },
     { id: 'operators', name: '运算符', colour: C.operators },
     { id: 'variables', name: '变量', colour: C.var_number, custom: 'MP_VARIABLE' },
@@ -33,6 +74,7 @@
     var s = a.shadow;
     if (!s) return '';
     var type = s.type, fields = s.fields || {};
+    if (type === 'list_init') return '<value name="' + a.name + '">' + blockXml(byType(type), 'shadow') + '</value>';
     // 文字参数框：Mind+ 里显示引号（扩展积木里没标引号的除外）
     if (type === 'text' && s.quote !== false) type = 'mp_text_q';
     var inner = '';
@@ -41,8 +83,9 @@
     return '<value name="' + a.name + '"><shadow type="' + esc(type) + '">' + inner + '</shadow></value>';
   }
 
-  function blockXml(b) {
-    var x = '<block type="' + esc(b.type) + '">';
+  function blockXml(b, tag) {
+    tag = tag || 'block';
+    var x = '<' + tag + ' type="' + esc(b.type) + '">';
     b.lines.forEach(function (ln) {
       ln.args.forEach(function (a) {
         if (a.type === 'input_value') x += shadowXml(a);
@@ -50,17 +93,31 @@
       });
     });
     if (b.type === 'control_if_else_special') x += '<mutation elseif="0" else="0"></mutation>';
-    return x + '</block>';
+    if (b.type === 'dictionary_init') x = x.replace(/^<block type="[^"]*">/, '$&<mutation count="1"></mutation>');
+    if (b.type === 'data_textsrobotone' || b.type === 'data_formatstring2f') {
+      // mutation 要放在最前面（先定好有几个框，再接影子）
+      var n = 0;
+      b.lines.forEach(function (ln) { ln.args.forEach(function (a) { if (/^INPUT_\d+$/.test(a.name)) n++; }); });
+      x = x.replace(/^<block type="[^"]*">/, function (m0) { return m0 + '<mutation count="' + n + '"></mutation>'; });
+    }
+    return x + '</' + tag + '>';
   }
   window.MP_BLOCK_XML = blockXml;
 
   function catBlocks(id) {
+    if (id === 'legacyrfid') return SPEC.blocks.filter(function (b) { return /^ittools_rfid_/.test(b.type); });
+    if (id === 'rfid') return SPEC.blocks.filter(function (b) { return b.cat === id && !/^ittools_rfid_/.test(b.type); });
     return SPEC.blocks.filter(function (b) { return b.cat === id && !/_eventHeadInner_$/.test(b.type); });
   }
 
-  window.MP_TOOLBOX_XML = function () {
+  var EXTENSION_IDS = ['pinpong', 'dht', 'servo', 'rfid', 'sonar', 'neopixel', 'pywifi', 'pymqtt', 'wifi', 'mqtt'];
+  window.MP_EXTENSIONS = CATS.filter(function (c) { return EXTENSION_IDS.indexOf(c.id) >= 0; });
+  window.MP_TOOLBOX_XML = function (selected, legacyRfid) {
+    selected = selected || [];
     var x = '<xml id="toolbox" style="display:none">';
     CATS.forEach(function (c) {
+      if (c.id === 'legacyrfid' && !legacyRfid) return;
+      if (EXTENSION_IDS.indexOf(c.id) >= 0 && selected.indexOf(c.id) < 0) return;
       x += '<category name="' + esc(c.name) + '" id="' + c.id + '" colour="' + c.colour[0] + '" secondaryColour="' + c.colour[2] + '"' +
         (c.custom ? ' custom="' + c.custom + '"' : '') + '>';
       if (!c.custom) {
@@ -68,6 +125,13 @@
           if (LABEL_BEFORE[b.type]) x += '<label text="' + esc(LABEL_BEFORE[b.type]) + '"></label>';
           x += blockXml(b);
         });
+        if (c.more) {
+          var more = catBlocks(c.more);
+          if (more.length) {
+            x += '<label text="更多"></label>';
+            more.forEach(function (b) { x += blockXml(b); });
+          }
+        }
       }
       x += '</category>';
     });
@@ -119,6 +183,26 @@
     return xml;
   };
 
+  // 行空板的变量（Python 模式只有一种变量，类型 mcnumber）：新建按钮 + 每个变量 + 赋值积木
+  window.MP_VARIABLE_FLYOUT_PY = function (ws) {
+    var xml = [];
+    var el = document.createElement('button');
+    el.setAttribute('text', '新建变量');
+    el.setAttribute('callbackKey', 'MP_NEW_MC');
+    xml.push(el);
+    function add(str) { xml.push(Blockly.Xml.textToDom('<xml>' + str + '</xml>').firstChild); }
+    var vars = ws.getVariablesOfType('mcnumber');
+    vars.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    vars.forEach(function (v) { add('<block type="data_stringmc"><field name="MCNUMBER" id="' + esc(v.getId()) + '" variabletype="mcnumber">' + esc(v.name) + '</field></block>'); });
+    if (vars.length) {
+      var b = byType('data_setStringtomc');
+      add(blockXml(b).replace('<block type="data_setStringtomc">',
+        '<block type="data_setStringtomc"><field name="MCNUMBER" id="' + esc(vars[0].getId()) + '" variabletype="mcnumber">' + esc(vars[0].name) + '</field>'));
+    }
+    return xml;
+  };
+  window.MP_CAT_CB = window.MP_CAT_CB || {};
+  window.MP_CAT_CB.MP_VARIABLE_PY = window.MP_VARIABLE_FLYOUT_PY;
   window.MP_CATS = CATS;
   window.MP_CAT_CB = window.MP_CAT_CB || {};
   window.MP_CAT_CB.MP_VARIABLE = window.MP_VARIABLE_FLYOUT;

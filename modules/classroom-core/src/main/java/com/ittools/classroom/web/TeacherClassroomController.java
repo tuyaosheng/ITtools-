@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /** 教师端：课程、页面、开课、课堂控制台、我的班级、课表。 */
 @RestController
@@ -60,6 +61,18 @@ public class TeacherClassroomController {
     @GetMapping("/terms")
     public ApiResponse<List<Map<String, Object>>> terms() {
         return ApiResponse.ok(terms.list());
+    }
+
+    @GetMapping("/courses/{id}/videos")
+    public ApiResponse<List<Map<String, Object>>> courseVideos(@PathVariable Long id) {
+        return ApiResponse.ok(courses.courseVideos(CurrentUser.id(), id));
+    }
+
+    @PostMapping("/courses/{id}/videos/replace")
+    public ApiResponse<Void> replaceCourseVideo(@PathVariable Long id, @RequestParam String name,
+                                               @RequestParam MultipartFile file) {
+        courses.replaceCourseVideo(CurrentUser.id(), id, name, file);
+        return ApiResponse.ok(null);
     }
 
     /** 学生登入记录（原 stulog）：from/to 为 yyyy-MM-dd，含首尾两天。 */
@@ -123,6 +136,13 @@ public class TeacherClassroomController {
         return ApiResponse.ok(null);
     }
 
+    @PutMapping("/courses/{id}/group-defaults")
+    public ApiResponse<Map<String, Object>> updateGroupDefaults(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Body b = Body.of(body);
+        return ApiResponse.ok(courses.updateGroupDefaults(CurrentUser.id(), id,
+                b.intv("groupCount", 0), b.intv("maxSize", 0), b.bool("joinOpen", false)));
+    }
+
     @PostMapping("/courses/{id}/copy")
     public ApiResponse<Map<String, Object>> copyCourse(@PathVariable Long id, @RequestParam(required = false) Long termId) {
         return ApiResponse.ok(courses.copy(CurrentUser.id(), id, termId));
@@ -159,7 +179,10 @@ public class TeacherClassroomController {
     public ApiResponse<Map<String, Object>> start(@RequestBody Map<String, Object> body) {
         Body b = Body.of(body);
         return ApiResponse.ok(lessons.start(CurrentUser.id(), b.reqLng("courseId", "课程"), b.reqLng("classId", "班级"),
-                b.lng("groupModelId")));
+                b.lng("groupModelId"), b.intv("groupCount"), b.intv("maxSize"),
+                b.has("joinOpen") ? b.bool("joinOpen", false) : null,
+                b.str("mpLayout"), b.str("coursewareLayout"), b.str("mpExtensions"),
+                b.bool("mpDictionaryKeysText", true), b.bool("mpDictionaryValuesText", true)));
     }
 
     @GetMapping("/lessons")
@@ -200,6 +223,20 @@ public class TeacherClassroomController {
         return ApiResponse.ok(lessons.setFeatures(CurrentUser.id(), id, enabled));
     }
 
+    /** 这堂课图形化编程默认运行方式：body {"mode": "HARDWARE" | "SIM" | ""}，空 = 跟系统设置。 */
+    @PutMapping("/lessons/{id}/mp-run-mode")
+    public ApiResponse<Map<String, Object>> setMpRunMode(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Object m = body.get("mode");
+        return ApiResponse.ok(lessons.setMpRunMode(CurrentUser.id(), id, m == null ? null : String.valueOf(m)));
+    }
+
+    @PutMapping("/lessons/{id}/mp-dictionary-input")
+    public ApiResponse<Map<String, Object>> setDictionaryInput(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Body b = Body.of(body);
+        return ApiResponse.ok(lessons.setDictionaryInput(CurrentUser.id(), id,
+                b.bool("mpDictionaryKeysText", true), b.bool("mpDictionaryValuesText", true)));
+    }
+
     /** 撤销课堂（原 coursemanage“撤销”）：清除本堂课全部学习记录。 */
     @DeleteMapping("/lessons/{id}")
     public ApiResponse<Void> revokeLesson(@PathVariable Long id) {
@@ -218,6 +255,18 @@ public class TeacherClassroomController {
                                               @RequestBody Map<String, Object> body) {
         lessons.updateAttendance(CurrentUser.id(), id, studentId, body);
         return ApiResponse.ok(null);
+    }
+
+    @PutMapping("/lessons/{id}/attendance/{studentId}/participation/{requestId}")
+    public ApiResponse<Map<String, Object>> recordParticipation(@PathVariable Long id, @PathVariable Long studentId,
+                                                               @PathVariable UUID requestId, @RequestBody Map<String, Object> body) {
+        return ApiResponse.ok(lessons.recordParticipation(CurrentUser.id(), id, studentId, Body.of(body).str("kind"), requestId));
+    }
+
+    @DeleteMapping("/lessons/{id}/attendance/{studentId}/participation/{recordId}")
+    public ApiResponse<Map<String, Object>> undoParticipation(@PathVariable Long id, @PathVariable Long studentId,
+                                                             @PathVariable Long recordId) {
+        return ApiResponse.ok(lessons.undoParticipation(CurrentUser.id(), id, studentId, recordId));
     }
 
     @PostMapping("/lessons/{id}/load-groups")

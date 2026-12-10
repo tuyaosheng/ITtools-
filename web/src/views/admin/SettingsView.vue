@@ -1,11 +1,40 @@
 <template>
   <el-card shadow="never">
     <template #header><span>系统参数设置</span></template>
-    <el-form v-loading="loading" :model="form" label-width="140px" class="form">
+    <el-form v-loading="loading" :model="form" label-width="11rem" :label-position="isMobile ? 'top' : 'right'" class="form">
+      <el-divider content-position="left">AI 辅助教学</el-divider>
+      <el-form-item label="启用 AI 教学">
+        <el-switch v-model="aiEnabled" />
+        <el-tag v-if="aiStatus" class="ai-tag" :type="!aiStatus.enabled ? 'info' : aiStatus.configured ? 'success' : 'warning'">
+          {{ !aiStatus.enabled ? '已关闭' : aiStatus.configured ? '已开启 · 配置齐全' : '已开启 · 等待模型配置' }}
+        </el-tag>
+        <Hint>关闭并保存后，教师端停止生成和发布 AI 评语，学生端隐藏已发布的 AI 评语。原有评分和教师评语照常使用。</Hint>
+      </el-form-item>
+      <el-form-item label="模型 ID">
+        <el-input v-model="form['ai.model']" maxlength="200" class="w420" :placeholder="aiStatus?.defaultModel || '填写服务商提供的模型 ID'" />
+      </el-form-item>
+      <el-form-item label="模型服务地址">
+        <el-input :model-value="aiStatus?.baseUrl || ''" readonly class="w420" placeholder="在服务器配置 ITTOOLS_AI_BASE_URL" />
+      </el-form-item>
+      <el-form-item label="API Key">
+        <el-tag :type="aiStatus?.hasApiKey ? 'success' : 'info'">{{ aiStatus?.hasApiKey ? '服务器已配置' : '服务器未配置' }}</el-tag>
+        <Hint>在启动平台的服务器进程中设置 ITTOOLS_AI_API_KEY 和 ITTOOLS_AI_BASE_URL，重启后这里会显示配置状态。</Hint>
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" :loading="savingAi" :disabled="!aiStatus" @click="saveAi">保存 AI 设置</el-button>
+      </el-form-item>
+
       <el-divider content-position="left">基本</el-divider>
       <el-form-item label="平台名称">
         <el-input v-model="form['school.name']" maxlength="30" show-word-limit placeholder="信息科技教学辅助平台" />
         <Hint>显示在登录页标题、左侧栏和浏览器标签上，保存后刷新页面生效。</Hint>
+      </el-form-item>
+      <el-form-item label="平台字号">
+        <el-select v-model="fontSize" aria-label="平台字号" class="w200">
+          <el-option v-for="size in platformFontSizes" :key="size" :value="size"
+            :label="size === defaultPlatformFontSize ? `${size} px（默认）` : `${size} px`" />
+        </el-select>
+        <Hint>保存后本机立即生效，其他设备刷新页面后生效。</Hint>
       </el-form-item>
       <el-form-item label="工作模式">
         <el-radio-group v-model="form['login.mode']">
@@ -120,6 +149,16 @@
         <el-input v-model="form['mqtt.password']" class="w200" />
       </el-form-item>
 
+      <el-divider content-position="left">图形化编程</el-divider>
+      <el-form-item label="默认运行方式">
+        <el-radio-group v-model="form['mpblocks.runMode']">
+          <el-radio value="HARDWARE">有实物（上传到板子）</el-radio>
+          <el-radio value="SIM">没有实物（模拟运行）</el-radio>
+        </el-radio-group>
+        <Hint>学生打开图形化编程时默认用哪种方式运行程序。有实物：掌控板用 Mind+ 方式上传；没有实物：右边出现虚拟掌控板，点“模拟运行”就在屏幕上看结果，适合没有板子的时候上课。
+          每堂课可以在课堂控制台里单独改；学生自己也可以在编辑器顶上的下拉框里换。</Hint>
+      </el-form-item>
+
       <el-form-item>
         <el-button type="primary" :loading="saving" @click="save">保存设置</el-button>
       </el-form-item>
@@ -131,10 +170,17 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
+import { applyPlatformFontSize, defaultPlatformFontSize, platformFontSizes } from '../../utils/platformFont'
 
 const form = reactive<Record<string, string>>({})
 const loading = ref(false)
 const saving = ref(false)
+const isMobile = useIsMobile()
+const fontSize = computed({
+  get: () => Number(form['ui.fontSize'] || defaultPlatformFontSize),
+  set: (size: number) => { form['ui.fontSize'] = String(size) }
+})
 
 const num = (k: string) => computed({
   get: () => Number(form[k] || 0),
@@ -153,6 +199,53 @@ const bool = (k: string) => computed({
 const studentPassword = bool('student.allowPasswordChange')
 const studentAvatar = bool('student.allowAvatarChange')
 const studentNoPassword = bool('login.studentNoPassword')
+const aiStatus = ref<{ enabled: boolean; configured: boolean; baseUrl: string; hasApiKey: boolean; defaultModel: string }>()
+const aiEnabled = computed({
+  get: () => form['ai.enabled'] ? form['ai.enabled'] === 'true' : !!aiStatus.value?.enabled,
+  set: (enabled: boolean) => { form['ai.enabled'] = String(enabled) }
+})
+const savingAi = ref(false)
+
+async function loadAiStatus() {
+  try {
+    aiStatus.value = await api.get('/admin/ai/status')
+  } catch (err) {
+    aiStatus.value = undefined
+    ElMessage.error(errMsg(err, '无法读取 AI 配置'))
+  }
+}
+
+async function saveAi() {
+  savingAi.value = true
+  try {
+    const saved = await api.put<Record<string, string>>('/admin/settings', {
+      'ai.enabled': String(aiEnabled.value), 'ai.model': form['ai.model'] || ''
+    })
+    form['ai.enabled'] = saved['ai.enabled']
+    form['ai.model'] = saved['ai.model']
+    await loadAiStatus()
+    ElMessage.success('AI 设置已保存')
+  } catch (err) {
+    ElMessage.error(errMsg(err, '保存 AI 设置失败'))
+  } finally {
+    savingAi.value = false
+  }
+}
+
+function regularSettings() {
+  const other = { ...form }
+  delete other['ai.enabled']
+  delete other['ai.model']
+  return other
+}
+
+function applyRegularSettings(saved: Record<string, string>) {
+  const other = { ...saved }
+  delete other['ai.enabled']
+  delete other['ai.model']
+  Object.assign(form, other)
+  applyPlatformFontSize(other['ui.fontSize'])
+}
 const ssoEnabled = bool('sso.enabled')
 const origin = window.location.origin
 const netEnabled = bool('net.enabled')
@@ -168,7 +261,7 @@ async function testNet() {
   testing.value = true
   netResult.value = null
   try {
-    Object.assign(form, await api.put('/admin/settings', { ...form }))
+    applyRegularSettings(await api.put('/admin/settings', regularSettings()))
     netResult.value = await api.get('/admin/lab/network/test')
   } catch (err) {
     netResult.value = { ok: false, error: errMsg(err) }
@@ -195,17 +288,20 @@ const allowLate = computed({
 async function load() {
   loading.value = true
   try {
-    Object.assign(form, await api.get('/admin/settings'))
+    const settings = await api.get<Record<string, string>>('/admin/settings')
+    Object.assign(form, settings)
+    applyPlatformFontSize(settings['ui.fontSize'])
   } finally {
     loading.value = false
   }
   loadMqtt()
+  loadAiStatus()
 }
 
 async function save() {
   saving.value = true
   try {
-    Object.assign(form, await api.put('/admin/settings', { ...form }))
+    applyRegularSettings(await api.put('/admin/settings', regularSettings()))
     ElMessage.success('设置已保存')
     loadMqtt()
   } catch (err) {
@@ -220,10 +316,11 @@ onMounted(load)
 
 <style scoped>
 .form { max-width: 820px; }
+.ai-tag { margin-left: 8px; }
 .tip { font-size: 12px; color: var(--el-text-color-secondary); line-height: 1.6; margin-top: 4px; }
 .tip.inline { margin: 0 0 0 10px; }
-.w420 { width: 420px; }
-.w200 { width: 200px; }
+.w420 { width: 420px; max-width: 100%; }
+.w200 { width: 200px; max-width: 100%; }
 .ok { color: var(--el-color-success); }
 .bad { color: var(--el-color-danger); }
 .doc { font-size: 12px; line-height: 1.8; color: var(--el-text-color-regular); }

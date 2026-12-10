@@ -143,6 +143,36 @@ class MpAgentIT extends AbstractPostgresIT {
     }
 
     @Test
+    void unihikerJobsRunUntilStopped() throws Exception {
+        HttpHeaders s1 = session("{\"loginType\":\"ADMIN\",\"loginName\":\"admin\",\"password\":\"admin123\"}", "10.9.0.41");
+        // 助手在但没连上行空板：不能发
+        call(agent("10.9.0.41"), HttpMethod.GET, "/api/mpagent/agent/poll?wait=0&mindplus=false", null);
+        assertThat(raw(s1, HttpMethod.POST, "/api/mpagent/client/jobs", map("code", "print(1)", "kind", "unihiker")).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        // 连上了：状态里看得到板子地址
+        call(agent("10.9.0.41"), HttpMethod.GET, "/api/mpagent/agent/poll?wait=0&mindplus=false&unihiker=10.1.2.3", null);
+        assertThat(call(s1, HttpMethod.GET, "/api/mpagent/client/status", null).get("unihiker").asText()).isEqualTo("10.1.2.3");
+        String id = call(s1, HttpMethod.POST, "/api/mpagent/client/jobs", map("code", "print(1)", "kind", "unihiker")).get("id").asText();
+        JsonNode got = call(agent("10.9.0.41"), HttpMethod.GET, "/api/mpagent/agent/poll?wait=2&unihiker=10.1.2.3", null).get("job");
+        assertThat(got.get("kind").asText()).isEqualTo("unihiker");
+        // 运行中：助手回报输出，没让停
+        JsonNode p1 = call(agent("10.9.0.41"), HttpMethod.POST, "/api/mpagent/agent/jobs/" + id, map("status", "RUNNING", "log", "1\n", "message", "运行中"));
+        assertThat(p1.get("stop").asBoolean()).isFalse();
+        assertThat(call(s1, HttpMethod.GET, "/api/mpagent/client/jobs/" + id, null).get("status").asText()).isEqualTo("RUNNING");
+        // 学生点停止：助手下次回报时收到 stop
+        call(s1, HttpMethod.POST, "/api/mpagent/client/jobs/" + id + "/stop", null);
+        JsonNode p2 = call(agent("10.9.0.41"), HttpMethod.POST, "/api/mpagent/agent/jobs/" + id, map("log", "2\n"));
+        assertThat(p2.get("stop").asBoolean()).isTrue();
+        call(agent("10.9.0.41"), HttpMethod.POST, "/api/mpagent/agent/jobs/" + id, map("status", "STOPPED", "message", "已停止"));
+        assertThat(call(s1, HttpMethod.GET, "/api/mpagent/client/jobs/" + id, null).get("status").asText()).isEqualTo("STOPPED");
+        // 发新程序时，旧的还在跑的会被叫停
+        String a = call(s1, HttpMethod.POST, "/api/mpagent/client/jobs", map("code", "print('a')", "kind", "unihiker")).get("id").asText();
+        call(agent("10.9.0.41"), HttpMethod.GET, "/api/mpagent/agent/poll?wait=2&unihiker=10.1.2.3", null);
+        call(agent("10.9.0.41"), HttpMethod.POST, "/api/mpagent/agent/jobs/" + a, map("status", "RUNNING"));
+        call(s1, HttpMethod.POST, "/api/mpagent/client/jobs", map("code", "print('b')", "kind", "unihiker"));
+        assertThat(call(agent("10.9.0.41"), HttpMethod.POST, "/api/mpagent/agent/jobs/" + a, map("log", "a\n")).get("stop").asBoolean()).isTrue();
+    }
+
+    @Test
     void mindplusFilesOnlyAcceptRegisteredVersions() throws Exception {
         HttpHeaders octet = agent("10.9.0.30");
         octet.setContentType(MediaType.APPLICATION_OCTET_STREAM);

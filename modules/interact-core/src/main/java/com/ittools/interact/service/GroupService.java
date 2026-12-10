@@ -1,9 +1,12 @@
 package com.ittools.interact.service;
 
 import com.ittools.classroom.service.LessonService;
+import com.ittools.classroom.service.NetGateGroupStateChanged;
 import com.ittools.platform.storage.FileStorageService;
 import com.ittools.platform.storage.StoredFile;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,6 +27,9 @@ import static com.ittools.platform.db.Sql.p;
 @Service
 public class GroupService {
     private static final int MAX_GROUPS = 30;
+    private static final String STUDENT_NUMBER_ORDER = " ORDER BY CASE WHEN btrim(u.student_no) ~ '^[0-9]+$' "
+            + "THEN btrim(u.student_no)::numeric END NULLS LAST, NULLIF(btrim(u.student_no), '') NULLS LAST, u.name, u.id";
+
 
     private final NamedParameterJdbcTemplate jdbc;
     private final LessonService lessons;
@@ -42,9 +48,10 @@ public class GroupService {
     private Map<String, Object> settings(Long lessonId) {
         return jdbc.queryForMap("SELECT group_count AS \"groupCount\", group_join_open AS \"joinOpen\", leader_vote_open AS \"voteOpen\", "
                 + "group_max_size AS \"maxSize\", class_id AS \"classId\", status, group_roles AS \"roles\", group_role_open AS \"roleOpen\", "
-                // 自由分组开放期间学生可以随时换组/退出（人数上限只限制加入已满的组）；
-                // 只有成绩开网要求全组完成时才锁定，否则做完的人可以离开没做完的组
-                + "EXISTS (SELECT 1 FROM lesson_net_gate g WHERE g.lesson_id = lesson.id AND g.enabled AND g.require_group) AS locked "
+                + "COALESCE((SELECT g.groups_locked FROM lesson_net_gate g WHERE g.lesson_id = lesson.id AND g.enabled "
+                + "AND (g.require_group OR g.require_pair)), FALSE) AS locked, "
+                + "EXISTS (SELECT 1 FROM lesson_net_gate g WHERE g.lesson_id = lesson.id AND g.enabled "
+                + "AND (g.require_group OR g.require_pair) AND NOT g.groups_locked) AS \"groupLockPending\" "
                 + "FROM lesson WHERE id = :l", p("l", lessonId));
     }
 
@@ -60,7 +67,7 @@ public class GroupService {
                         + "FROM lesson l JOIN users u ON u.class_id = l.class_id AND u.role = 'STUDENT' AND NOT u.graduated "
                         + "LEFT JOIN lesson_attendance a ON a.lesson_id = l.id AND a.student_id = u.id "
                         + "LEFT JOIN lesson_group_preset pr ON pr.lesson_id = l.id AND pr.student_id = u.id "
-                        + "WHERE l.id = :l ORDER BY u.student_no NULLS LAST, u.name", p("l", lessonId));
+                        + "WHERE l.id = :l" + STUDENT_NUMBER_ORDER, p("l", lessonId));
         Map<Integer, Map<String, Object>> meta = new HashMap<>();
         for (Map<String, Object> g : jdbc.queryForList("SELECT g.group_no AS \"groupNo\", g.leader_id AS \"leaderId\", g.topic, "
                 + "g.result_text AS \"resultText\", g.result_file_id AS \"resultFileId\", f.file_name AS \"resultFileName\" "
@@ -117,6 +124,7 @@ public class GroupService {
         out.put("voteOpen", s.get("voteOpen"));
         out.put("maxSize", maxSize);
         out.put("locked", s.get("locked"));
+        out.put("groupLockPending", s.get("groupLockPending"));
         out.put("roles", roleList(s.get("roles")));
         out.put("roleOpen", s.get("roleOpen"));
         out.put("pairCount", pairCount(count, roleList(s.get("roles")).size()));
@@ -161,6 +169,11 @@ public class GroupService {
         events.toTeacher(lessonId, "GROUPS_CHANGED", null);
     }
 
+    @EventListener
+    public void netGateGroupStateChanged(NetGateGroupStateChanged event) {
+        changed(event.getLessonId());
+    }
+
     /** 学生离开原组时：撤销其投票、清掉其得票、如是组长则卸任。 */
     private void leaveGroup(Long lessonId, Long studentId, int oldGroup) {
         jdbc.update("DELETE FROM lesson_group_vote WHERE lesson_id = :l AND (voter_id = :s OR candidate_id = :s)", p("l", lessonId, "s", studentId));
@@ -203,6 +216,7 @@ public class GroupService {
         if (!"ACTIVE".equals(l.get("status"))) throw new IllegalArgumentException("课堂已结束");
         jdbc.queryForList("SELECT id FROM lesson WHERE id = :l FOR UPDATE", p("l", lessonId));
         Map<String, Object> s = settings(lessonId);
+        if (Boolean.TRUE.equals(s.get("locked"))) throw new IllegalArgumentException("老师已锁定分组，需要调整小组角色或配对请找老师");
         if (!Boolean.TRUE.equals(s.get("roleOpen"))) throw new IllegalArgumentException("老师还没有开放选角色");
         int g = groupOf(lessonId, studentId);
         if (g == 0) throw new IllegalArgumentException("你还没有加入小组");
@@ -237,14 +251,14 @@ public class GroupService {
         // 锁住本堂课：多人同时加入同一组时逐个判断人数，不会超员
         jdbc.queryForList("SELECT id FROM lesson WHERE id = :l FOR UPDATE", p("l", lessonId));
         Map<String, Object> s = settings(lessonId);
-        if (!Boolean.TRUE.equals(s.get("joinOpen"))) {
-            throw new IllegalArgumentException(groupOf(lessonId, studentId) > 0 ? "自由选组已关闭，不能再换组" : "老师还没有开放自由选组");
-        }
         int count = ((Number) s.get("groupCount")).intValue();
         if (groupNo < 0 || groupNo > count) throw new IllegalArgumentException("没有第 " + groupNo + " 组");
         int old = groupOf(lessonId, studentId);
-        if (old > 0 && old != groupNo && Boolean.TRUE.equals(s.get("locked"))) {
-            throw new IllegalArgumentException("本节课开网要求全组完成，你已经在第 " + old + " 组，不能自己退出或换组，需要调整请找老师");
+        if (old != groupNo && Boolean.TRUE.equals(s.get("locked"))) {
+            throw new IllegalArgumentException("老师已锁定分组并开始开网判定，需要选组或换组请找老师");
+        }
+        if (!Boolean.TRUE.equals(s.get("joinOpen"))) {
+            throw new IllegalArgumentException(old > 0 ? "自由选组已关闭，不能再换组" : "老师还没有开放自由选组");
         }
         int maxSize = ((Number) s.get("maxSize")).intValue();
         if (maxSize > 0 && groupNo > 0 && old != groupNo) {
@@ -442,41 +456,41 @@ public class GroupService {
     }
 
     /**
-     * 按学号分组：全班（含还没进课的）按学号排好，每组 size 人左右。
-     * mode=CONSECUTIVE 挨着排（1-2-3、4-5-6）；INTERLEAVED 间隔排（45 人 15 组：1、16、31 一组）。
-     * 组数 = 人数 ÷ 每组人数（至少 1 组），除不尽时前几组多一人。已进课的直接生效，没进课的记为预分组。会清掉原来的分组、组长和角色。
+     * 按学号分组。连续排按指定人数切块，余下的学生单独成为最后一组。
+     * 间隔排沿用均分规则。预分组在学生签到时生效。
      */
     @Transactional
     public Map<String, Object> autoByNumber(Long teacherId, Long lessonId, int size, String mode) {
         lessons.requireTeacher(teacherId, lessonId);
         if (size < 1 || size > 20) throw new IllegalArgumentException("每组人数须在 1~20 之间");
         boolean interleaved = "INTERLEAVED".equalsIgnoreCase(mode);
+        jdbc.queryForList("SELECT id FROM lesson WHERE id = :l FOR UPDATE", p("l", lessonId));
         List<Map<String, Object>> students = jdbc.queryForList(
                 "SELECT u.id, (a.id IS NOT NULL) AS joined FROM lesson l JOIN users u ON u.class_id = l.class_id AND u.role = 'STUDENT' AND NOT u.graduated "
                         + "LEFT JOIN lesson_attendance a ON a.lesson_id = l.id AND a.student_id = u.id "
-                        + "WHERE l.id = :l ORDER BY u.student_no NULLS LAST, u.name", p("l", lessonId));
+                        + "WHERE l.id = :l" + STUDENT_NUMBER_ORDER, p("l", lessonId));
         int n = students.size();
         if (n == 0) throw new IllegalArgumentException("班里没有学生");
-        int groups = Math.min(MAX_GROUPS, Math.max(1, n / size));
+        int groups = interleaved ? Math.min(MAX_GROUPS, Math.max(1, n / size)) : (n + size - 1) / size;
+        if (groups > MAX_GROUPS) {
+            throw new IllegalArgumentException("每班最多设置 " + MAX_GROUPS + " 组，请增加每组人数");
+        }
         resetGroups(lessonId);
         jdbc.update("UPDATE lesson_group SET role = NULL, pair_no = NULL, name = NULL WHERE lesson_id = :l", p("l", lessonId));
-        int base = n / groups, extra = n % groups;
-        int idx = 0;
-        for (int g = 1; g <= groups; g++) {
-            int take = base + (g <= extra ? 1 : 0);
-            for (int k = 0; k < take; k++, idx++) {
-                // 间隔排：第 i 个学生去第 (i % 组数) + 1 组；挨着排：连续切块
-                int target = interleaved ? (idx % groups) + 1 : g;
-                Map<String, Object> st = students.get(idx);
-                if (Boolean.TRUE.equals(st.get("joined"))) {
-                    jdbc.update("UPDATE lesson_attendance SET group_no = :g WHERE lesson_id = :l AND student_id = :s", p("g", target, "l", lessonId, "s", st.get("id")));
-                } else {
-                    jdbc.update("INSERT INTO lesson_group_preset(lesson_id, student_id, group_no) VALUES (:l, :s, :g) "
-                            + "ON CONFLICT (lesson_id, student_id) DO UPDATE SET group_no = EXCLUDED.group_no", p("l", lessonId, "s", st.get("id"), "g", target));
-                }
+        for (int i = 0; i < n; i++) {
+            int target = (interleaved ? i % groups : i / size) + 1;
+            Map<String, Object> st = students.get(i);
+            SqlParameterSource keys = p("g", target, "l", lessonId, "s", st.get("id"));
+            if (Boolean.TRUE.equals(st.get("joined"))) {
+                jdbc.update("UPDATE lesson_attendance SET group_no = :g WHERE lesson_id = :l AND student_id = :s", keys);
+            } else {
+                jdbc.update("INSERT INTO lesson_group_preset(lesson_id, student_id, group_no) VALUES (:l, :s, :g) "
+                        + "ON CONFLICT (lesson_id, student_id) DO UPDATE SET group_no = EXCLUDED.group_no", keys);
             }
         }
-        jdbc.update("UPDATE lesson SET group_count = :c WHERE id = :l", p("c", groups, "l", lessonId));
+        jdbc.update("UPDATE lesson SET group_count = :c, "
+                + "group_max_size = CASE WHEN :interleaved THEN group_max_size ELSE :size END WHERE id = :l",
+                p("c", groups, "l", lessonId, "interleaved", interleaved, "size", size));
         changed(lessonId);
         return overview(lessonId, true);
     }

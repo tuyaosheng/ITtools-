@@ -43,6 +43,11 @@ class NetGateGroupIT extends AbstractPostgresIT {
         HttpServer srv = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         srv.createContext("/", ex -> {
             String path = ex.getRequestURI().getPath();
+            if (path.endsWith("/whitelist_ip")) {
+                ex.sendResponseHeaders(404, -1);
+                ex.close();
+                return;
+            }
             String q = ex.getRequestURI().getQuery();
             String ip = q != null && q.startsWith("ip=") ? q.substring(3) : null;
             if (path.endsWith("/enable_ip")) net.put(ip, "normal");
@@ -215,10 +220,17 @@ class NetGateGroupIT extends AbstractPostgresIT {
             await("10.9.0.1", "blocked");
             await("10.9.0.2", "blocked");
             await("10.9.0.3", "blocked");
-            // 开网要求全组完成时锁定：不能自己换组或退出
+            // 启用规则后还可以换组，直到老师锁定名单。
+            assertThat(call(st.get(0), HttpMethod.GET, sg, null).get("groupLockPending").asBoolean()).isTrue();
+            call(st.get(0), HttpMethod.POST, sg + "/join", map("groupNo", 3));
+            call(st.get(0), HttpMethod.POST, sg + "/join", map("groupNo", 1));
+            assertThat(raw(st.get(0), HttpMethod.PUT, gate + "/group-lock", map("locked", true)).getStatusCode())
+                    .isEqualTo(HttpStatus.FORBIDDEN);
+            call(t, HttpMethod.PUT, gate + "/group-lock", map("locked", true));
             assertThat(call(t, HttpMethod.GET, tg, null).get("locked").asBoolean()).isTrue();
             assertThat(raw(st.get(0), HttpMethod.POST, sg + "/join", map("groupNo", 3)).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(raw(st.get(0), HttpMethod.POST, sg + "/join", map("groupNo", 0)).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(raw(st.get(3), HttpMethod.POST, sg + "/join", map("groupNo", 3)).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             long test = call(t, HttpMethod.GET, "/api/teacher/quiz/lessons/" + lesson + "/pages/" + quiz + "/test", null).get("id").asLong();
             call(t, HttpMethod.PUT, "/api/teacher/quiz/tests/" + test + "/status", map("status", "OPEN"));
             String up = "/api/student/homework/lessons/" + lesson + "/pages/" + hw;
@@ -261,6 +273,22 @@ class NetGateGroupIT extends AbstractPostgresIT {
             await("10.9.0.3", "normal");
             assertThat(row(t, gate, "甲").get("state").asText()).isEqualTo("PASS");
             assertThat(call(st.get(0), HttpMethod.GET, "/api/student/quiz/tests/" + test, null).get("netGate").get("open").asBoolean()).isTrue();
+
+            // 解锁后全组已完成也要恢复网络限制，成绩保留。换组后再次锁定，按新名单放行。
+            call(t, HttpMethod.PUT, gate + "/group-lock", map("locked", false));
+            await("10.9.0.1", "blocked");
+            await("10.9.0.2", "blocked");
+            assertThat(row(t, gate, "甲").get("state").asText()).isEqualTo("GROUP_PENDING");
+            prog = call(st.get(0), HttpMethod.GET, "/api/student/lessons/" + lesson + "/net-gate/progress", null);
+            assertThat(prog.get("groupLockPending").asBoolean()).isTrue();
+            assertThat(prog.get("open").asBoolean()).isFalse();
+            assertThat(prog.get("members").get(0).get("done").asBoolean()).isTrue();
+            call(st.get(0), HttpMethod.POST, sg + "/join", map("groupNo", 3));
+            call(t, HttpMethod.PUT, gate + "/group-lock", map("locked", true));
+            await("10.9.0.1", "normal");
+            await("10.9.0.2", "normal");
+            assertThat(row(t, gate, "甲").get("groupNo").asInt()).isEqualTo(3);
+            call(t, HttpMethod.PUT, tg + "/members/" + row(t, gate, "甲").get("studentId").asLong(), map("groupNo", 1));
 
             // 没进组的丁做完也不开网
             finish(st.get(3), test, q, up);
@@ -415,6 +443,7 @@ class NetGateGroupIT extends AbstractPostgresIT {
             assertThat(raw(t, HttpMethod.PUT, gate, map("pageId", quiz, "passScore", 5, "maxTries", 3, "pageIds", new long[]{quiz})).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             call(t, HttpMethod.PUT, gate, map("pageId", quiz, "passScore", 5, "maxTries", 3, "pageIds", new long[]{hw1, hw2, sheet},
                     "homeworkPass", 100, "requireGroup", true, "groupPrograms", true));
+            call(t, HttpMethod.PUT, gate + "/group-lock", map("locked", true));
             JsonNode rule = call(t, HttpMethod.GET, gate, null).get("rule");
             assertThat(rule.get("groupPrograms").asBoolean()).isTrue();
             assertThat(rule.get("pages").toString()).contains("SURVEY").contains("HOMEWORK");

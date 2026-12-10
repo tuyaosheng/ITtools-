@@ -3,6 +3,7 @@ package com.ittools.homework.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ittools.classroom.service.LessonService;
 import com.ittools.grading.service.GradingService;
+import com.ittools.platform.settings.SystemSettingService;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,13 +28,22 @@ public class MpBlockService {
     private final LessonService lessons;
     private final HomeworkService homework;
     private final GradingService grading;
+    private final SystemSettingService settings;
     private final ObjectMapper json = new ObjectMapper();
 
-    public MpBlockService(NamedParameterJdbcTemplate jdbc, LessonService lessons, HomeworkService homework, GradingService grading) {
+    public MpBlockService(NamedParameterJdbcTemplate jdbc, LessonService lessons, HomeworkService homework, GradingService grading,
+                          SystemSettingService settings) {
         this.jdbc = jdbc;
         this.lessons = lessons;
         this.homework = homework;
         this.grading = grading;
+        this.settings = settings;
+    }
+
+    /** 图形化编程默认运行方式：这堂课设置了就用课的，否则用系统设置（HARDWARE 有实物 / SIM 模拟运行）。 */
+    private String runMode(Object lessonMode) {
+        String m = lessonMode == null ? "" : String.valueOf(lessonMode);
+        return m.isEmpty() ? settings.get(SystemSettingService.MP_RUN_MODE) : m;
     }
 
     private Map<String, Object> requireBlockPage(Long lessonId, Long pageId) {
@@ -52,10 +62,14 @@ public class MpBlockService {
         Map<String, Object> out = new LinkedHashMap<>();
         Object own = project(lessonId, pageId, studentId);
         out.put("project", own);
+        Map<String, Object> view = homework.studentView(studentId, lessonId, pageId);
+        Map<?, ?> config = (Map<?, ?>) view.get("config");
         Map<String, Object> ctx = context(lessonId, studentId, pg, serverHost);
-        ctx.put("allowHistory", !Boolean.FALSE.equals(homework.config(pageId).get("allowHistory")));
+        ctx.put("allowHistory", !Boolean.FALSE.equals(config.get("allowHistory")));
         out.put("context", ctx);
-        out.put("canSubmit", true);
+        out.put("canSubmit", view.get("canSubmit"));
+        out.put("submission", view.get("submission"));
+        out.put("showAutoScore", !Boolean.FALSE.equals(config.get("autoGrade")) && !"NONE".equals(config.get("autoVisibility")));
         // 本节课这一页还没存过：编辑器让学生选从哪里开始（老师给的起始程序 / 我以前的程序 / 空白）
         if (own == null) out.put("fresh", true);
         out.put("starter", starterJson(pageId));   // “打开”菜单里也能回到起始程序
@@ -89,7 +103,9 @@ public class MpBlockService {
         out.put("project", starterJson(pageId));
         Map<String, Object> ctx = new LinkedHashMap<>();
         ctx.put("server", serverHost);
+        ctx.put("mqttPort", settings.getInt(SystemSettingService.MQTT_PORT));
         ctx.put("label", pg.get("courseName") + " · " + pg.get("title") + " · 起始程序（自动保存）");
+        ctx.put("runMode", runMode(null));
         ctx.put("fileName", pg.get("title") + "_起始程序");
         ctx.put("topicSuggestions", new ArrayList<String>());
         out.put("context", ctx);
@@ -232,7 +248,7 @@ public class MpBlockService {
         Map<String, Object> out = new LinkedHashMap<>();
         if (title == null || String.valueOf(title).isEmpty()) return out;
         List<Map<String, Object>> found = jdbc.queryForList("SELECT id, title, page_type AS \"pageType\" FROM course_page "
-                        + "WHERE course_id = :c AND title = :t AND page_type IN ('SURVEY', 'TEXT') ORDER BY seq, id LIMIT 1",
+                        + "WHERE course_id = :c AND title = :t AND page_type IN ('SURVEY', 'QUIZ', 'TEXT') ORDER BY seq, id LIMIT 1",
                 p("c", pg.get("courseId"), "t", String.valueOf(title)));
         out.put("title", String.valueOf(title));
         if (found.isEmpty()) {
@@ -266,7 +282,9 @@ public class MpBlockService {
         out.put("project", project);
         Map<String, Object> ctx = new LinkedHashMap<>();
         ctx.put("server", serverHost);
+        ctx.put("mqttPort", settings.getInt(SystemSettingService.MQTT_PORT));
         ctx.put("label", "随时练习（自动保存）");
+        ctx.put("runMode", runMode(lessons.activeMpRunModeForStudent(studentId)));
         ctx.put("fileName", "我的掌控板程序");
         ctx.put("topicSuggestions", new ArrayList<String>());
         out.put("context", ctx);
@@ -312,6 +330,7 @@ public class MpBlockService {
         int g = Integer.parseInt(v.get("组号"));
         ctx.put("mqttProject", proj);
         ctx.put("server", serverHost);
+        ctx.put("mqttPort", settings.getInt(SystemSettingService.MQTT_PORT));
         ctx.put("groupNo", g);
         ctx.put("groupLabel", v.get("组名"));
         ctx.put("pairNo", v.get("配对号"));
@@ -325,6 +344,10 @@ public class MpBlockService {
         ctx.put("topicSuggestions", topics);
         ctx.put("label", l.get("courseName") + " · " + page.get("title") + (v.get("组名").isEmpty() ? "" : " · " + v.get("组名")));
         ctx.put("fileName", String.valueOf(page.get("title")));
+        ctx.put("runMode", runMode(l.get("mpRunMode")));
+        ctx.put("extensions", l.get("mpExtensions"));
+        ctx.put("mpDictionaryKeysText", l.get("mpDictionaryKeysText"));
+        ctx.put("mpDictionaryValuesText", l.get("mpDictionaryValuesText"));
         return ctx;
     }
 }

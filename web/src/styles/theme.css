@@ -5,6 +5,7 @@
 @import './palette.css';
 
 :root {
+  font-size: var(--platform-font-size, 18px);
   --hb-ink: #5b4636;
   --hb-ink-deep: #3d2f25;
   --hb-paper: #fffdf7;
@@ -20,6 +21,9 @@
 
   /* Windows 上微软雅黑最清晰，放第一位；苹果用苹方 */
   --el-font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+  --el-font-size-base: 16px;
+  --el-font-size-small: 14px;
+  --el-font-size-extra-small: 13px;
   --el-text-color-primary: #3d2f25;
   --el-text-color-regular: #5b4636;
   --el-text-color-secondary: #8a7560;
@@ -74,7 +78,7 @@ h1, h2, h3, .el-card__header, .el-dialog__title, .el-drawer__title, .el-message-
   font-weight: normal;
   color: var(--el-text-color-primary);
 }
-.el-card__header, .el-dialog__title, .el-drawer__title { font-size: 19px; }
+.el-card__header, .el-dialog__title, .el-drawer__title { font-size: 20px; }
 h1 { font-size: 26px; }
 
 /* ---------- 卡片 ---------- */
@@ -104,6 +108,9 @@ body.hb-staff .el-button--primary:not(.is-link):not(.is-text):not(.is-plain):not
   box-shadow: 2px 2px 0 var(--el-color-primary-dark-2);
 }
 .el-button--large { font-size: 16px; }
+.el-button:not(.is-text):not(.is-link):not(.el-button--small):not(.el-button--large) { min-height: 1.75rem; }
+.el-button--small { --el-button-size: max(var(--el-component-size-small), 1.4rem); }
+.el-button--large { --el-button-size: max(var(--el-component-size-large), 2rem); }
 
 /* ---------- 表单 ---------- */
 .el-input__wrapper, .el-textarea__inner, .el-select__wrapper, .el-input-number__decrease, .el-input-number__increase {
@@ -134,6 +141,7 @@ body.hb-staff .el-button--primary:not(.is-link):not(.is-text):not(.is-plain):not
   --el-table-header-text-color: var(--hb-ink);
 }
 .el-table th.el-table__cell { font-weight: 700; }
+.el-table .cell { line-height: 1.45; }
 .el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell { background: #fcf8ef; }
 
 /* ---------- 标签页 / 菜单 / 标签 ---------- */

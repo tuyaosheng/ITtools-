@@ -21,7 +21,7 @@
 
 <script setup lang="ts">
 const props = defineProps<{ items: any[]; results: any; total?: number }>()
-const typeLabel: Record<string, string> = { JUDGE: '判断', SINGLE: '单选', MULTI: '多选', FILL: '填空' }
+const typeLabel: Record<string, string> = { JUDGE: '判断', SINGLE: '单选', MULTI: '多选', FILL: '填空', MATCH: '拖拽配对' }
 
 const stat = (id: string) => props.results.items.find((x: any) => x.id === id)
 const count = (id: string, key: string) => stat(id)?.counts?.[key] ?? 0
@@ -31,6 +31,7 @@ const pct = (id: string, key: string) => {
 }
 function optionLabels(it: any): Record<string, string> {
   if (it.qtype === 'JUDGE') return { T: '对 / 是', F: '错 / 否' }
+  if (it.qtype === 'MATCH') return { T: '全部配对正确', F: '配对有误' }
   const m: Record<string, string> = {}
   ;(it.options || []).forEach((o: string, i: number) => { m[String.fromCharCode(65 + i)] = `${String.fromCharCode(65 + i)}. ${o}` })
   return m

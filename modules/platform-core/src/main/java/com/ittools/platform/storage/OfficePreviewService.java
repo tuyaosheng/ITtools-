@@ -130,6 +130,7 @@ public class OfficePreviewService {
             try {
                 Path show = ensureShow(relPath);
                 m.put("kind", "show");
+                m.put("ver", m.get("ver") + "-2");
                 m.put("ratio", showRatio(show));
                 return m;
             } catch (IllegalArgumentException e) {
@@ -168,8 +169,8 @@ public class OfficePreviewService {
     private Path ensureShow(String relPath) {
         Path src = existing(relPath);
         Path dir = cacheDir(src, relPath);
-        Path out = dir.resolve("show.xhtml");
-        Path failed = dir.resolve("show.failed");
+        Path out = dir.resolve("show-v2.xhtml");
+        Path failed = dir.resolve("show-v2.failed");
         if (Files.exists(out)) return out;
         if (Files.exists(failed)) throw new IllegalArgumentException("动画演示生成失败，已改用图片显示");
         synchronized (locks.computeIfAbsent(dir.toString() + "#show", k -> new Object())) {
@@ -178,7 +179,7 @@ public class OfficePreviewService {
                 Files.createDirectories(dir);
                 Path work = cacheRoot.resolve("work").resolve(dir.getFileName().toString());
                 Path svg = libreOffice.convert(src, "svg:impress_svg_Export", "svg", work);
-                Path tmp = dir.resolve("show.xhtml.tmp");
+                Path tmp = dir.resolve("show-v2.xhtml.tmp");
                 Files.write(tmp, wrapSvg(new String(Files.readAllBytes(svg), StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8));
                 Files.move(tmp, out, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 Files.deleteIfExists(svg);
@@ -224,11 +225,19 @@ public class OfficePreviewService {
                 + "{ittoolsSlidesError:String(e.message)+' @'+e.lineno},'*');}catch(x){}});]]></script></head><body>"
                 + body
                 // 外层平台页面的“上一步/下一步”按钮和键盘通过 postMessage 控制播放（焦点不在框里时也能翻）
-                + "<script><![CDATA[window.addEventListener('message',function(e){"
+                + "<script><![CDATA["
+                + "function ittoolsGo(i){if(typeof nCurSlide!=='number'||!Number.isInteger(i)||"
+                + "i<0||i>=theMetaDoc.nNumberOfSlides||i===nCurSlide)return;"
+                + "aSlideShow.displaySlide(i,true);ittoolsNow();}"
+                + "var ittoolsLastWheel=0;window.addEventListener('wheel',function(e){"
+                + "e.preventDefault();e.stopImmediatePropagation();if(!e.deltaY||Date.now()-ittoolsLastWheel<250)return;"
+                + "ittoolsLastWheel=Date.now();if(typeof nCurSlide==='number')ittoolsGo(nCurSlide+(e.deltaY>0?1:-1));"
+                + "},{capture:true,passive:false});"
+                + "window.addEventListener('message',function(e){"
                 + "if(e.source!==window.parent||!e.data||e.data.ittoolsSlides===undefined)return;"
                 + "try{var c=e.data.ittoolsSlides;if(c==='next')dispatchEffects(1);else if(c==='prev')aSlideShow.rewindEffect();"
-                + "else if(c==='nextSlide')switchSlide(1,false);else if(c==='prevSlide')switchSlide(-1,false);"
-                + "else if(c==='first')aSlideShow.displaySlide(0,true);}catch(err){}"
+                + "else if(c==='nextSlide')ittoolsGo(nCurSlide+1);else if(c==='prevSlide')ittoolsGo(nCurSlide-1);"
+                + "else if(c==='jump')ittoolsGo(e.data.slide-1);else if(c==='first')ittoolsGo(0);}catch(err){}"
                 + "setTimeout(ittoolsNow,150);setTimeout(ittoolsNow,1500);});"
                 + "function ittoolsNow(){try{if(typeof nCurSlide==='number')ittoolsReport(nCurSlide);}catch(err){}}"
                 // 每翻到一页把“第几页 / 共几页”告诉外层页面（工具栏显示进度）

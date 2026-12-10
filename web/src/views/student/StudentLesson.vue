@@ -12,6 +12,7 @@
           <template v-if="lesson.myAttendance?.groupNo"> · {{ lesson.myAttendance.groupLabel || `第 ${lesson.myAttendance.groupNo} 组` }}</template>
         </div>
       </div>
+      <ClassroomAiQuestion :lesson-id="lesson.id" :active="lesson.status === 'ACTIVE'" />
     </el-card>
 
     <!-- 掌控板编程要放下积木区和场景，右侧工具栏挪到下面 -->
@@ -68,6 +69,7 @@ import { api, errMsg } from '../../api/client'
 import { pageTypes } from '../../modules/pageTypes'
 import { closedFeatures, studentTools } from '../../modules/consoleTabs'
 import PageContent from '../../components/PageContent.vue'
+import ClassroomAiQuestion from '../../components/ClassroomAiQuestion.vue'
 
 const route = useRoute()
 const id = Number(route.params.id)
@@ -163,7 +165,7 @@ onBeforeUnmount(() => { window.clearInterval(timer); window.clearInterval(hbTime
 .bar-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .course { font-size: 18px; font-weight: 600; margin-right: 10px; }
 .meta { color: var(--el-text-color-secondary); font-size: 13px; margin-right: 8px; }
-.body { display: grid; grid-template-columns: 220px 1fr 300px; gap: 12px; align-items: start; }
+.body { display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
 .nav-item { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 8px; cursor: pointer; }
 .nav-item:hover { background: var(--el-fill-color-light); }
 .nav-item.active { background: var(--el-color-primary-light-9); color: var(--el-color-primary); }
@@ -177,13 +179,13 @@ onBeforeUnmount(() => { window.clearInterval(timer); window.clearInterval(hbTime
 .pager .el-button { max-width: 100%; white-space: normal; height: auto; min-height: 36px; text-align: left; line-height: 1.4; }
 .pager-type { opacity: .8; font-size: 12px; }
 /* 两栏时右侧工具栏排到下一行；左边“学习环节”占满两行，固定在屏幕上时不会盖住工具栏 */
-.body.wide { grid-template-columns: 200px 1fr; }
+.body.wide { grid-template-columns: 200px minmax(0, 1fr); }
 .body.wide .nav { grid-row: span 2; }
 .body.wide .tools { grid-column: 2; }
 /* 左边“学习环节”跟着屏幕走：页面再长也能直接点到别的环节 */
 @media (min-width: 761px) {
   .nav { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
 }
-@media (max-width: 1200px) { .body { grid-template-columns: 200px 1fr; } .nav { grid-row: span 2; } .tools { grid-column: 2; } }
-@media (max-width: 760px) { .body { grid-template-columns: 1fr; } .nav { grid-row: auto; } .tools { grid-column: auto; } .pager .grow { display: none; } .pager .el-button { width: 100%; margin-left: 0; } }
+@media (max-width: 1200px) { .body { grid-template-columns: 200px minmax(0, 1fr); } .nav { grid-row: span 2; } .tools { grid-column: 2; } }
+@media (max-width: 760px) { .body, .body.wide { grid-template-columns: minmax(0, 1fr); } .nav, .body.wide .nav { grid-row: auto; } .tools, .body.wide .tools { grid-column: auto; } .pager .grow { display: none; } .pager .el-button { width: 100%; margin-left: 0; } }
 </style>

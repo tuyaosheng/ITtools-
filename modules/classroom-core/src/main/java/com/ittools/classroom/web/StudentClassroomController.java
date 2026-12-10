@@ -36,7 +36,9 @@ public class StudentClassroomController {
 
     @GetMapping("/lessons/{id}/pages")
     public ApiResponse<List<Map<String, Object>>> pages(@PathVariable Long id) {
-        return ApiResponse.ok(lessons.studentPages(CurrentUser.id(), id));
+        List<Map<String, Object>> pages = lessons.studentPages(CurrentUser.id(), id);
+        pages.removeIf(page -> Boolean.TRUE.equals(page.get("sidebarOnly")));
+        return ApiResponse.ok(pages);
     }
 
     @GetMapping("/lessons/{id}/pages/{pageId}")

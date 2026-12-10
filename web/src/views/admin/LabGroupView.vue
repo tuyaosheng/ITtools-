@@ -25,9 +25,7 @@
         <div class="card-head">
           <span>机位分组{{ current ? ' · ' + current.name : '' }}</span>
           <div v-if="current" class="ops">
-            每组
-            <el-input-number v-model="autoSize" :min="1" :max="20" size="small" />
-            台
+            <div class="ops-size">每组 <el-input-number v-model="autoSize" aria-label="每组机位数" :min="1" :max="20" size="small" /> 台</div>
             <el-button size="small" @click="autoGroup">自动分组</el-button>
             <el-button size="small" type="primary" @click="save">保存</el-button>
           </div>
@@ -39,9 +37,9 @@
           <el-tag v-for="g in groupSummary" :key="g.no" class="tag">第 {{ g.no }} 组：{{ g.count }} 台</el-tag>
         </div>
         <el-table :data="members" stripe max-height="560">
-          <el-table-column prop="pcName" label="计算机名" />
-          <el-table-column prop="ipAddress" label="IP地址" />
-          <el-table-column label="组号" width="180">
+          <el-table-column prop="pcName" label="计算机名" min-width="140" show-overflow-tooltip />
+          <el-table-column prop="ipAddress" label="IP地址" min-width="156" class-name="ip-cell" />
+          <el-table-column label="组号" width="160">
             <template #default="{ row }: { row: any }">
               <el-input-number v-model="row.groupNo" :min="1" :max="50" size="small" controls-position="right" />
             </template>
@@ -132,9 +130,13 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.page-grid { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; }
+.page-grid { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 16px; align-items: start; }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.ops { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.ops { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.ops-size { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ops-size :deep(.el-input-number) { width: 6.5rem; }
+.ops :deep(.el-button) { margin-left: 0; }
+:deep(.ip-cell .cell) { white-space: nowrap; }
 .item { padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 6px; }
 .item:hover { background: var(--el-fill-color-light); }
 .item.active { border-color: var(--el-color-primary); background: var(--el-color-primary-light-9); }
@@ -142,5 +144,5 @@ onMounted(async () => {
 .meta { font-size: 12px; color: var(--el-text-color-secondary); }
 .summary { margin-bottom: 12px; }
 .tag { margin: 0 6px 6px 0; }
-@media (max-width: 900px) { .page-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1050px) { .page-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

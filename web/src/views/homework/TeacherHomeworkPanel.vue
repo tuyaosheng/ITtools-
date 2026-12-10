@@ -23,6 +23,7 @@
       <el-input v-model="batchComment" size="small" placeholder="统一评语（可选）" class="w200" />
       <el-checkbox v-model="skipGraded" size="small">跳过已批阅的</el-checkbox>
       <el-button size="small" type="primary" @click="batchGrade">批量批阅</el-button>
+      <el-button size="small" :disabled="!selected.some(supportsAi)" @click="openAi(selected)">AI 批阅所选 Mind+ 作品</el-button>
     </div>
     <el-table :data="rows" size="small" stripe @selection-change="(v: any[]) => (selected = v)">
       <el-table-column type="selection" width="34" :selectable="(r: any) => !!r.id" />
@@ -63,10 +64,11 @@
         <template #default="{ row }: { row: any }">{{ row.teacherScore ?? '' }}<span v-if="row.rating" class="rating">{{ ratingLabel[row.rating] }}</span></template>
       </el-table-column>
       <el-table-column prop="teacherComment" label="评语" min-width="120" show-overflow-tooltip />
-      <el-table-column label="操作" width="190" fixed="right">
+      <el-table-column label="操作" width="245" fixed="right">
         <template #default="{ row }: { row: any }">
           <template v-if="row.id">
             <el-button link type="primary" @click="openGrade(row)">批阅</el-button>
+            <el-button v-if="supportsAi(row)" link type="primary" @click="openAi([row])">AI 批阅</el-button>
             <el-button v-if="!row.returned" link type="danger" @click="returnRedo(row)">发回</el-button>
             <el-button link :type="row.essence ? 'warning' : 'info'" @click="essence(row)">{{ row.essence ? '★精华' : '☆设精华' }}</el-button>
           </template>
@@ -75,6 +77,7 @@
     </el-table>
 
     <WorksCarousel v-model="carousel" :students="data.students" />
+    <TeacherAiReviews :key="`${lessonId}:${page.id}`" v-model="aiVisible" kind="mindplus" :entries="aiEntries" />
     <el-dialog v-model="gradeVisible" :title="`批阅：${grading?.studentName}`" width="520px" append-to-body>
       <el-form label-width="90px">
         <template v-if="data.rubric?.length">
@@ -125,6 +128,7 @@ import { api, errMsg } from '../../api/client'
 import { fmtTime } from '../../utils/format'
 import AutoDetail from './AutoDetail.vue'
 import WorksCarousel from './WorksCarousel.vue'
+import TeacherAiReviews from '../../components/TeacherAiReviews.vue'
 
 const props = defineProps<{ lessonId: number; page: any }>()
 const data = ref<any>(null)
@@ -137,6 +141,8 @@ const rating = ref('')
 const carousel = ref(false)
 const ratingLabel: Record<string, string> = { GOOD: '好评', OK: '中评', BAD: '差评' }
 const selected = ref<any[]>([])
+const aiVisible = ref(false)
+const aiEntries = ref<{ id: number; name: string; version: string }[]>([])
 const batchScore = ref<number | undefined>()
 const batchRating = ref('')
 const batchComment = ref('')
@@ -165,6 +171,13 @@ function autoClass(row: any) {
 }
 const rubricTotal = computed(() => Object.values(rubricScores).reduce((a, b) => a + (Number(b) || 0), 0))
 const base = () => `/teacher/homework/lessons/${props.lessonId}/pages/${props.page.id}`
+function supportsAi(row: any) { return !!row.id && /\.(mpcode|mp)$/i.test(row.fileName || '') }
+function openAi(works: any[]) {
+  aiEntries.value = works.filter(supportsAi).map(row => ({
+    id: row.id, name: row.studentName, version: `${row.submittedAt}:${row.autoDetail || ''}`
+  }))
+  aiVisible.value = true
+}
 // Mind+ / 平台图形化编程交的 .mpcode：在图形化编程里只读打开
 function viewBlocks(row: any) {
   const q = new URLSearchParams({ file: `/api/homework/submissions/${row.id}/file`, readonly: '1', title: `${row.studentName} 的作品` })

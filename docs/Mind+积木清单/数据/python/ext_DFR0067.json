@@ -1,0 +1,83 @@
+{
+ "name": "DHT",
+ "color": [
+  "#FF9F06",
+  null,
+  null
+ ],
+ "blocks": [
+  {
+   "opcode": "dhtInit",
+   "blockType": "command",
+   "text": "初始化温湿度传感器[Dht]型号[DhtMod] 引脚[Pin]",
+   "arguments": {
+    "DhtMod": {
+     "type": "string",
+     "menu": "dhtsInOrderMenu",
+     "defaultValue": "DHT11"
+    },
+    "Dht": {
+     "type": "string",
+     "defaultValue": "dht1"
+    },
+    "Pin": {
+     "type": "string",
+     "defaultValue": "pin1"
+    }
+   },
+   "code": "dht1 = DHT11(pin1)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Board)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 2)",
+     "addImport(from pinpong.board import DHT11)"
+    ]
+   }
+  },
+  {
+   "opcode": "readCelsius",
+   "blockType": "reporter",
+   "text": "[Dht]读取[Type]",
+   "arguments": {
+    "Dht": {
+     "type": "string",
+     "defaultValue": "dht1"
+    },
+    "Type": {
+     "type": "string",
+     "menu": "typesInOrderMenu",
+     "defaultValue": "Celsius"
+    }
+   },
+   "code": "dht1.temp_c()",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  }
+ ],
+ "menus": {
+  "dhtsInOrderMenu": [
+   "DHT11",
+   "DHT22"
+  ],
+  "typesInOrderMenu": [
+   {
+    "text": "温度(℃)",
+    "value": "Celsius"
+   },
+   {
+    "text": "湿度(%rh)",
+    "value": "HUM"
+   }
+  ]
+ },
+ "extraPrims": [
+  "runtime"
+ ]
+}

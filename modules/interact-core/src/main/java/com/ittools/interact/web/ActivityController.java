@@ -3,6 +3,7 @@ package com.ittools.interact.web;
 import com.ittools.interact.service.ActivityService;
 import com.ittools.platform.security.CurrentUser;
 import com.ittools.platform.web.ApiResponse;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
 
 /** 课堂调查、随机抽题、随机点名。 */
@@ -44,6 +46,26 @@ public class ActivityController {
     public ApiResponse<Map<String, Object>> teacherSurvey(@PathVariable Long lessonId, @PathVariable Long pageId,
                                                           @RequestParam(defaultValue = "CLASS") String scope) {
         return ApiResponse.ok(svc.teacherSurvey(CurrentUser.id(), lessonId, pageId, scope));
+    }
+
+    @GetMapping("/api/teacher/activity/lessons/{lessonId}/pages/{pageId}/survey-demo")
+    public ApiResponse<Map<String, Object>> surveyDemo(@PathVariable Long lessonId, @PathVariable Long pageId) {
+        return ApiResponse.ok(svc.surveyDemo(CurrentUser.id(), lessonId, pageId, null));
+    }
+
+    @PutMapping("/api/teacher/activity/lessons/{lessonId}/pages/{pageId}/survey-demo")
+    public ApiResponse<Map<String, Object>> checkSurveyDemo(@PathVariable Long lessonId, @PathVariable Long pageId,
+                                                             @RequestBody Map<String, Object> answers) {
+        return ApiResponse.ok(svc.surveyDemo(CurrentUser.id(), lessonId, pageId, answers));
+    }
+
+    @PutMapping("/api/teacher/activity/lessons/{lessonId}/pages/{pageId}/survey/wall/{wallId}")
+    public ApiResponse<Map<String, Object>> setSurveyWallHidden(@PathVariable Long lessonId, @PathVariable Long pageId,
+                                                                @PathVariable Long wallId, @RequestBody Map<String, Object> body) {
+        Object hidden = body.get("hidden");
+        if (!(hidden instanceof Boolean)) throw new IllegalArgumentException("缺少弹幕显示状态");
+        svc.setSurveyWallHidden(CurrentUser.id(), lessonId, pageId, wallId, (Boolean) hidden);
+        return ApiResponse.ok(svc.teacherSurvey(CurrentUser.id(), lessonId, pageId, "CLASS"));
     }
 
     @GetMapping("/api/teacher/activity/lessons/{lessonId}/pages/{pageId}/take")
@@ -81,6 +103,23 @@ public class ActivityController {
         @SuppressWarnings("unchecked") Map<String, Object> answers = a instanceof Map ? (Map<String, Object>) a : null;
         svc.submitSurvey(CurrentUser.id(), lessonId, pageId, answers);
         return ApiResponse.ok(svc.studentSurvey(CurrentUser.id(), lessonId, pageId));
+    }
+
+    @GetMapping("/api/student/activity/lessons/{lessonId}/pages/{pageId}/survey/wall")
+    public ApiResponse<List<Map<String, Object>>> studentSurveyWall(@PathVariable Long lessonId, @PathVariable Long pageId) {
+        return ApiResponse.ok(svc.studentSurveyWall(CurrentUser.id(), lessonId, pageId));
+    }
+
+    @PutMapping("/api/student/activity/lessons/{lessonId}/pages/{pageId}/survey/wall/{wallId}/like")
+    public ApiResponse<Void> likeSurveyWall(@PathVariable Long lessonId, @PathVariable Long pageId, @PathVariable Long wallId) {
+        svc.likeSurveyWall(CurrentUser.id(), lessonId, pageId, wallId);
+        return ApiResponse.ok(null);
+    }
+
+    @DeleteMapping("/api/student/activity/lessons/{lessonId}/pages/{pageId}/survey/wall/{wallId}/like")
+    public ApiResponse<Void> unlikeSurveyWall(@PathVariable Long lessonId, @PathVariable Long pageId, @PathVariable Long wallId) {
+        svc.unlikeSurveyWall(CurrentUser.id(), lessonId, pageId, wallId);
+        return ApiResponse.ok(null);
     }
 
     @GetMapping("/api/student/activity/lessons/{lessonId}/pages/{pageId}/take")

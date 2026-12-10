@@ -4,25 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>图形化编程 · 掌控板</title>
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=20261210-rule-builder">
 </head>
 <body>
 <div id="app">
+  <div id="workResult" class="work-result" role="status" hidden>
+    <strong id="workScore"></strong>
+    <span id="submitState"></span>
+  </div>
   <header class="bar">
-    <div class="brand">图形化编程<span class="dev">掌控板</span></div>
+    <div class="brand">图形化编程<select id="boardSel" class="board-sel" title="选择主板（换主板会换成新主板的空白程序，现在的程序可以先另存为）"><option value="handpy">掌控板</option><option value="unihiker">行空板 M10</option></select></div>
     <div class="menu">
       <button id="btnNew" title="新建项目">新建</button>
       <button id="btnOpen" title="打开电脑里的 .mpcode 文件（Mind+ 做的也行）">打开</button>
       <button id="btnSaveAs" title="把程序保存到电脑（.mpcode，Mind+ 也能打开）">另存为</button>
+      <button id="btnExtensions" type="button">扩展</button>
+      <button id="btnUndo" type="button" title="撤销上一步积木编辑（Ctrl+Z / ⌘Z）" aria-keyshortcuts="Control+Z Meta+Z" disabled>撤销</button>
+      <button id="btnRedo" type="button" title="重做上一次撤销（Ctrl+Y / Ctrl+Shift+Z / ⌘⇧Z）" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" disabled>重做</button>
       <input id="fileInput" type="file" accept=".mpcode,.mp,.sb3,.json" hidden>
     </div>
     <div class="grow"></div>
     <div id="ctxInfo" class="ctx"></div>
     <div class="device">
-      <select id="upMode" title="上传方式：Mind+ 方式要在这台电脑上打开“掌控板助手”，用 Mind+ 的编译工具，和 Mind+ 上传模式一样；MicroPython 方式要先给板子刷 MicroPython 固件">
+      <select id="upMode" title="运行方式：模拟运行不用板子，程序在电脑里跑，结果显示在右边的虚拟掌控板上；Mind+ 方式要在这台电脑上打开“掌控板助手”，用 Mind+ 的编译工具，和 Mind+ 上传模式一样；MicroPython 方式要先给板子刷 MicroPython 固件">
         <option value="mindplus">Mind+ 方式（本机编译）</option>
         <option value="mpy">MicroPython 方式</option>
         <option value="auto">自动（有助手用 Mind+）</option>
+        <option value="sim">模拟运行（没有实物）</option>
       </select>
       <span id="devState" class="state off">未连接设备</span>
       <button id="btnConnect" class="primary">连接设备</button>
@@ -30,6 +38,7 @@
     </div>
     <div class="menu right">
       <span id="saveState" class="save-state"></span>
+      <button id="btnUseRfidUid" class="primary" hidden>填入实验一的卡号</button>
       <button id="btnSubmit" class="submit" hidden>提交作品</button>
       <button id="btnCode" class="toggle on" title="显示 / 隐藏 代码区">代码区</button>
       <button id="btnSerial" class="toggle" title="显示 / 隐藏 掌控板输出">串口</button>
@@ -43,11 +52,32 @@
       <pre id="code"></pre>
       <div id="warn" class="warn" hidden></div>
     </aside>
+    <aside id="simPane" class="sim-pane" hidden></aside>
   </main>
   <section id="serialPane" class="serial-pane" hidden>
-    <div class="pane-head">掌控板输出 <button id="btnClear" class="mini">清空</button>
+    <div class="pane-head">
+      <span id="outTitle">掌控板输出</span>
+      <span class="serial-setting"><label for="serialFontSize">字号</label>
+        <select id="serialFontSize">
+          <option value="14">14 px</option>
+          <option value="16" selected>16 px</option>
+          <option value="18">18 px</option>
+          <option value="20">20 px</option>
+          <option value="24">24 px</option>
+        </select>
+      </span>
+      <span class="serial-setting"><label for="serialHeight">高度</label>
+        <select id="serialHeight">
+          <option value="180">紧凑</option>
+          <option value="270" selected>标准</option>
+          <option value="360">加高</option>
+          <option value="480">更高</option>
+        </select>
+      </span>
+      <button id="btnClear" class="mini">清空</button>
       <span class="grow"></span>
-      <input id="serialInput" placeholder="发送给掌控板（回车）"></div>
+      <input id="serialInput" placeholder="发送给掌控板（回车）">
+    </div>
     <pre id="serialOut"></pre>
   </section>
 </div>
@@ -62,7 +92,7 @@
 <div id="toast" class="toast" hidden></div>
 
 <!-- scratch-blocks（Apache-2.0）：和 Mind+ 同一套积木渲染 -->
-<script src="vendor/scratch-blocks/blockly_compressed_vertical.js"></script>
+<script src="vendor/scratch-blocks/blockly_compressed_vertical.js?v=20261207-rfid"></script>
 <script src="vendor/scratch-blocks/blocks_compressed.js"></script>
 <script src="vendor/scratch-blocks/blocks_compressed_vertical.js"></script>
 <script src="vendor/scratch-blocks/msg/messages.js"></script>
@@ -70,13 +100,19 @@
 <!-- 掌控板串口（WebSerial），和“掌控板编程”页共用 -->
 <script src="/mpython/mpl/serial.js"></script>
 <script src="js/spec.js"></script>
-<script src="js/blocks.js"></script>
-<script src="js/toolbox.js"></script>
+<script src="js/spec_py.js?v=20261207-rfid"></script>
+<script src="js/board.js"></script>
+<script src="js/blocks.js?v=20261210-dict-rect"></script>
+<script src="js/toolbox.js?v=20261207-collections"></script>
 <script src="js/codegen.js"></script>
+<script src="js/codegen_py.js?v=20261207-dict"></script>
 <script src="js/pinyin.js"></script>
 <script src="js/codegen_cpp.js"></script>
-<script src="js/project.js"></script>
+<script src="js/project.js?v=20261209-autosubmit"></script>
 <script src="js/flash.js"></script>
-<script src="js/app.js"></script>
+<script src="vendor/mqtt/mqtt.min.js"></script>
+<script src="js/sim/sim.js?v=20261207-rfid"></script>
+<script src="js/work-sync.js?v=20261209-autosubmit"></script>
+<script src="js/app.js?v=20261210-rule-builder"></script>
 </body>
 </html>

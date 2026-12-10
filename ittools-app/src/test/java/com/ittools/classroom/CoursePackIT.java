@@ -21,6 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CoursePackIT extends AbstractPostgresIT {
     @Autowired
     TestRestTemplate rest;
+    @Autowired
+    org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbc;
     @org.springframework.boot.test.web.server.LocalServerPort
     int port;
     final ObjectMapper om = new ObjectMapper();
@@ -158,5 +160,48 @@ class CoursePackIT extends AbstractPostgresIT {
         String newUrl = call(b, HttpMethod.GET, "/api/teacher/courseware/pages/" + p4.get("id").asLong(), null).get("url").asText();
         assertThat(newUrl).isNotEqualTo(slUrl).endsWith("/story.html");
         assertThat(rest.getForEntity(newUrl, String.class).getBody()).isEqualTo("<p>STORY-A</p>");
+    }
+
+    @Test
+    void copyCarriesMediaAndAdminRepair() throws Exception {
+        java.nio.charset.Charset utf8 = java.nio.charset.StandardCharsets.UTF_8;
+        HttpHeaders admin = session("{\"loginType\":\"ADMIN\",\"loginName\":\"admin\",\"password\":\"admin123\"}");
+        call(admin, HttpMethod.POST, "/api/admin/users", map("role", "TEACHER", "name", "共享老师", "loginName", "md_a", "password", "md-pass-1"));
+        call(admin, HttpMethod.POST, "/api/admin/users", map("role", "TEACHER", "name", "复制老师", "loginName", "md_b", "password", "md-pass-1"));
+        HttpHeaders a = session("{\"loginType\":\"TEACHER\",\"loginName\":\"md_a\",\"password\":\"md-pass-1\"}");
+        HttpHeaders b = session("{\"loginType\":\"TEACHER\",\"loginName\":\"md_b\",\"password\":\"md-pass-1\"}");
+
+        // 课程包带 media/ 与 {{媒体:文件名}} 引用：导入后媒体可访问
+        String courseJson = om.writeValueAsString(map("format", "ittools-course", "version", 1,
+                "course", map("name", "媒体课"), "pages", new Object[]{
+                        map("title", "任务单", "pageType", "TEXT", "studentVisible", true,
+                                "content", "<p><img src=\"{{媒体:实验图.png}}\" /></p>")}));
+        assertThat(upload(a, "/api/teacher/courses/import-pack",
+                zip(utf8, "course.json", courseJson, "media/实验图.png", "IMGDATA"), "媒体课.ittools.zip").getStatusCode()).isEqualTo(HttpStatus.OK);
+        ResponseEntity<String> mineA = rest.exchange("/api/teacher/courses", HttpMethod.GET, new HttpEntity<>(a), String.class);
+        long src = 0;
+        for (JsonNode x : om.readTree(mineA.getBody()).get("data")) {
+            if ("媒体课".equals(x.get("name").asText())) { src = x.get("id").asLong(); break; }
+        }
+        assertThat(src).as("导入的媒体课").isPositive();
+        assertThat(rest.exchange("/api/classroom/courses/" + src + "/media/实验图.png", HttpMethod.GET, new HttpEntity<>(a), String.class).getBody())
+                .isEqualTo("IMGDATA");
+
+        // 共享后另一位老师复制：媒体登记要跟着过去（v20261203-9 修复的问题）
+        call(a, HttpMethod.PUT, "/api/teacher/courses/" + src, map("name", "媒体课", "shared", true));
+        long copy = call(b, HttpMethod.POST, "/api/teacher/courses/" + src + "/copy", null).get("id").asLong();
+        assertThat(rest.exchange("/api/classroom/courses/" + copy + "/media/实验图.png", HttpMethod.GET, new HttpEntity<>(b), String.class).getBody())
+                .isEqualTo("IMGDATA");
+
+        // 模拟旧版复制（没有媒体登记）：媒体 404 → 应急修复后恢复
+        jdbc.update("DELETE FROM course_media WHERE course_id = :c", map("c", copy));
+        assertThat(rest.exchange("/api/classroom/courses/" + copy + "/media/实验图.png", HttpMethod.GET, new HttpEntity<>(b), String.class).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+        int repaired = call(admin, HttpMethod.POST, "/api/admin/tools/repair-course-media", null).asInt();
+        assertThat(repaired).isGreaterThanOrEqualTo(1);
+        assertThat(rest.exchange("/api/classroom/courses/" + copy + "/media/实验图.png", HttpMethod.GET, new HttpEntity<>(b), String.class).getBody())
+                .isEqualTo("IMGDATA");
+        // 已修复后再跑一遍：无事可修，返回 0
+        assertThat(call(admin, HttpMethod.POST, "/api/admin/tools/repair-course-media", null).asInt()).isEqualTo(0);
     }
 }

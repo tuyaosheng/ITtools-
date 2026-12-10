@@ -1,0 +1,130 @@
+{
+ "control_for_from_sequence": {
+  "SEQUENCE": "[]"
+ },
+ "dictionary_getValue": {
+  "KEY": "\"\""
+ },
+ "dictionary_setValue": {
+  "KEY": "\"\""
+ },
+ "dictionary_deleteKey": {
+  "KEY": "\"\""
+ },
+ "dictionary_isInclude": {
+  "KEY": "\"\""
+ },
+ "list_join": {
+  "SYMBOL": "\"\""
+ },
+ "list_split": {
+  "TEXT": "\"\"",
+  "SYMBOL": "\"\""
+ },
+ "list_tupleToList": {
+  "CONTENT": "()"
+ },
+ "data_list_caculate": {
+  "OPERAND1": "[]"
+ },
+ "data_binstr_to_int": {
+  "OPERAND1": "\"\""
+ },
+ "data_ascii_to_int": {
+  "OPERAND1": "\"\""
+ },
+ "data_str_to_int": {
+  "OPERAND1": "\"\""
+ },
+ "data_hexstr_to_bin": {
+  "OPERAND1": "\"\""
+ },
+ "data_str_to_base64": {
+  "OPERAND1": "\"\""
+ },
+ "data_base64_to_byte": {
+  "OPERAND1": "\"\""
+ },
+ "operator_caculate_result": {
+  "OPERAND1": "\"\""
+ },
+ "operator_lengthnew": {
+  "STRING": "\"\""
+ },
+ "operator_maxmin": {
+  "STRING": "\"\""
+ },
+ "pythonBase_print": {
+  "TEXT": "\"\""
+ },
+ "pythonBase_print_with_end": {
+  "TEXT": "\"\"",
+  "END": "\"\""
+ },
+ "pythonBase_input": {
+  "TEXT": "\"\""
+ },
+ "pythonBase_file_open": {
+  "Format": "\"\"",
+  "FileName": "\"\""
+ },
+ "pythonBase_file_open_b": {
+  "FileName": "\"\""
+ },
+ "pythonBase_file_write": {
+  "Value": "\"\""
+ },
+ "pythonBase_get_time_format_custom": {
+  "formatStr": "\"\""
+ },
+ "data_textsrobottwo": {
+  "LETTER": "\"\""
+ },
+ "data_textsrobotfour": {
+  "STRING1": "\"\"",
+  "STRING2": "\"\""
+ },
+ "data_textsrobotseven": {
+  "STRING1": "\"\""
+ },
+ "data_textsrobotsevenNew": {
+  "STRING1": "\"\"",
+  "STRING2": "\"\""
+ },
+ "data_stringToNum": {
+  "STRING": "\"\""
+ },
+ "data_stringToASCII": {
+  "STRING": "\"\""
+ },
+ "data_inputstring": {
+  "STRING1": "\"\""
+ },
+ "data_formatstring3": {
+  "STRING1": "\"\""
+ },
+ "data_text_numorletter": {
+  "STRING1": "\"\""
+ },
+ "data_text_length": {
+  "STRING1": "\"\""
+ },
+ "data_text_isnone": {
+  "STRING1": "\"\""
+ },
+ "data_text_upplow": {
+  "STRING1": "\"\""
+ },
+ "data_text_sides_space": {
+  "STRING1": "\"\""
+ },
+ "data_text_strtobyte": {
+  "STRING1": "\"\""
+ },
+ "data_text_parsejsonstr": {
+  "STRING1": "\"\""
+ },
+ "tuple_listToTulpe": {
+  "LIST": "[]"
+ }
+}

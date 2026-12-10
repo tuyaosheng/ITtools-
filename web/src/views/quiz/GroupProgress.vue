@@ -5,6 +5,7 @@
       <div v-if="!data.joined" class="tip">还没进课堂，先在“我的课堂”点“进入课堂”。</div>
       <div v-else-if="data.requireGroup && !data.groupNo" class="tip warn">还没进组：先到“选择小组”页加入小组。</div>
       <div v-if="data.open" class="tip ok">✔ 全部完成了</div>
+      <div v-else-if="data.groupLockPending" class="tip warn">等待老师确认分组，确认后开始按组判定开网。</div>
       <div v-else-if="data.requireGroup && data.groupNo" class="tip">{{ data.groupLabel || `第 ${data.groupNo} 组` }}：要全组每个人都完成</div>
       <div v-if="data.requirePair && data.pair && !data.open" class="tip">要和搭档组一起完成：{{ data.pair.partners.map((p: any) => p.label).join('、') }}</div>
 
@@ -23,7 +24,7 @@
             <template v-if="m.quizTried">{{ m.quizScore ?? 0 }} 分，没达到 {{ data.passScore }} 分</template>
             <template v-else>还没做</template>
           </li>
-          <li v-for="t in m.missingItems" :key="t.title">{{ t.title }}：{{ t.type === 'SURVEY' ? '还没提交' : '还没交，或者分数不够' }}</li>
+          <li v-for="t in m.missingItems" :key="t.title">{{ t.title }}：{{ t.type === 'SURVEY' ? '还未提交或还有错题' : '还没交，或者分数不够' }}</li>
         </ul>
       </div>
       <!-- 配对的搭档组：一组没完成时，另一组能看到对方还差什么 -->

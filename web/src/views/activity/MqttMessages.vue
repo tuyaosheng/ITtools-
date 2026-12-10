@@ -17,6 +17,12 @@
         <el-input v-model="sendText" size="small" placeholder="消息内容" class="w200" @keyup.enter="send" />
         <el-button size="small" type="primary" :disabled="!sendDevice || !data.project" @click="send">从网页发送</el-button>
       </div>
+      <div v-if="canSendGroup" class="ops">
+        <el-input v-model="sendText" size="small" maxlength="120" placeholder="输入测试消息，例如 hello 或 open" class="w240" @keyup.enter="sendGroup()" />
+        <el-button size="small" :disabled="!data.running || !data.myDevice || !sendText.trim() || sendingGroup" @click="sendGroup()">发送到本组</el-button>
+        <el-button v-for="payload in quickPayloads" :key="payload" size="small" type="primary" :loading="sendingGroup" :disabled="!data.running || !data.myDevice"
+          @click="sendGroup(payload)">一键发送 {{ payload }}</el-button>
+      </div>
     </div>
     <el-empty v-if="data && !data.devices.length" :image-size="60"
       :description="teacher ? '还没有设备发来消息' : '还没有设备发来消息。程序上传到掌控板后，过几秒这里会自动出现'" />
@@ -42,6 +48,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { readMqttPage } from '../../utils/mqttPage'
 
 const props = defineProps<{ lessonId?: number | string, lesson?: any, page?: any }>()
 const route = useRoute()
@@ -50,6 +57,10 @@ const lid = computed(() => props.lessonId ?? props.lesson?.id)
 const data = ref<any>(null)
 const sendDevice = ref('')
 const sendText = ref('')
+const sendingGroup = ref(false)
+const mqttPage = computed(() => readMqttPage(String(props.page?.content ?? '')))
+const canSendGroup = computed(() => !teacher.value && mqttPage.value.enabled)
+const quickPayloads = computed(() => mqttPage.value.payloads)
 let timer: any = null
 
 const sorted = computed(() => {
@@ -97,6 +108,22 @@ async function send() {
   }
 }
 
+async function sendGroup(preset?: string) {
+  const payload = (preset ?? sendText.value).trim()
+  if (!canSendGroup.value || sendingGroup.value || !data.value?.running || !data.value?.myDevice || !payload) return
+  sendingGroup.value = true
+  try {
+    await api.post(`/student/lessons/${lid.value}/mqtt/pages/${props.page.id}/publish`, { payload })
+    if (preset === undefined && sendText.value.trim() === payload) sendText.value = ''
+    ElMessage.success('已发送到本组')
+    await load()
+  } catch (err) {
+    ElMessage.error(errMsg(err))
+  } finally {
+    sendingGroup.value = false
+  }
+}
+
 onMounted(() => { load(); timer = setInterval(load, 3000) })
 onBeforeUnmount(() => clearInterval(timer))
 </script>
@@ -110,6 +137,7 @@ onBeforeUnmount(() => clearInterval(timer))
 .ops { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
 .w110 { width: 110px; }
 .w200 { width: 200px; }
+.w240 { width: 240px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 .dev { border: 1px solid var(--el-border-color-lighter); border-radius: 8px; padding: 8px 10px; background: var(--el-bg-color); }
 .dev.mine { border-color: var(--el-color-success); box-shadow: 0 0 0 2px var(--el-color-success-light-7); }

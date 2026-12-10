@@ -1,0 +1,65 @@
+{
+ "name": "舵机",
+ "color": [
+  "#9F32F1",
+  null,
+  null
+ ],
+ "blocks": [
+  {
+   "opcode": "servoInit",
+   "blockType": "command",
+   "text": "舵机[Servo] 初始化引脚[Pin]",
+   "arguments": {
+    "Servo": {
+     "type": "string",
+     "defaultValue": "servo1"
+    },
+    "Pin": {
+     "type": "string",
+     "defaultValue": "pin1"
+    }
+   },
+   "code": "servo1 = Servo(pin1)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": [
+     "addImport(from pinpong.board import Servo)",
+     "addImport(from pinpong.board import Board)",
+     "addInit(defaultBoardSensorImport, Board().begin(), 2)"
+    ]
+   }
+  },
+  {
+   "opcode": "setServo",
+   "blockType": "command",
+   "text": "舵机[Servo]转动到[Deg]度位置",
+   "arguments": {
+    "Servo": {
+     "type": "string",
+     "defaultValue": "servo1"
+    },
+    "Deg": {
+     "type": "angle",
+     "inputParams": {
+      "edge": 180
+     },
+     "defaultValue": 90
+    }
+   },
+   "code": "servo1.write_angle(90)",
+   "gen": {
+    "inc": [],
+    "setup": [],
+    "decl": [],
+    "other": []
+   }
+  }
+ ],
+ "menus": {},
+ "extraPrims": [
+  "runtime"
+ ]
+}

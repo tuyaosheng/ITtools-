@@ -36,6 +36,11 @@ class NetGateProgramsIT extends AbstractPostgresIT {
         HttpServer srv = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         srv.createContext("/", ex -> {
             String path = ex.getRequestURI().getPath();
+            if (path.endsWith("/whitelist_ip")) {
+                ex.sendResponseHeaders(404, -1);
+                ex.close();
+                return;
+            }
             if (path.endsWith("/enable_ip")) netState = "normal";
             if (path.endsWith("/disable_ip")) netState = "blocked";
             byte[] b = ("{\"ok\":true,\"agents\":[{\"ip\":\"127.0.0.1\",\"hostname\":\"pc\",\"is_online\":true,\"net_state\":\"" + netState + "\"}]}")
@@ -125,6 +130,10 @@ class NetGateProgramsIT extends AbstractPostgresIT {
             long hw1 = call(t, HttpMethod.POST, pages, map("title", "程序一", "pageType", "HOMEWORK", "studentVisible", true)).get("id").asLong();
             long hw2 = call(t, HttpMethod.POST, pages, map("title", "程序二", "pageType", "HOMEWORK", "studentVisible", true)).get("id").asLong();
             long quiz = call(t, HttpMethod.POST, pages, map("title", "习题", "pageType", "QUIZ", "studentVisible", true, "refId", paper)).get("id").asLong();
+            long sheet = call(t, HttpMethod.POST, pages, map("title", "课堂任务单", "pageType", "SURVEY", "studentVisible", true)).get("id").asLong();
+            call(t, HttpMethod.PUT, "/api/teacher/activity/pages/" + sheet + "/survey",
+                    map("items", new Object[]{map("id", "check", "qtype", "JUDGE", "stem", "是否相等", "answer", "T"),
+                            map("id", "reflection", "qtype", "FILL", "stem", "写一句观察")}));
             Object[] rules = {map("type", "TEXT_CONTAINS", "param1", "搭好了", "score", 100)};
             call(t, HttpMethod.PUT, "/api/teacher/grading/pages/" + hw1 + "/rules", map("rules", rules));
             call(t, HttpMethod.PUT, "/api/teacher/grading/pages/" + hw2 + "/rules", map("rules", rules));
@@ -203,6 +212,17 @@ class NetGateProgramsIT extends AbstractPostgresIT {
             call(t, HttpMethod.PUT, gate, map("pageId", quiz, "passScore", 5, "maxTries", 3, "pageIds", new long[]{}, "homeworkPass", 100));
             awaitNet("normal");
             assertThat(call(t, HttpMethod.GET, gate, null).get("rule").get("pages").size()).isEqualTo(0);
+            assertThat(row(t, gate).get("state").asText()).isEqualTo("PASS");
+
+            // 测验达标后，带答案的任务单答错仍断网。无参考答案的题只需作答。
+            String survey = "/api/student/activity/lessons/" + lesson + "/pages/" + sheet + "/survey";
+            call(t, HttpMethod.PUT, gate, map("pageId", quiz, "passScore", 5, "maxTries", 3, "pageIds", new long[]{sheet}));
+            awaitNet("blocked");
+            call(s, HttpMethod.PUT, survey, map("answers", map("check", "F", "reflection", "观察变化")));
+            assertThat(row(t, gate).get("state").asText()).isEqualTo("SHEET");
+            assertThat(netState).isEqualTo("blocked");
+            call(s, HttpMethod.PUT, survey, map("answers", map("check", "T", "reflection", "观察变化")));
+            awaitNet("normal");
             assertThat(row(t, gate).get("state").asText()).isEqualTo("PASS");
         } finally {
             ctr.stop(0);

@@ -15,6 +15,22 @@
               <el-switch :model-value="featureOn(f.key)" size="small" inline-prompt active-text="开" inactive-text="关"
                 @change="(v: any) => setFeature(f.key, !!v)" />
             </span>
+            <span class="feat-item">
+              图形化编程
+              <el-select :model-value="lesson.mpRunMode || 'DEFAULT'" size="small" class="w150" @change="setMpRunMode">
+                <el-option label="跟系统设置" value="DEFAULT" />
+                <el-option label="使用实物（按实验主板）" value="HARDWARE" />
+                <el-option label="没有实物（模拟运行）" value="SIM" />
+              </el-select>
+              <Hint>学生打开每个实验时会采用这节课的默认运行方式。用实物时，编辑器按实验主板运行程序。需要虚拟设备时可在编辑器里切到模拟运行。</Hint>
+            </span>
+            <span class="feat-item">
+              字典手填内容
+              <el-checkbox :model-value="lesson.mpDictionaryKeysText" :disabled="savingDictionaryInput"
+                @change="(value: unknown) => setDictionaryInput('mpDictionaryKeysText', value === true)">键按字符串</el-checkbox>
+              <el-checkbox :model-value="lesson.mpDictionaryValuesText" :disabled="savingDictionaryInput"
+                @change="(value: unknown) => setDictionaryInput('mpDictionaryValuesText', value === true)">值按字符串</el-checkbox>
+            </span>
           </div>
         </div>
         <div class="stats">
@@ -31,23 +47,22 @@
     <el-card shadow="never">
       <el-tabs v-model="tab">
         <el-tab-pane label="学生与考勤" name="students">
+          <div class="tab-ops">
+            <el-input v-model="kw" clearable placeholder="搜索姓名 / 学号" aria-label="搜索姓名或学号" class="w180" />
+            <el-select v-model="studentFilter" aria-label="筛选学生状态" class="w180">
+              <el-option v-for="f in studentFilters" :key="f.key" :value="f.key" :label="`${f.label}（${f.count}）`" />
+            </el-select>
+          </div>
           <div v-if="!isMobile" class="tab-ops">
             <el-select v-model="groupModelId" clearable placeholder="不分组" size="small" class="w180">
               <el-option v-for="g in groupModels" :key="g.id" :label="g.name" :value="g.id" />
             </el-select>
             <el-button size="small" @click="loadGroups">按机位重新分组</el-button>
             <el-button size="small" @click="refresh">刷新</el-button>
-            
           </div>
           <!-- 手机：卡片列表，便于上课时快速评价 -->
           <div v-if="isMobile" class="m-list">
-            <el-input v-model="kw" clearable placeholder="搜索姓名 / 学号" size="large" class="m-search" />
-            <div class="m-filter">
-              <span v-for="f in mFilters" :key="f.key" class="m-chip" :class="{ on: mFilter === f.key }" @click="mFilter = f.key">
-                {{ f.label }} {{ f.count }}
-              </span>
-            </div>
-            <div v-for="row in mRows" :key="row.studentId" class="m-card" :class="'st-' + (row.status || 'NONE')">
+            <div v-for="row in filteredStudents" :key="row.studentId" class="m-card" :class="'st-' + (row.status || 'NONE')">
               <div class="m-top">
                 <UserAvatar :user-id="row.hasAvatar ? row.studentId : undefined" :name="row.name" :size="34" />
                 <div class="m-who">
@@ -69,6 +84,8 @@
                   </template>
                 </el-dropdown>
               </div>
+              <ParticipationActions :student="row" :busy="participationPending.has(row.studentId)"
+                @record="kind => recordParticipation(row.studentId, kind)" @undo="recordId => undoParticipation(row.studentId, recordId)" />
               <div class="m-score">
                 <el-input-number :model-value="row.score" :min="0" :max="100" :step="5" size="default" class="m-num" placeholder="得分"
                   @change="(v: number) => patch(row, { score: v })" />
@@ -87,9 +104,9 @@
                 </template>
               </el-input>
             </div>
-            <el-empty v-if="!mRows.length" description="没有符合的学生" :image-size="60" />
+            <el-empty v-if="!filteredStudents.length" description="没有符合的学生" :image-size="60" />
           </div>
-          <el-table v-else :data="attendance" size="small" stripe>
+          <el-table v-else :data="filteredStudents" size="small" stripe empty-text="没有符合的学生">
             <el-table-column prop="studentNo" label="班内学号" width="84" />
             <el-table-column prop="name" label="姓名" width="90" />
             <el-table-column label="考勤" width="130">
@@ -110,6 +127,12 @@
                 <el-input-number :model-value="row.groupNo" :min="0" :max="50" size="small" controls-position="right"
                   class="w90" @change="(v: number) => patch(row, { groupNo: v })" />
                 <div v-if="row.groupLabel && row.groupLabel !== `第${row.groupNo}组`" class="muted">{{ row.groupLabel }}</div>
+              </template>
+            </el-table-column>
+            <el-table-column label="课堂参与" width="200">
+              <template #default="{ row }: { row: any }">
+                <ParticipationActions :student="row" :busy="participationPending.has(row.studentId)"
+                  @record="kind => recordParticipation(row.studentId, kind)" @undo="recordId => undoParticipation(row.studentId, recordId)" />
               </template>
             </el-table-column>
             <el-table-column label="课堂得分" width="120">
@@ -164,9 +187,12 @@
               <template v-for="r in seatMap.room.rows" :key="'r' + r">
                 <template v-for="c in seatMap.room.cols" :key="`${r}-${c}`">
                   <div v-if="seatAt(r, c)" class="seat" :class="seatClass(seatAt(r, c))"
-                    :title="`${seatAt(r, c).pcName}  IP ${seatAt(r, c).ipAddress}  第${r}排第${c}列`"
+                    :title="`${seatAt(r, c).pcName}  IP ${seatAt(r, c).ipAddress}`"
                     @click="toggleSel(seatAt(r, c))">
-                    <div class="no"><span>{{ r }}-{{ c }}</span><span>{{ ipTail(seatAt(r, c)) }}</span></div>
+                    <div class="no">
+                      <span>{{ studentAt(seatAt(r, c).pcName)?.studentNo ?? '' }}</span>
+                      <span>{{ ipTail(seatAt(r, c)) }}</span>
+                    </div>
                     <template v-if="studentAt(seatAt(r, c).pcName)">
                       <div class="who">
                         <UserAvatar :user-id="studentAt(seatAt(r, c).pcName).hasAvatar ? studentAt(seatAt(r, c).pcName).studentId : undefined"
@@ -226,11 +252,11 @@
         <el-tab-pane label="课堂页面" name="pages">
           <div class="pages-layout">
             <div class="page-list">
-              <div v-for="(p, i) in lesson.pages" :key="p.id" class="page-row" :class="{ active: p.id === currentPage?.id }" @click="openPage(p)">
+              <div v-for="(p, i) in consolePages" :key="p.id" class="page-row" :class="{ active: p.id === currentPage?.id }" @click="openPage(p)">
                 <span class="seq">{{ i + 1 }}</span>
                 <div class="pinfo">
                   <div>{{ p.title }}</div>
-                  <div class="muted">{{ pageTypes[p.pageType]?.label }}</div>
+                  <div class="muted">{{ pageTypes[p.pageType]?.label }}<span v-if="p.sidebarOnly"> · 仅侧栏</span></div>
                 </div>
                 <el-switch :model-value="p.open" size="small" inline-prompt active-text="开" inactive-text="关"
                   @click.stop @change="(v: boolean) => togglePage(p, v)" />
@@ -240,16 +266,35 @@
               <el-empty v-if="!currentPage" description="选择左侧页面" />
               <template v-else>
                 <h3>{{ currentPage.title }}</h3>
-                <PageContent :page="currentPage" />
-                <component :is="pageTypes[currentPage.pageType]?.teacher" v-if="pageTypes[currentPage.pageType]?.teacher"
-                  :lesson-id="lesson.id" :page="currentPage" :lesson="lesson" />
+                <div v-if="demoConfig?.blockEditor" class="demo-bar">
+                  <el-radio-group v-model="showDemo" size="small">
+                    <el-radio-button :value="false">教师看板</el-radio-button>
+                    <el-radio-button :value="true">学生视角演示</el-radio-button>
+                  </el-radio-group>
+                  <el-button v-if="showDemo" size="small" @click="demoRevision++">重置演示</el-button>
+                  <el-button v-if="showDemo" size="small" @click="demoPanel?.requestFullscreen()">全屏</el-button>
+                </div>
+                <div v-if="showDemo" ref="demoPanel" class="demo-panel">
+                  <iframe :key="demoRevision" :src="`/mpblocks/index.html?demoPage=${currentPage.id}&extensions=${encodeURIComponent(lesson.mpExtensions || '')}&dictionaryKeysText=${lesson.mpDictionaryKeysText ? 1 : 0}&dictionaryValuesText=${lesson.mpDictionaryValuesText ? 1 : 0}`"
+                    title="学生视角模拟演示" />
+                  <aside v-if="demoGuide" class="demo-guide"><strong>{{ demoGuide.title }}</strong><PageContent :page="demoGuide" /></aside>
+                </div>
+                <template v-else>
+                  <PageContent v-if="!isSlides(currentPage)" :page="currentPage" />
+                  <component :is="pageTypes[currentPage.pageType]?.teacher" v-if="pageTypes[currentPage.pageType]?.teacher"
+                    :lesson-id="lesson.id" :page="currentPage" :lesson="lesson" />
+                </template>
               </template>
+              <div v-for="page in slidePages" v-show="currentPage?.id === page.id && !showDemo"
+                :key="page.id" class="retained-slides">
+                <PageContent :page="page" />
+              </div>
             </div>
           </div>
         </el-tab-pane>
 
         <el-tab-pane v-for="t in consoleTabs" :key="t.name" :label="t.label" :name="t.name" lazy>
-          <component :is="t.component" :lesson="lesson" />
+          <component v-if="t.name !== 'scores' || tab === 'scores'" :is="t.component" :lesson="lesson" />
         </el-tab-pane>
       </el-tabs>
     </el-card>
@@ -259,7 +304,8 @@
 <script setup lang="ts">
 import UserAvatar from '../../components/UserAvatar.vue'
 import Hint from '../../components/Hint.vue'
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import ParticipationActions from './ParticipationActions.vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, errMsg } from '../../api/client'
@@ -274,35 +320,49 @@ const router = useRouter()
 const id = Number(route.params.id)
 const lesson = ref<any>(null)
 const attendance = ref<any[]>([])
+let attendanceRequest = 0
+const participationPending = reactive(new Set<number>())
 const seatMap = ref<any>(null)
 const groupModels = ref<any[]>([])
 const groupModelId = ref<number | undefined>()
 const tab = ref('students')
 const currentPage = ref<any>(null)
+const consolePages = computed(() => (lesson.value?.pages || []).filter((page: any) => !page.sidebarOnly || page.pageType === 'SURVEY' || page.pageType === 'QUIZ'))
+const slidePages = ref<any[]>([])
+function isSlides(page: any) {
+  return /\.(pptx?|ppsx?)$/i.test(page.fileName || '')
+}
+watch([currentPage, tab], () => {
+  document.querySelectorAll<HTMLVideoElement>('.retained-slides video').forEach(video => video.pause())
+})
+const demoConfig = ref<any>(null)
+const demoGuide = ref<any>(null)
+const showDemo = ref(false)
+const demoRevision = ref(0)
+const demoPanel = ref<HTMLElement>()
+let pageRequest = 0
 let timer: number | undefined
 
-// ---- 手机端课堂评价 ----
 const isMobile = useIsMobile()
 const kw = ref('')
-const mFilter = ref('ALL')
+const studentFilter = ref('ALL')
 const quickScores = [60, 80, 90, 100]
 const quickComments = ['认真专注', '积极发言', '作品有创意', '乐于助人', '进步明显', '需要更专心', '注意课堂纪律']
-const mFilters = computed(() => [
+const studentFilters = computed(() => [
   { key: 'ALL', label: '全部', count: attendance.value.length },
   { key: 'PRESENT', label: '出席', count: present.value },
-  { key: 'NONE', label: '未到', count: notYet.value },
+  { key: 'ABSENT', label: '缺席', count: attendance.value.filter(a => a.status === 'ABSENT').length },
   { key: 'LEAVE', label: '请假', count: leave.value },
+  { key: 'NONE', label: '未进课', count: attendance.value.filter(a => !a.status).length },
   { key: 'UNSCORED', label: '未评分', count: attendance.value.filter(a => a.score == null).length },
 ])
-const mRows = computed(() => {
+const filteredStudents = computed(() => {
   const k = kw.value.trim()
   return attendance.value.filter(a => {
     if (k && !(String(a.name || '').includes(k) || String(a.studentNo || '').includes(k))) return false
-    if (mFilter.value === 'PRESENT') return a.status === 'PRESENT'
-    if (mFilter.value === 'NONE') return !a.status || a.status === 'ABSENT'
-    if (mFilter.value === 'LEAVE') return a.status === 'LEAVE'
-    if (mFilter.value === 'UNSCORED') return a.score == null
-    return true
+    if (studentFilter.value === 'ALL') return true
+    if (studentFilter.value === 'UNSCORED') return a.score == null
+    return (a.status || 'NONE') === studentFilter.value
   })
 })
 
@@ -322,14 +382,74 @@ async function setFeature(key: string, on: boolean) {
   }
 }
 
+async function setMpRunMode(mode: string) {
+  try {
+    Object.assign(lesson.value, await api.put(`/teacher/lessons/${id}/mp-run-mode`, { mode: mode === 'DEFAULT' ? '' : mode }))
+    ElMessage.success('已设置，学生重新打开图形化编程后生效')
+  } catch (err) {
+    ElMessage.error(errMsg(err))
+  }
+}
+
+const savingDictionaryInput = ref(false)
+async function setDictionaryInput(key: 'mpDictionaryKeysText' | 'mpDictionaryValuesText', value: boolean) {
+  savingDictionaryInput.value = true
+  try {
+    const updated = await api.put(`/teacher/lessons/${id}/mp-dictionary-input`, {
+      mpDictionaryKeysText: lesson.value.mpDictionaryKeysText,
+      mpDictionaryValuesText: lesson.value.mpDictionaryValuesText,
+      [key]: value,
+    })
+    Object.assign(lesson.value, updated)
+    ElMessage.success('已设置，学生重新打开图形化编程后生效')
+  } catch (err) {
+    ElMessage.error(errMsg(err))
+  } finally {
+    savingDictionaryInput.value = false
+  }
+}
+
 async function loadLesson() {
   lesson.value = await api.get(`/teacher/lessons/${id}`)
   groupModelId.value = lesson.value.groupModelId ?? undefined
 }
 
 async function refresh() {
-  attendance.value = await api.get(`/teacher/lessons/${id}/attendance`)
+  const request = ++attendanceRequest
+  const rows = await api.get(`/teacher/lessons/${id}/attendance`)
+  if (request === attendanceRequest) attendance.value = rows
   if (tab.value === 'seats') await loadSeats()
+}
+
+async function updateParticipation(studentId: number, update: (base: string) => Promise<unknown>) {
+  if (participationPending.has(studentId)) return
+  participationPending.add(studentId)
+  try {
+    const totals = await update(`/teacher/lessons/${id}/attendance/${studentId}/participation`)
+    attendanceRequest++
+    const row = attendance.value.find(a => a.studentId === studentId)
+    if (row) Object.assign(row, totals)
+  } catch (err) {
+    try {
+      await refresh()
+    } catch {
+      // A later refresh will retrieve the saved counts when the connection returns.
+    }
+    ElMessage.error(errMsg(err, '操作结果未确认，请查看刷新后的次数'))
+  } finally {
+    participationPending.delete(studentId)
+  }
+}
+
+function recordParticipation(studentId: number, kind: string) {
+  // getRandomValues also works on the classroom LAN over HTTP.
+  const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('')
+  const requestId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+  return updateParticipation(studentId, base => api.put(`${base}/${requestId}`, { kind }))
+}
+
+function undoParticipation(studentId: number, recordId: number) {
+  return updateParticipation(studentId, base => api.del(`${base}/${recordId}`))
 }
 
 async function loadSeats() {
@@ -380,7 +500,8 @@ async function patch(row: any, body: any) {
 }
 
 async function loadGroups() {
-  attendance.value = await api.post(`/teacher/lessons/${id}/load-groups`, null, groupModelId.value ? { groupModelId: groupModelId.value } : undefined)
+  await api.post(`/teacher/lessons/${id}/load-groups`, null, groupModelId.value ? { groupModelId: groupModelId.value } : undefined)
+  await refresh()
   await loadLesson()
   ElMessage.success('已按机位重新分组')
 }
@@ -391,8 +512,25 @@ async function togglePage(p: any, open: boolean) {
 }
 
 async function openPage(p: any) {
+  const request = ++pageRequest
+  showDemo.value = false
+  demoConfig.value = null
+  demoGuide.value = null
   // 走课堂接口：正文里的 {{MQTT项目}}、{{媒体:…}} 等占位符替换成本节课的值，和学生看到的一样
-  currentPage.value = await api.get(`/teacher/lessons/${id}/pages/${p.id}`)
+  const page = await api.get(`/teacher/lessons/${id}/pages/${p.id}`)
+  if (request !== pageRequest) return
+  currentPage.value = page
+  if (isSlides(page) && !slidePages.value.some(item => item.id === page.id)) slidePages.value.push(page)
+  if (page.pageType !== 'HOMEWORK') return
+  const config: any = await api.get(`/teacher/homework/pages/${p.id}/config`)
+  if (request !== pageRequest) return
+  demoConfig.value = config
+  const task = lesson.value.pages.find((item: any) => item.title === config?.taskPageTitle &&
+    ['TEXT', 'SURVEY'].includes(item.pageType))
+  if (task) {
+    const guide = await api.get(`/teacher/lessons/${id}/pages/${task.id}`)
+    if (request === pageRequest) demoGuide.value = guide
+  }
 }
 
 // 重新开课：已下课的课堂还原到上课中（下课时自动记的缺席撤回，成绩开网规则恢复）
@@ -504,10 +642,18 @@ onBeforeUnmount(() => window.clearInterval(timer))
 </script>
 
 <style scoped>
+.demo-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.demo-bar :deep(.el-button) { margin-left: 0; }
+.demo-panel {
+  display: flex; height: 76vh; min-height: 460px; background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color); overflow: hidden;
+}
+.demo-panel:fullscreen { height: 100%; border: 0; }
+.demo-panel iframe { flex: 1; min-width: 0; border: 0; }
+.demo-guide {
+  width: min(34%, 360px); padding: 12px; overflow: auto; border-left: 1px solid var(--el-border-color);
+}
 .m-list { display: flex; flex-direction: column; gap: 10px; }
-.m-filter { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-.m-chip { flex: none; font-size: 13px; padding: 5px 12px; border-radius: 999px; background: var(--el-fill-color); color: var(--el-text-color-regular); cursor: pointer; }
-.m-chip.on { background: var(--hb-ink-deep); color: var(--hb-paper); font-weight: 700; }
 .m-card { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--hb-paper);
   border: 1.5px solid var(--hb-line); border-left: 5px solid var(--el-border-color); }
 .m-card.st-PRESENT { border-left-color: var(--el-color-success); }
@@ -540,7 +686,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .stat { display: flex; flex-direction: column; align-items: center; }
 .stat b { font-size: 22px; color: var(--el-color-primary); }
 .stat span { font-size: 12px; color: var(--el-text-color-secondary); }
-.tab-ops { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.tab-ops { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
 .w180 { width: 180px; }
 .w90 { width: 90px; }
 .muted { color: var(--el-text-color-placeholder); font-size: 12px; }
@@ -559,6 +705,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .chip.bad { background: var(--el-color-danger-light-9); color: var(--el-color-danger); }
 .feat { margin-top: 6px; font-size: 13px; color: var(--el-text-color-secondary); }
 .feat-item { margin-right: 14px; }
+.w150 { width: 170px; }
 .seatbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .seatbar .el-button + .el-button { margin-left: 0; }
 .grow { flex: 1; }

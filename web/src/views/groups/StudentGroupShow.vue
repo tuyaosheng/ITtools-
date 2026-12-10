@@ -95,7 +95,7 @@ onMounted(() => load())
 </script>
 
 <style scoped>
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 12px; }
 .mine { border-color: var(--el-color-primary); }
 .g-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .g-head .muted { margin-left: auto; }

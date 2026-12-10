@@ -174,7 +174,90 @@ public class CoursewareService {
         return out;
     }
 
-    /** 学生/教师读取课件包页面配置（只含包编号与入口，供 iframe 使用）。 */
+    /** 设置互动网页旁边显示的做题/任务单页面，并按需将该页设为仅侧栏显示（不在学生左侧环节列表重复列出）。 */
+    @Transactional
+    public Map<String, Object> setSidePage(Long teacherId, Long pageId, String sidePageTitle, Boolean hideSideInNav) {
+        Map<String, Object> pg = courses.page(pageId);
+        Long courseId = ((Number) pg.get("courseId")).longValue();
+        courses.requireOwner(teacherId, courseId);
+        if (!"STORYLINE".equals(pg.get("pageType"))) throw new IllegalArgumentException("只有课件包/互动网页页面可以设置右侧伴学页");
+        Map<String, Object> cfg = config(pageId);
+        String oldTitle = cfg.get("sidePageTitle") == null ? null : String.valueOf(cfg.get("sidePageTitle")).trim();
+        String title = sidePageTitle == null || sidePageTitle.trim().isEmpty() ? null : sidePageTitle.trim();
+        if (title != null && title.length() > 200) title = title.substring(0, 200);
+        boolean hide = hideSideInNav == null || hideSideInNav;
+        if (title == null) {
+            cfg.remove("sidePageTitle");
+            cfg.remove("hideSideInNav");
+        } else {
+            cfg.put("sidePageTitle", title);
+            cfg.put("hideSideInNav", hide);
+        }
+        try {
+            jdbc.update("UPDATE course_page SET config = :c WHERE id = :id", p("c", json.writeValueAsString(cfg), "id", pageId));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        if (oldTitle != null && !oldTitle.isEmpty() && !oldTitle.equals(title)) {
+            syncSidebarOnly(courseId, oldTitle, false);
+        }
+        if (title != null) {
+            syncSidebarOnly(courseId, title, hide);
+        }
+        return publicConfig(pageId);
+    }
+
+    /** 将同课程下指定标题的伴学页标记/取消标记为 sidebarOnly（不影响页面已有其他配置）。 */
+    public void syncSidebarOnly(Long courseId, String title, boolean sidebarOnly) {
+        if (title == null || title.trim().isEmpty()) return;
+        List<Map<String, Object>> targets = jdbc.queryForList(
+                "SELECT id, config FROM course_page WHERE course_id = :c AND title = :t AND page_type IN ('SURVEY', 'QUIZ', 'TEXT') ORDER BY seq, id LIMIT 1",
+                p("c", courseId, "t", title.trim()));
+        if (targets.isEmpty()) return;
+        Long targetId = ((Number) targets.get(0).get("id")).longValue();
+        String raw = targets.get(0).get("config") == null ? "" : String.valueOf(targets.get(0).get("config"));
+        Map<String, Object> targetCfg = new LinkedHashMap<>();
+        if (!raw.isEmpty()) {
+            try {
+                targetCfg = json.readValue(raw, new TypeReference<LinkedHashMap<String, Object>>() { });
+            } catch (IOException ignored) { /* 保留空 map */ }
+        }
+        if (sidebarOnly) targetCfg.put("sidebarOnly", true);
+        else targetCfg.remove("sidebarOnly");
+        try {
+            jdbc.update("UPDATE course_page SET config = :c WHERE id = :id",
+                    p("c", json.writeValueAsString(targetCfg), "id", targetId));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** 解析互动网页右侧绑定的做题/任务单页面。 */
+    @Transactional(readOnly = true)
+    public Map<String, Object> linkedSideTask(Long pageId) {
+        Map<String, Object> cfg = config(pageId);
+        Object rawTitle = cfg.get("sidePageTitle");
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (rawTitle == null || String.valueOf(rawTitle).trim().isEmpty()) return out;
+        String title = String.valueOf(rawTitle).trim();
+        Map<String, Object> pg = courses.page(pageId);
+        List<Map<String, Object>> found = jdbc.queryForList(
+                "SELECT id, title, page_type AS \"pageType\" FROM course_page "
+                        + "WHERE course_id = :c AND title = :t AND page_type IN ('SURVEY', 'QUIZ', 'TEXT') ORDER BY seq, id LIMIT 1",
+                p("c", pg.get("courseId"), "t", title));
+        out.put("title", title);
+        if (found.isEmpty()) {
+            out.put("missing", true);
+            return out;
+        }
+        Map<String, Object> t = found.get(0);
+        Long targetId = ((Number) t.get("id")).longValue();
+        out.put("pageId", targetId);
+        out.put("pageType", t.get("pageType"));
+        return out;
+    }
+
+    /** 学生/教师读取课件包页面配置（只含包编号、入口与右侧伴学页绑定）。 */
     @Transactional(readOnly = true)
     public Map<String, Object> publicConfig(Long pageId) {
         Map<String, Object> cfg = config(pageId);
@@ -183,6 +266,13 @@ public class CoursewareService {
             out.put("url", "/courseware/" + cfg.get("package") + "/" + cfg.get("entry"));
             out.put("fileName", cfg.get("fileName"));
             out.put("compat", isCompat(String.valueOf(cfg.get("package"))));
+        }
+        if (cfg.get("sidePageTitle") != null && !String.valueOf(cfg.get("sidePageTitle")).trim().isEmpty()) {
+            out.put("sidePageTitle", String.valueOf(cfg.get("sidePageTitle")).trim());
+            out.put("hideSideInNav", !Boolean.FALSE.equals(cfg.get("hideSideInNav")));
+        } else {
+            out.put("sidePageTitle", null);
+            out.put("hideSideInNav", true);
         }
         return out;
     }

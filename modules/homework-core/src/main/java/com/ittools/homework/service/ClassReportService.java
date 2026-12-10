@@ -132,6 +132,7 @@ public class ClassReportService {
                 + "(SELECT COUNT(*) FROM lesson_attendance a WHERE a.student_id = u.id AND a.lesson_id IN (" + ls + ") AND a.status = 'PRESENT') AS present, "
                 + "(SELECT COUNT(*) FROM lesson_attendance a WHERE a.student_id = u.id AND a.lesson_id IN (" + ls + ") AND a.status = 'LEAVE') AS leave, "
                 + "(SELECT ROUND(AVG(a.score), 1) FROM lesson_attendance a WHERE a.student_id = u.id AND a.lesson_id IN (" + ls + ") AND a.score IS NOT NULL) AS \"lessonScore\", "
+                + "COALESCE(pr.answers, 0) AS \"answerCount\", COALESCE(pr.helps, 0) AS \"helpCount\", "
                 + "(SELECT COUNT(*) FROM submission s WHERE s.student_id = u.id AND s.lesson_id IN (" + ls + ")) AS works, "
                 + "(SELECT COUNT(*) FROM submission s WHERE s.student_id = u.id AND s.lesson_id IN (" + ls + ") AND s.essence) AS essence, "
                 + "(SELECT ROUND(AVG(COALESCE(s.teacher_score, ROUND(s.auto_score * 100.0 / NULLIF(s.auto_max, 0), 1))), 1) FROM submission s "
@@ -151,7 +152,9 @@ public class ClassReportService {
                 + "(SELECT ROUND(AVG(qa.score * 100.0 / NULLIF((SELECT SUM(pq.score) FROM paper_question pq WHERE pq.paper_id = t.paper_id), 0)), 1) "
                 + "  FROM quiz_attempt qa JOIN quiz_test t ON t.id = qa.test_id WHERE qa.student_id = u.id AND t.class_id = :k AND t.kind = 'TEST' "
                 + "  AND qa.status = 'SUBMITTED' AND qa.score IS NOT NULL" + ts + ") AS \"testPct\" "
-                + "FROM users u WHERE u.class_id = :k AND u.role = 'STUDENT' AND NOT u.graduated ORDER BY u.student_no NULLS LAST, u.name",
+                + "FROM users u LEFT JOIN (SELECT student_id, SUM(answer_count) AS answers, SUM(help_count) AS helps "
+                + "FROM lesson_participation_totals WHERE lesson_id IN (" + ls + ") GROUP BY student_id) pr ON pr.student_id = u.id "
+                + "WHERE u.class_id = :k AND u.role = 'STUDENT' AND NOT u.graduated ORDER BY u.student_no NULLS LAST, u.name",
                 p("k", classId, "term", termId));
         for (Map<String, Object> r : rows) {
             long lessons = ((Number) r.get("lessons")).longValue() - ((Number) r.get("excused")).longValue();
@@ -237,9 +240,9 @@ public class ClassReportService {
     @Transactional(readOnly = true)
     public byte[] export(Long teacherId, Long classId, Long termId, double[] weights) {
         String[] head = {"班内学号", "姓名", "出席", "出席率%", "请假", "课堂表现", "作品数", "精华", "作品%", "操作题数", "操作题%",
-                "作业 已交/布置", "作业%", "测验 已考/总数", "测验%", "总评", "名次"};
+                "作业 已交/布置", "作业%", "测验 已考/总数", "测验%", "总评", "名次", "主动回答（次）", "帮助同学（次）"};
         String[] keys = {"studentNo", "name", "present", "attendancePct", "leave", "lessonScore", "works", "essence", "workPct", "python", "pythonPct",
-                "homeworkDone/homeworkTotal", "homeworkPct", "testDone/testTotal", "testPct", "total", "rank"};
+                "homeworkDone/homeworkTotal", "homeworkPct", "testDone/testTotal", "testPct", "total", "rank", "answerCount", "helpCount"};
         try (org.apache.poi.xssf.usermodel.XSSFWorkbook wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             org.apache.poi.ss.usermodel.Sheet sh = wb.createSheet("期末统计");
