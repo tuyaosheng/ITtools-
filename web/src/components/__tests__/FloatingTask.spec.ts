@@ -37,3 +37,27 @@ it('keeps answers mounted and remembers the moved and resized task separately pe
   restored.unmount()
   localStorage.removeItem(storageKey)
 })
+
+it('opens a docked worksheet, detaches on drag and docks again on reset', async () => {
+  const storageKey = 'test.docked'
+  const w = mount(FloatingTask, {
+    props: { title: '任务一', storageKey, startDocked: true },
+    global: { plugins: [ElementPlus] }
+  })
+  const panel = w.get('aside')
+  const el = panel.element as HTMLElement
+  el.setPointerCapture = vi.fn()
+  vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(600, 40, 360, 500))
+  expect(panel.classes()).toContain('docked')
+  expect(w.get('.task-body').isVisible()).toBe(true)
+  await w.get('.task-head').trigger('pointerdown', { pointerId: 1, button: 0, clientX: 630, clientY: 50 })
+  await panel.trigger('pointermove', { pointerId: 1, clientX: 530, clientY: 60 })
+  await panel.trigger('pointerup', { pointerId: 1 })
+  expect(panel.classes()).not.toContain('docked')
+  expect(el.style.left).toBe('500px')
+  await w.findAll('button')[0].trigger('click')
+  expect(panel.classes()).toContain('docked')
+  expect(el.style.left).toBe('')
+  w.unmount()
+  localStorage.removeItem(storageKey)
+})

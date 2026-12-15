@@ -5,7 +5,7 @@
       <div class="bar">
         <b v-if="expanded" class="title">{{ page.title }}</b>
         <span v-if="hasSide && isTeacherView" class="muted">课堂演示 · 演示作答不记入学生成绩</span>
-        <span v-else-if="hasSide && !expanded" class="muted">需要答题时打开任务单，收起后保留答案。</span>
+        <span v-else-if="hasSide && !expanded" class="muted">拖动标题栏可移动任务单，点复位返回分栏。</span>
         <span class="grow" />
         <el-button v-if="hasSide" type="primary" @click="sideFolded ? showTask() : (sideFolded = true)">
           {{ sideFolded ? '打开' : '收起' }}{{ sideBadge }}
@@ -20,7 +20,7 @@
           <!-- 隔离由服务端响应头 Content-Security-Policy: sandbox 保证（课件作为不同源的沙箱文档运行） -->
           <iframe ref="frameRef" :src="url" class="frame" allow="autoplay; fullscreen" />
         </div>
-        <FloatingTask v-if="hasSide" v-show="!sideFolded" v-model:folded="sideFolded" :title="sideTask.title" :badge="sideBadge" storage-key="cw.taskWin">
+        <FloatingTask v-if="hasSide" v-show="!sideFolded" v-model:folded="sideFolded" :title="sideTask.title" :badge="sideBadge" storage-key="cw.taskWin" start-docked>
           <el-alert v-if="activityCompleted && sideTask.open" type="success" :closable="false"
              :title="isTeacherView ? '网页互动已完成，可以演示作答。' : '网页互动已完成，请完成悬浮任务单并提交。'" />
           <el-alert v-if="sideTask.missing" type="warning" :closable="false" title="找不到关联的做题/任务单页面，请告诉老师" />
@@ -68,7 +68,7 @@ const sidePage = ref<any>(null)
 const quizQuestions = ref<any[]>([])
 const quizAnswers = ref<Record<number, unknown>>({})
 let requestId = 0
-const sideFolded = ref(true)
+const sideFolded = ref(false)
 let autoCheckedPage: number | null = null
 
 const isTeacherView = computed(() => !!(props.teacher || auth.user?.role === 'TEACHER' || !props.lessonId))
@@ -152,7 +152,7 @@ async function load() {
   }
 }
 
-watch(() => props.page.id, () => { activityCompleted.value = false; sideFolded.value = true; setExpanded(false); load() })
+watch(() => props.page.id, () => { activityCompleted.value = false; sideFolded.value = false; setExpanded(false); load() })
 onMounted(() => {
   window.addEventListener('keydown', handleEscape)
   window.addEventListener('message', handleActivityMessage)
@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.cw { display: flex; flex-direction: column; }
+.cw { container-type: inline-size; display: flex; flex-direction: column; }
 .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
 .bar .grow { flex: 1; }
 .title { font-size: 15px; }
@@ -174,8 +174,13 @@ onBeforeUnmount(() => {
 .stage { display: flex; width: 100%; border: 1px solid var(--el-border-color); border-radius: 8px; overflow: hidden; background: var(--el-bg-color); }
 .cw:not(.has-side) .frame-wrap { width: 100%; aspect-ratio: 16 / 10; }
 .cw.has-side .stage { height: 78vh; min-height: 540px; }
-.frame-wrap { flex: 1; min-width: 0; height: 100%; background: var(--el-bg-color); }
+.frame-wrap { flex: 1; min-height: 0; min-width: 0; height: 100%; background: var(--el-bg-color); }
 .frame { width: 100%; height: 100%; border: 0; display: block; }
+@container (max-width: 900px) {
+  .stage { flex-direction: column; }
+  .stage > .task-float.docked { width: 100%; height: 39%; border-left: none; }
+}
+
 .cw.expanded {
   position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column;
   padding: 8px 10px; background: var(--el-bg-color);

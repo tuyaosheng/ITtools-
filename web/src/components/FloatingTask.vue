@@ -1,5 +1,5 @@
 <template>
-  <aside ref="taskWinRef" class="task task-float" @pointermove="move" @pointerup="stop" @pointercancel="stop" @lostpointercapture="stop" :class="{ folded: taskFolded, interacting: dragging }" :style="taskWinStyle" aria-label="置顶任务单窗口">
+  <aside ref="taskWinRef" class="task task-float" @pointermove="move" @pointerup="stop" @pointercancel="stop" @lostpointercapture="stop" :class="{ docked, folded: taskFolded, interacting: dragging }" :style="docked ? undefined : taskWinStyle" aria-label="置顶任务单窗口">
     <div class="task-head" title="按住此处拖动任务单位置" @pointerdown="start($event)">
       <span class="drag-grip" aria-hidden="true">⋮⋮</span>
       <b>{{ badge }}</b>
@@ -27,7 +27,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-const props = withDefaults(defineProps<{ title: string; badge?: string; storageKey: string }>(), { badge: '任务单' })
+const props = withDefaults(defineProps<{ title: string; badge?: string; storageKey: string; startDocked?: boolean }>(), { badge: '任务单' })
+const docked = ref(!!props.startDocked)
 const taskFolded = defineModel<boolean>('folded', { default: false })
 const gesture = ref<{ id: number; dir: string; x0: number; y0: number; x: number; y: number; w: number; h: number }>()
 const MIN_WIN_W = 300
@@ -69,6 +70,7 @@ function saveTaskWin() {
 }
 function resetTaskWin() {
   taskFolded.value = false
+  docked.value = !!props.startDocked
   taskWin.value = defaultTaskWin()
   clampTaskWin()
   saveTaskWin()
@@ -93,12 +95,19 @@ function start(e: PointerEvent, dir = '') {
   if (e.button !== 0 || gesture.value || !taskWinRef.value) return
   e.preventDefault()
   taskWinRef.value.setPointerCapture(e.pointerId)
+  // Start in viewport coordinates so detaching from the layout does not jump.
+  if (docked.value) {
+    const { left: x, top: y, width: w, height: h } = taskWinRef.value.getBoundingClientRect()
+    taskWin.value = { x, y, w, h }
+  }
   gesture.value = { id: e.pointerId, dir, x0: e.clientX, y0: e.clientY, ...taskWin.value }
 }
 function move(e: PointerEvent) {
   const g = gesture.value
   if (!g || g.id !== e.pointerId) return
   const dx = e.clientX - g.x0, dy = e.clientY - g.y0
+  if (docked.value && Math.abs(dx) + Math.abs(dy) < 4) return
+  docked.value = false
   const { x, y, w, h, dir } = g
   if (!dir) {
     taskWin.value = { x: x + dx, y: y + dy, w, h }
@@ -137,6 +146,15 @@ onBeforeUnmount(() => window.removeEventListener('resize', clampTaskWin))
   border-radius: 10px;
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
   overflow: hidden;
+}
+.task-float.docked {
+  position: relative;
+  flex: none;
+  width: clamp(320px, 32%, 460px);
+  height: 100%;
+  z-index: auto;
+  box-shadow: none;
+  border-radius: 0;
 }
 .task-float.interacting { user-select: none; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.3); }
 .task-float.folded { width: auto; height: auto; border-radius: 999px; }
