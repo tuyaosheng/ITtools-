@@ -17,16 +17,16 @@
         <el-option v-for="f in info.htmlFiles" :key="f" :label="f" :value="f" />
       </el-select>
     </el-form-item>
-    <el-form-item label="右侧做题栏">
+    <el-form-item label="悬浮任务单">
       <div class="col">
         <div class="row">
           <el-select v-model="sidePageTitle" clearable filterable placeholder="不显示（仅显示互动网页）" class="w300">
             <el-option v-for="p in sidePages" :key="p.id" :label="`${p.title}（${typeName(p.pageType)}）`" :value="p.title" />
           </el-select>
-          <el-button size="small" type="primary" plain :loading="savingSide" @click="saveSidePage">保存右侧栏</el-button>
+          <el-button size="small" type="primary" plain :loading="savingSide" @click="saveSidePage">保存悬浮窗</el-button>
         </div>
-        <el-checkbox v-if="sidePageTitle" v-model="hideSideInNav">仅在右侧栏显示（不在学生左侧“学习环节”重复列出）</el-checkbox>
-        <div class="muted">学生在左边操作互动网页，右边同步做题（支持带图文的“课堂调查/任务单”实时判对错，或“课堂测验”）。</div>
+        <el-checkbox v-if="sidePageTitle" v-model="hideSideInNav">仅在悬浮窗显示（不在学生左侧“学习环节”重复列出）</el-checkbox>
+        <div class="muted">学生可拖动任务单标题栏移动位置，拖动边角缩放，也可收起或复位（支持带图文的“课堂调查/任务单”实时判对错，或“课堂测验”）。</div>
         <div v-if="sidePageTitle && !sidePages.some(p => p.title === sidePageTitle)" class="warn">
           课程里找不到标题为“{{ sidePageTitle }}”的页面，如改过标题请重新选择
         </div>
@@ -97,7 +97,7 @@ async function saveSidePage() {
       sidePageTitle: sidePageTitle.value || null,
       hideSideInNav: hideSideInNav.value
     })
-    ElMessage.success('右侧做题栏设置已保存')
+    ElMessage.success('悬浮任务单设置已保存')
   } catch (err) {
     ElMessage.error(errMsg(err))
   } finally {
