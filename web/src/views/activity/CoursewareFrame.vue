@@ -5,8 +5,11 @@
       <div class="bar">
         <b v-if="expanded" class="title">{{ page.title }}</b>
         <span v-if="hasSide && isTeacherView" class="muted">课堂演示 · 演示作答不记入学生成绩</span>
-        <span v-else-if="hasSide && !expanded" class="muted">拖动任务单标题栏移动位置，拖动边角调整大小。</span>
+        <span v-else-if="hasSide && !expanded" class="muted">需要答题时打开任务单，收起后保留答案。</span>
         <span class="grow" />
+        <el-button v-if="hasSide" type="primary" @click="sideFolded ? showTask() : (sideFolded = true)">
+          {{ sideFolded ? '打开' : '收起' }}{{ sideBadge }}
+        </el-button>
         <el-button size="small" :type="expanded ? 'primary' : 'default'" :plain="expanded" @click="setExpanded(!expanded)">
           {{ expanded ? '退出铺满（Esc）' : '铺满窗口' }}
         </el-button>
@@ -17,7 +20,7 @@
           <!-- 隔离由服务端响应头 Content-Security-Policy: sandbox 保证（课件作为不同源的沙箱文档运行） -->
           <iframe ref="frameRef" :src="url" class="frame" allow="autoplay; fullscreen" />
         </div>
-        <FloatingTask v-if="hasSide" v-model:folded="sideFolded" :title="sideTask.title" :badge="sideBadge" storage-key="cw.taskWin">
+        <FloatingTask v-if="hasSide" v-show="!sideFolded" v-model:folded="sideFolded" :title="sideTask.title" :badge="sideBadge" storage-key="cw.taskWin">
           <el-alert v-if="activityCompleted && sideTask.open" type="success" :closable="false"
              :title="isTeacherView ? '网页互动已完成，可以演示作答。' : '网页互动已完成，请完成悬浮任务单并提交。'" />
           <el-alert v-if="sideTask.missing" type="warning" :closable="false" title="找不到关联的做题/任务单页面，请告诉老师" />
@@ -65,7 +68,7 @@ const sidePage = ref<any>(null)
 const quizQuestions = ref<any[]>([])
 const quizAnswers = ref<Record<number, unknown>>({})
 let requestId = 0
-const sideFolded = ref(false)
+const sideFolded = ref(true)
 let autoCheckedPage: number | null = null
 
 const isTeacherView = computed(() => !!(props.teacher || auth.user?.role === 'TEACHER' || !props.lessonId))
@@ -89,11 +92,28 @@ function handleEscape(event: KeyboardEvent) {
   if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing && expanded.value) setExpanded(false)
 }
 
+// Keep the worksheet mounted so folding it never clears answers or resets the game.
+async function showTask(question?: number) {
+  sideFolded.value = false
+  await nextTick()
+  const panel = wrapRef.value?.querySelector('.task-body')
+  if (!panel || !question) return
+  const items = panel.querySelectorAll<HTMLElement>('.form .el-form-item, .review-list .review-item')
+  const target = items[question - 1]
+  if (target) {
+    panel.scrollTop += target.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12
+    target.animate?.([{ backgroundColor: 'var(--el-color-primary-light-8)' }, { backgroundColor: 'transparent' }], 1400)
+  }
+}
+
 function handleActivityMessage(event: MessageEvent) {
   if (!frameRef.value || event.source !== frameRef.value.contentWindow) return
   const type = event.data?.type
   if (type === 'ittools-courseware-exit-expanded' && expanded.value) {
     setExpanded(false)
+  } else if (type === 'ittools-courseware-question' && hasSide.value) {
+    const n = event.data.question
+    if (Number.isSafeInteger(n) && n > 0) showTask(n)
   } else if (type === 'ittools-courseware-completed' && hasSide.value) {
     activityCompleted.value = true
     sideFolded.value = false
@@ -132,7 +152,7 @@ async function load() {
   }
 }
 
-watch(() => props.page.id, () => { activityCompleted.value = false; setExpanded(false); load() })
+watch(() => props.page.id, () => { activityCompleted.value = false; sideFolded.value = true; setExpanded(false); load() })
 onMounted(() => {
   window.addEventListener('keydown', handleEscape)
   window.addEventListener('message', handleActivityMessage)
