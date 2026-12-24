@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="false">
+  <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+  <springProperty scope="context" name="LOG_FILE" source="logging.file.name" defaultValue="logs/application.log"/>
+  <springProperty scope="context" name="LOG_MAX_FILE_SIZE" source="logging.logback.rollingpolicy.max-file-size" defaultValue="50MB"/>
+  <springProperty scope="context" name="LOG_MAX_HISTORY" source="logging.logback.rollingpolicy.max-history" defaultValue="14"/>
+  <springProperty scope="context" name="LOG_TOTAL_SIZE_CAP" source="logging.logback.rollingpolicy.total-size-cap" defaultValue="450MB"/>
+  <springProperty scope="context" name="LOG_CLEAN_HISTORY_ON_START" source="logging.logback.rollingpolicy.clean-history-on-start" defaultValue="true"/>
+
+  <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${LOG_FILE}</file>
+    <encoder>
+      <pattern>${FILE_LOG_PATTERN}</pattern>
+      <charset>${FILE_LOG_CHARSET:-UTF-8}</charset>
+    </encoder>
+    <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <fileNamePattern>${LOG_FILE}.%d{yyyy-MM-dd}.%i.gz</fileNamePattern>
+      <cleanHistoryOnStart>${LOG_CLEAN_HISTORY_ON_START}</cleanHistoryOnStart>
+      <maxFileSize>${LOG_MAX_FILE_SIZE}</maxFileSize>
+      <totalSizeCap>${LOG_TOTAL_SIZE_CAP}</totalSizeCap>
+      <maxHistory>${LOG_MAX_HISTORY}</maxHistory>
+    </rollingPolicy>
+  </appender>
+
+  <!--
+    异步非阻塞文件日志：队列满时丢弃而非阻塞业务线程（neverBlock=true），
+    discardingThreshold=256 表示剩余容量低于 256 时优先丢弃 TRACE/DEBUG/INFO，尽量保留 WARN/ERROR。
+  -->
+  <appender name="ASYNC_FILE" class="ch.qos.logback.classic.AsyncAppender">
+    <queueSize>2048</queueSize>
+    <discardingThreshold>256</discardingThreshold>
+    <neverBlock>true</neverBlock>
+    <includeCallerData>false</includeCallerData>
+    <appender-ref ref="FILE"/>
+  </appender>
+
+  <!-- 显式启用 dev 或 console-log profile 时，才开启同样非阻塞的异步控制台日志 -->
+  <springProfile name="dev | console-log">
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+      <encoder>
+        <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+        <charset>${CONSOLE_LOG_CHARSET:-UTF-8}</charset>
+      </encoder>
+    </appender>
+
+    <appender name="ASYNC_CONSOLE" class="ch.qos.logback.classic.AsyncAppender">
+      <queueSize>512</queueSize>
+      <discardingThreshold>128</discardingThreshold>
+      <neverBlock>true</neverBlock>
+      <includeCallerData>false</includeCallerData>
+      <appender-ref ref="CONSOLE"/>
+    </appender>
+
+    <root level="INFO">
+      <appender-ref ref="ASYNC_FILE"/>
+      <appender-ref ref="ASYNC_CONSOLE"/>
+    </root>
+  </springProfile>
+
+  <!--
+    生产默认不向 Windows 控制台写日志，避免误触黑框“选择（QuickEdit）”模式后
+    OutputStreamAppender 持锁阻塞导致全平台业务线程连带卡死。
+  -->
+  <springProfile name="!(dev | console-log)">
+    <root level="INFO">
+      <appender-ref ref="ASYNC_FILE"/>
+    </root>
+  </springProfile>
+</configuration>

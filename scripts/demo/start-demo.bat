@@ -14,10 +14,11 @@ docker compose exec -T db psql -U ittools -d postgres -tAc "SELECT 1 FROM pg_dat
 if errorlevel 1 docker compose exec -T db psql -U ittools -d postgres -c "CREATE DATABASE ittools_demo OWNER ittools" || goto :error
 
 echo [3/3] Starting ITtools on http://localhost:8300  (press Ctrl+C to stop)
+powershell -NoProfile -Command "$k=Add-Type -MemberDefinition '[DllImport(\"kernel32.dll\")]public static extern IntPtr GetStdHandle(int n);[DllImport(\"kernel32.dll\")]public static extern bool GetConsoleMode(IntPtr h,out uint m);[DllImport(\"kernel32.dll\")]public static extern bool SetConsoleMode(IntPtr h,uint m);' -Name Win32Console -Namespace ITtools -PassThru; $h=$k::GetStdHandle(-10); $m=0; if($k::GetConsoleMode($h,[ref]$m)){ $m=($m -band (-bnot 0x40)) -bor 0x80; [void]$k::SetConsoleMode($h,$m) }" >nul 2>&1
 set DB_URL=jdbc:postgresql://localhost:5432/ittools_demo
 set STORAGE_ROOT=data\demo-storage
 set PYTHON_RUNNER=docker
-java -jar ittools-app\target\ittools-app-0.1.0-SNAPSHOT.jar
+java -Dfile.encoding=UTF-8 -Dspring.profiles.active=console-log -jar ittools-app\target\ittools-app-0.1.0-SNAPSHOT.jar
 goto :eof
 
 :error

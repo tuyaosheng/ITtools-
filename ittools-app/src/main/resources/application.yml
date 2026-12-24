@@ -18,6 +18,20 @@ spring:
 ittools:
   storage:
     root: ${STORAGE_ROOT:data/storage}
+  # 流式异步响应（课程包/教案打包导出）独立有界线程池
+  async:
+    core-pool-size: ${ASYNC_CORE_POOL_SIZE:8}
+    max-pool-size: ${ASYNC_MAX_POOL_SIZE:16}
+    queue-capacity: ${ASYNC_QUEUE_CAPACITY:32}
+    keep-alive-seconds: ${ASYNC_KEEP_ALIVE_SECONDS:60}
+    default-timeout-ms: ${ASYNC_DEFAULT_TIMEOUT_MS:300000}
+  # 大文件下载并发隔离与出口限速（保护其他机房普通接口与 WebSocket 带宽）
+  download:
+    large-file-threshold-mb: ${DOWNLOAD_LARGE_THRESHOLD_MB:10}
+    max-concurrent-large: ${DOWNLOAD_MAX_CONCURRENT_LARGE:8}
+    acquire-timeout-ms: ${DOWNLOAD_ACQUIRE_TIMEOUT_MS:3000}
+    per-stream-mb-per-sec: ${DOWNLOAD_PER_STREAM_MB:5}
+    total-mb-per-sec: ${DOWNLOAD_TOTAL_MB:40}
   # Python 操作题服务端评测：docker（一次性隔离容器，生产推荐）| local（直接调用本机 python，仅限开发）| disabled
   python:
     runner: ${PYTHON_RUNNER:docker}
