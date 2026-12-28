@@ -32,9 +32,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useLessonSync } from '../../composables/useLessonSync'
 import { fmtTime } from '../../utils/format'
 
 const props = defineProps<{ lessonId: number; page: any }>()
@@ -44,7 +45,6 @@ const posts = computed(() => (group.value < 0 ? all.value : all.value.filter(p =
 const groups = computed(() => [...new Set(all.value.map(p => p.groupNo))].sort((a, b) => a - b))
 const conclusions = ref<any[]>([])
 const content = ref('')
-let timer: number | undefined
 
 async function load() {
   const d = await api.get(`/teacher/interact/lessons/${props.lessonId}/discuss/${props.page.id}`)
@@ -62,20 +62,27 @@ async function post() {
   }
 }
 
-onMounted(async () => { await load(); timer = window.setInterval(load, 5000) })
-onBeforeUnmount(() => window.clearInterval(timer))
+useLessonSync(props.lessonId, {
+  tabName: 'pages',
+  events: ['DISCUSS'],
+  load
+})
+
+watch(() => props.page.id, load)
+onMounted(load)
 </script>
 
 <style scoped>
 .ops { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
 .layout { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
-.posts { max-height: 420px; overflow-y: auto; }
-.post { padding: 6px 0; border-bottom: 1px dashed var(--el-border-color-lighter); font-size: 13px; }
+.posts { max-height: 420px; overflow-y: auto; min-width: 0; }
+.post { padding: 6px 0; border-bottom: 1px dashed var(--el-border-color-lighter); font-size: 0.86rem; }
 .post.conclusion { background: var(--el-color-success-light-9); }
-.grp { display: inline-block; background: var(--el-fill-color); border-radius: 4px; padding: 0 6px; margin-right: 6px; font-size: 12px; }
-.content { margin-top: 2px; white-space: pre-wrap; }
-.muted { color: var(--el-text-color-secondary); font-size: 12px; }
+.grp { display: inline-block; background: var(--el-fill-color); border-radius: 4px; padding: 0 6px; margin-right: 6px; font-size: 0.78rem; }
+.content { margin-top: 2px; white-space: pre-wrap; word-break: break-word; }
+.muted { color: var(--el-text-color-secondary); font-size: 0.78rem; }
 .send { display: flex; gap: 6px; margin-top: 10px; }
 .sub { font-weight: 600; margin-bottom: 8px; }
-.conc { padding: 6px 8px; background: var(--el-fill-color-light); border-radius: 6px; margin-bottom: 6px; font-size: 13px; }
+.conc { padding: 6px 8px; background: var(--el-fill-color-light); border-radius: 6px; margin-bottom: 6px; font-size: 0.86rem; word-break: break-word; }
+@media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
 </style>

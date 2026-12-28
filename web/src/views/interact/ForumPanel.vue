@@ -43,7 +43,7 @@
       </div>
     </template>
 
-    <el-dialog v-model="newVisible" title="发帖" width="480px" append-to-body>
+    <el-dialog v-model="newVisible" title="发帖" width="min(94vw, 480px)" append-to-body>
       <el-input v-model="newTopic.title" placeholder="标题" class="mb" />
       <el-input v-model="newTopic.content" type="textarea" :rows="5" placeholder="内容" />
       <template #footer>
@@ -59,6 +59,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
 import { useAuthStore } from '../../stores/auth'
+import { useLessonSync } from '../../composables/useLessonSync'
 import { fmtTime } from '../../utils/format'
 
 const props = defineProps<{ lesson: any }>()
@@ -71,7 +72,31 @@ const newVisible = ref(false)
 const newTopic = reactive({ title: '', content: '' })
 
 async function load() { topics.value = await api.get(`/forum/courses/${props.lesson.courseId}/topics`) }
-async function open(id: number) { topic.value = await api.get(`/forum/topics/${id}`) }
+async function open(id: number, refresh = false) {
+  topic.value = await api.get(`/forum/topics/${id}`, refresh ? { refresh: true } : undefined)
+}
+
+async function syncRefresh() {
+  if (topic.value) {
+    try {
+      await open(topic.value.id, true)
+    } catch {
+      topic.value = null
+      await load()
+    }
+  } else {
+    await load()
+  }
+}
+
+if (props.lesson?.id) {
+  useLessonSync(props.lesson.id, {
+    teacher: isTeacher.value,
+    tabName: isTeacher.value ? 'forum' : undefined,
+    events: ['FORUM_CHANGED'],
+    load: syncRefresh
+  })
+}
 
 async function create() {
   try {
@@ -87,12 +112,12 @@ async function create() {
 async function reply() {
   await api.post(`/forum/topics/${topic.value.id}/replies`, { content: replyText.value })
   replyText.value = ''
-  await open(topic.value.id)
+  await open(topic.value.id, true)
 }
 
 async function flag(f: any) {
   await api.put(`/forum/topics/${topic.value.id}/flags`, f)
-  await open(topic.value.id)
+  await open(topic.value.id, true)
 }
 
 async function delTopic() {
@@ -103,19 +128,19 @@ async function delTopic() {
 
 async function delReply(r: any) {
   await api.del(`/forum/replies/${r.id}`)
-  await open(topic.value.id)
+  await open(topic.value.id, true)
 }
 
 onMounted(load)
 </script>
 
 <style scoped>
-.ops { display: flex; gap: 8px; margin: 8px 0; }
+.ops { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .topic { padding: 10px 4px; border-bottom: 1px solid var(--el-border-color-lighter); cursor: pointer; }
 .topic:hover { background: var(--el-fill-color-lighter); }
-.t-title { font-weight: 600; display: flex; gap: 6px; align-items: center; }
-.t-title.big { font-size: 16px; }
-.muted { color: var(--el-text-color-secondary); font-size: 12px; }
+.t-title { font-weight: 600; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.t-title.big { font-size: 1rem; }
+.muted { color: var(--el-text-color-secondary); font-size: 0.78rem; }
 .post { padding: 10px 0; border-bottom: 1px dashed var(--el-border-color-lighter); }
 .content { margin-top: 6px; white-space: pre-wrap; line-height: 1.7; }
 .reply { margin-top: 12px; }

@@ -1,5 +1,5 @@
 <template>
-  <el-dialog :model-value="modelValue" title="个人资料" width="520px" append-to-body @update:model-value="(v: boolean) => emit('update:modelValue', v)" @open="load">
+  <el-dialog :model-value="modelValue" title="个人资料" width="min(94vw, 520px)" append-to-body @update:model-value="(v: boolean) => emit('update:modelValue', v)" @open="load">
     <div v-if="p" class="profile">
       <div class="left">
         <UserAvatar :user-id="p.id" :name="p.name" :size="96" />

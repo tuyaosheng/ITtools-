@@ -9,6 +9,8 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+    properties:
+      hibernate.session.events.auto: com.ittools.monitor.PerformanceRecorder$SqlTimer
   flyway:
     enabled: true
   servlet:
@@ -45,3 +47,13 @@ server:
     encoding:
       charset: UTF-8
       force: true
+
+logging:
+  file:
+    name: logs/application.log
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      max-history: 7
+      total-size-cap: 300MB
+      clean-history-on-start: true

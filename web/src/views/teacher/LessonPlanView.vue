@@ -18,7 +18,39 @@
       </div>
     </template>
 
-    <el-table :data="list" stripe empty-text="暂无教案">
+    <div v-if="isMobile" class="hb-m-list">
+      <el-empty v-if="!list.length" description="暂无教案" :image-size="48" />
+      <div v-for="row in list" :key="row.id" class="hb-m-card">
+        <div class="hb-m-card-head">
+          <el-link type="primary" class="hb-m-card-title" @click="view(row)">{{ row.title }}</el-link>
+          <el-tag v-if="row.shared && scope === 'mine'" size="small" type="success">共享</el-tag>
+        </div>
+        <div class="hb-m-meta">
+          <span v-if="row.termLabel">{{ row.termLabel }}</span>
+          <span v-if="scope === 'shared' && row.teacherName">{{ row.teacherName }}</span>
+          <span>{{ fmtTime(row.updatedAt) }}</span>
+        </div>
+        <div v-if="row.docName || row.pptName" class="hb-m-actions">
+          <el-button v-if="row.docName" size="small" link type="primary" @click="dl(row, 'doc')">📄 {{ row.docName }}</el-button>
+          <el-button v-if="row.pptName" size="small" link type="primary" @click="dl(row, 'ppt')">📊 {{ row.pptName }}</el-button>
+        </div>
+        <div class="hb-m-actions">
+          <template v-if="scope === 'mine'">
+            <el-button size="small" type="primary" plain @click="open(row)">编辑</el-button>
+            <el-button size="small" @click="copy(row)">复制</el-button>
+            <el-button size="small" @click="pack(row)">打包</el-button>
+            <el-popconfirm title="删除该教案？" @confirm="remove(row)">
+              <template #reference><el-button size="small" type="danger" plain>删除</el-button></template>
+            </el-popconfirm>
+          </template>
+          <template v-else>
+            <el-button size="small" type="primary" plain @click="copy(row)">复制到我的教案</el-button>
+            <el-button size="small" @click="pack(row)">打包</el-button>
+          </template>
+        </div>
+      </div>
+    </div>
+    <el-table v-else :data="list" stripe empty-text="暂无教案">
       <el-table-column label="教案名称" min-width="220">
         <template #default="{ row }">
           <el-link type="primary" @click="view(row)">{{ row.title }}</el-link>
@@ -54,8 +86,8 @@
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="visible" :title="form.id ? '编辑教案' : '新建教案'" width="820px" top="5vh" append-to-body>
-      <el-form label-width="90px">
+    <el-dialog v-model="visible" :title="form.id ? '编辑教案' : '新建教案'" width="min(95vw, 820px)" top="5vh" append-to-body>
+      <el-form label-width="5.5rem">
         <el-form-item label="教案名称" required><el-input v-model="form.title" maxlength="200" /></el-form-item>
         <el-form-item label="学期">
           <el-select v-model="form.termId" clearable class="w240">
@@ -82,7 +114,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="viewVisible" :title="current?.title" width="820px" top="5vh" append-to-body>
+    <el-dialog v-model="viewVisible" :title="current?.title" width="min(95vw, 820px)" top="5vh" append-to-body>
       <div class="muted">{{ current?.teacherName }} · {{ current?.termLabel || '未分学期' }} · 更新于 {{ fmtTime(current?.updatedAt) }}</div>
       <div class="plan-body" v-html="safeHtml(current?.content)" />
       <div v-if="current?.docName || current?.pptName" class="atts">
@@ -99,8 +131,10 @@ import { ElMessage } from 'element-plus'
 import RichEditor from '../../components/RichEditor.vue'
 import { api, errMsg } from '../../api/client'
 import { http } from '../../api/http'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { fmtTime, safeHtml } from '../../utils/format'
 
+const isMobile = useIsMobile()
 const scope = ref<'mine' | 'shared'>('mine')
 const termId = ref<number>()
 const terms = ref<any[]>([])
@@ -216,10 +250,10 @@ onMounted(async () => {
 
 <style scoped>
 .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-.filters { display: flex; gap: 8px; align-items: center; }
-.muted { color: var(--el-text-color-secondary); font-size: 12px; }
-.w160 { width: 160px; }
-.w240 { width: 240px; }
+.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.muted { color: var(--el-text-color-secondary); font-size: 0.78rem; }
+.w160 { width: 170px; max-width: 100%; }
+.w240 { width: 240px; max-width: 100%; }
 .ml8 { margin-left: 8px; }
 .plan-body { margin: 12px 0; padding: 12px; border: 1px solid var(--el-border-color-lighter); border-radius: 4px; min-height: 120px; max-height: 60vh; overflow: auto; }
 .atts { display: flex; gap: 8px; flex-wrap: wrap; }

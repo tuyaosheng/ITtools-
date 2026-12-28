@@ -1,11 +1,14 @@
 package com.ittools.homework.service;
 
+import com.ittools.classroom.service.LessonRealtimeEvent;
 import com.ittools.classroom.service.LessonService;
+import com.ittools.classroom.service.NetGateService;
 import com.ittools.grading.service.GradingService;
 import com.ittools.lab.service.LabQueryService;
 import com.ittools.platform.settings.SystemSettingService;
 import com.ittools.platform.storage.FileStorageService;
 import com.ittools.platform.storage.StoredFile;
+import org.springframework.context.ApplicationEventPublisher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -39,16 +42,21 @@ public class HomeworkService {
     private final FileStorageService storage;
     private final SystemSettingService settings;
     private final LabQueryService lab;
+    private final NetGateService netGate;
+    private final ApplicationEventPublisher events;
     private final ObjectMapper json = new ObjectMapper();
 
     public HomeworkService(NamedParameterJdbcTemplate jdbc, LessonService lessons, GradingService grading,
-                           FileStorageService storage, SystemSettingService settings, LabQueryService lab) {
+                           FileStorageService storage, SystemSettingService settings, LabQueryService lab,
+                           NetGateService netGate, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.lessons = lessons;
         this.grading = grading;
         this.storage = storage;
         this.settings = settings;
         this.lab = lab;
+        this.netGate = netGate;
+        this.events = events;
     }
 
     // ================= 作品页设置 =================
@@ -265,6 +273,8 @@ public class HomeworkService {
                     + "ON CONFLICT (submission_id) DO UPDATE SET revision=EXCLUDED.revision,state='PENDING',attempts=0,next_at=now()",
                     p("lesson", lessonId, "page", pageId, "student", studentId));
         }
+        events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "HOMEWORK_CHANGED", pageId));
+        netGate.onHomeworkChanged(lessonId, pageId, studentId);
         return studentView(studentId, lessonId, pageId);
     }
 
@@ -450,15 +460,25 @@ public class HomeworkService {
         }
         jdbc.update("UPDATE submission SET teacher_score = :sc, rubric_scores = :r, teacher_comment = :c, rating = :ra, graded_at = now() WHERE id = :id",
                 p("sc", score, "r", rubricJson, "c", comment, "ra", rating == null || rating.isEmpty() ? null : rating, "id", submissionId));
+        Long lessonId = ((Number) s.get("lessonId")).longValue();
+        Long pageId = ((Number) s.get("pageId")).longValue();
+        Long studentId = ((Number) s.get("studentId")).longValue();
+        events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "HOMEWORK_CHANGED", pageId));
+        netGate.onHomeworkChanged(lessonId, pageId, studentId);
     }
 
     /** 发回重做（原 viswtufile“发回重做”）：学生可在课后重新提交，即使系统未开放补交。 */
     @Transactional
     public void returnForRedo(Long teacherId, Long submissionId, String note) {
         Map<String, Object> s = submission(submissionId);
-        lessons.requireTeacher(teacherId, ((Number) s.get("lessonId")).longValue());
+        Long lessonId = ((Number) s.get("lessonId")).longValue();
+        lessons.requireTeacher(teacherId, lessonId);
         if (note != null && note.length() > 200) throw new IllegalArgumentException("说明不超过 200 字");
         jdbc.update("UPDATE submission SET returned = TRUE, return_note = :n WHERE id = :id", p("n", note, "id", submissionId));
+        Long pageId = ((Number) s.get("pageId")).longValue();
+        Long studentId = ((Number) s.get("studentId")).longValue();
+        events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "HOMEWORK_CHANGED", pageId));
+        netGate.onHomeworkChanged(lessonId, pageId, studentId);
     }
 
     /** 偷懒模式（原 markstufile2）：批量打分、批量评语、批量评价；只填了的项才修改，可选择跳过已批改的。 */
@@ -467,13 +487,23 @@ public class HomeworkService {
         if (ids.isEmpty()) throw new IllegalArgumentException("请先勾选作品");
         if (rating != null && !rating.isEmpty() && !Arrays.asList("GOOD", "OK", "BAD").contains(rating)) throw new IllegalArgumentException("评价只能是好评/中评/差评");
         int n = 0;
+        Set<String> touched = new HashSet<>();
         for (Long id : ids) {
             Map<String, Object> s = submission(id);
-            lessons.requireTeacher(teacherId, ((Number) s.get("lessonId")).longValue());
+            Long lessonId = ((Number) s.get("lessonId")).longValue();
+            Long pageId = ((Number) s.get("pageId")).longValue();
+            lessons.requireTeacher(teacherId, lessonId);
             if (skipGraded && s.get("teacherScore") != null) continue;
-            n += jdbc.update("UPDATE submission SET teacher_score = COALESCE(:sc, teacher_score), teacher_comment = COALESCE(:c, teacher_comment), "
+            int u = jdbc.update("UPDATE submission SET teacher_score = COALESCE(:sc, teacher_score), teacher_comment = COALESCE(:c, teacher_comment), "
                     + "rating = COALESCE(:ra, rating), graded_at = now() WHERE id = :id",
                     p("sc", score, "c", comment == null || comment.isEmpty() ? null : comment, "ra", rating == null || rating.isEmpty() ? null : rating, "id", id));
+            if (u > 0) {
+                n += u;
+                if (touched.add(lessonId + ":" + pageId)) {
+                    events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "HOMEWORK_CHANGED", pageId));
+                    netGate.onHomeworkChanged(lessonId, pageId, null);
+                }
+            }
         }
         return n;
     }
@@ -481,8 +511,10 @@ public class HomeworkService {
     @Transactional
     public void setEssence(Long teacherId, Long submissionId, boolean essence) {
         Map<String, Object> s = submission(submissionId);
-        lessons.requireTeacher(teacherId, ((Number) s.get("lessonId")).longValue());
+        Long lessonId = ((Number) s.get("lessonId")).longValue();
+        lessons.requireTeacher(teacherId, lessonId);
         jdbc.update("UPDATE submission SET essence = :e WHERE id = :id", p("e", essence, "id", submissionId));
+        events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "HOMEWORK_CHANGED", s.get("pageId")));
     }
 
     /** 重新自动评分（修改规则后）：对该页全部作品重算。 */
@@ -498,6 +530,10 @@ public class HomeworkService {
                     p("as", auto == null ? null : auto.get("score"), "am", auto == null ? null : auto.get("max"),
                             "ad", auto == null ? null : auto.get("detail"), "id", s.get("id")));
             n++;
+        }
+        if (n > 0) {
+            events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "HOMEWORK_CHANGED", pageId));
+            netGate.onHomeworkChanged(lessonId, pageId, null);
         }
         return n;
     }

@@ -172,12 +172,14 @@ public class UserService {
     @Transactional
     public void setGraduated(Long id, boolean v) {
         users.findById(id).orElseThrow(() -> new IllegalArgumentException("用户不存在")).setGraduated(v);
+        if (v) sessions.kickUser(id, "该账号已标记毕业，当前会话已下线");
     }
 
     @Transactional
     public void setEnabled(Long id, boolean v) {
         if (!v) guardSelfAndLastAdmin(id, "停用");
         users.findById(id).orElseThrow(() -> new IllegalArgumentException("用户不存在")).setEnabled(v);
+        if (!v) sessions.kickUser(id, "你的账号已被停用，当前会话已下线");
     }
 
     /** 教师兼任管理员开关：只对教师有效，不能改自己的；改完让该教师的登录全部下线，重新登录后生效。 */

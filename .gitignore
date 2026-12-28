@@ -44,3 +44,5 @@ __pycache__/
 *.pyc
 
 /web/public/mpblocks/vendor/mqtt/
+/logs/
+/ittools-app/logs/

@@ -22,7 +22,44 @@
       </div>
     </template>
 
-    <el-table v-loading="loading" :data="filtered" stripe>
+    <div v-if="isMobile" v-loading="loading" class="hb-m-list">
+      <el-empty v-if="!filtered.length" description="暂无课程" :image-size="48" />
+      <div v-for="row in filtered" :key="row.id" class="hb-m-card">
+        <div class="hb-m-card-head">
+          <el-link type="primary" class="hb-m-card-title" @click="router.push(`/teacher/courses/${row.id}`)">《{{ row.name }}》</el-link>
+          <span>
+            <el-tag v-if="row.shared && tab === 'mine'" size="small" class="ml">共享</el-tag>
+            <el-tag v-if="row.archived" size="small" type="info" class="ml">已归档</el-tag>
+          </span>
+        </div>
+        <div class="hb-m-meta">
+          <span v-if="row.category">{{ row.category }}</span>
+          <span v-if="row.termLabel">{{ row.termLabel }}</span>
+          <span v-if="tab === 'shared' && row.teacherName">教师：{{ row.teacherName }}</span>
+          <span>{{ row.pageCount }} 页</span>
+          <span v-if="tab === 'mine'">开课 {{ row.lessonCount }} 次</span>
+        </div>
+        <div class="hb-m-actions">
+          <template v-if="tab === 'mine'">
+            <el-button v-if="!row.archived" size="small" type="primary" @click="startCourse = row.id; startVisible = true">开课</el-button>
+            <el-button size="small" @click="router.push(`/teacher/courses/${row.id}`)">编辑</el-button>
+            <el-button size="small" @click="openEdit(row)">属性</el-button>
+            <el-button size="small" @click="copy(row)">复制</el-button>
+            <el-button size="small" @click="setArchived(row, !row.archived)">{{ row.archived ? '取消归档' : '归档' }}</el-button>
+            <el-button size="small" @click="exportPack(row)">导出</el-button>
+            <el-popconfirm title="删除该课程？" @confirm="remove(row)">
+              <template #reference><el-button size="small" type="danger" plain>删除</el-button></template>
+            </el-popconfirm>
+          </template>
+          <template v-else>
+            <el-button size="small" type="primary" @click="router.push(`/teacher/courses/${row.id}`)">查看</el-button>
+            <el-button size="small" @click="copy(row)">以此为模板新建</el-button>
+            <el-button size="small" @click="exportPack(row)">导出</el-button>
+          </template>
+        </div>
+      </div>
+    </div>
+    <el-table v-else v-loading="loading" :data="filtered" stripe>
       <el-table-column label="课程名称" min-width="200">
         <template #default="{ row }: { row: any }">
           <el-link type="primary" @click="router.push(`/teacher/courses/${row.id}`)">《{{ row.name }}》</el-link>
@@ -30,12 +67,12 @@
           <el-tag v-if="row.archived" size="small" type="info" class="ml">已归档</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="category" label="分类" width="120" />
-      <el-table-column prop="termLabel" label="学期" width="170" />
-      <el-table-column v-if="tab === 'shared'" prop="teacherName" label="教师" width="100" />
-      <el-table-column prop="pageCount" label="页面数" width="80" />
-      <el-table-column v-if="tab === 'mine'" prop="lessonCount" label="开课次数" width="90" />
-      <el-table-column label="操作" width="350" fixed="right">
+      <el-table-column prop="category" label="分类" width="124" />
+      <el-table-column prop="termLabel" label="学期" width="180" />
+      <el-table-column v-if="tab === 'shared'" prop="teacherName" label="教师" width="108" />
+      <el-table-column prop="pageCount" label="页面数" width="92" />
+      <el-table-column v-if="tab === 'mine'" prop="lessonCount" label="开课次数" width="104" />
+      <el-table-column label="操作" width="376" fixed="right">
         <template #default="{ row }: { row: any }">
           <template v-if="tab === 'mine'">
             <el-button v-if="!row.archived" link type="primary" @click="startCourse = row.id; startVisible = true">开课</el-button>
@@ -56,8 +93,8 @@
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="dialog" :title="editingId ? '课程属性' : '新建课程'" width="480px" append-to-body>
-      <el-form :model="form" label-width="80px">
+    <el-dialog v-model="dialog" :title="editingId ? '课程属性' : '新建课程'" width="min(94vw, 480px)" append-to-body>
+      <el-form :model="form" label-width="5.5rem">
         <el-form-item label="课程名称"><el-input v-model="form.name" /></el-form-item>
         <el-form-item label="分类">
           <el-select v-model="form.category" filterable allow-create clearable default-first-option placeholder="选择或输入分类" class="full">
@@ -78,7 +115,7 @@
       </template>
     </el-dialog>
     <StartLessonDialog v-model="startVisible" :course-id="startCourse" />
-    <el-dialog v-model="warnDialog" title="课程包已导入" width="520px" append-to-body>
+    <el-dialog v-model="warnDialog" title="课程包已导入" width="min(94vw, 520px)" append-to-body>
       <p>已导入《{{ imported?.course?.name }}》，共 {{ imported?.pages }} 个页面。以下内容需要处理：</p>
       <ul class="warns"><li v-for="(w, i) in imported?.warnings" :key="i">{{ w }}</li></ul>
       <template #footer>
@@ -95,9 +132,11 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { UploadRequestOptions } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
 import StartLessonDialog from '../../components/StartLessonDialog.vue'
 
 const router = useRouter()
+const isMobile = useIsMobile()
 const tab = ref('mine')
 const list = ref<any[]>([])
 const terms = ref<any[]>([])
@@ -232,6 +271,6 @@ onMounted(async () => {
 .ml { margin-left: 6px; }
 .full { width: 100%; }
 .tip { margin-left: 10px; font-size: 12px; color: var(--el-text-color-secondary); }
-.w140 { width: 140px; }
+.w140 { width: 150px; max-width: 100%; }
 .warns { color: var(--el-color-warning-dark-2); line-height: 1.8; padding-left: 20px; }
 </style>

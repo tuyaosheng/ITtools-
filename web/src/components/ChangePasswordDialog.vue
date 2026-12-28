@@ -1,5 +1,5 @@
 <template>
-  <el-dialog :model-value="modelValue" title="修改密码" width="400px" append-to-body
+  <el-dialog :model-value="modelValue" title="修改密码" width="min(94vw, 400px)" append-to-body
     @update:model-value="(v: boolean) => emit('update:modelValue', v)">
     <el-form :model="form" label-width="80px">
       <el-form-item label="原密码"><el-input v-model="form.oldPassword" type="password" show-password /></el-form-item>

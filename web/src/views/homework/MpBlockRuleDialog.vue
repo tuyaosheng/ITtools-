@@ -517,4 +517,10 @@ onBeforeUnmount(() => window.removeEventListener('message', onMessage))
 .rb-test-sum { font-size: 13px; font-weight: 700; }
 .rb-test-sum.ok { color: #67c23a; }
 .rb-test-sum.bad { color: #f56c6c; }
+@media (max-width: 960px) {
+  .rb-body { flex-direction: column; }
+  .rb-left { min-height: 360px; }
+  .rb-right { width: 100%; }
+  .rb-raw-grid { grid-template-columns: 1fr; }
+}
 </style>

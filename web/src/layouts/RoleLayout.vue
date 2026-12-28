@@ -1,6 +1,6 @@
 <template>
   <el-container class="role-layout">
-    <el-aside v-if="!useMenuDrawer" width="210px" class="role-layout__aside">
+    <el-aside v-if="!useMenuDrawer" width="13.5rem" class="role-layout__aside">
       <div class="role-layout__brand">
         <span class="brand-logo">IT</span>
         <div>
@@ -143,10 +143,10 @@ onMounted(async () => {
 .brand-sub { color: var(--el-text-color-secondary); font-size: 12px; margin-top: 2px; }
 .role-layout__menu {
   --el-menu-bg-color: transparent; --el-menu-hover-bg-color: #f6eddb; --el-menu-text-color: var(--hb-ink);
-  --el-menu-active-color: var(--hb-ink-deep); --el-menu-item-height: 44px;
+  --el-menu-active-color: var(--hb-ink-deep); --el-menu-item-height: max(46px, 2.55rem);
   border-right: none; flex: 1; padding: 8px 10px; overflow-y: auto;
 }
-.role-layout__menu .el-menu-item { border-radius: 6px; margin-bottom: 2px; font-size: 15px; }
+.role-layout__menu .el-menu-item { border-radius: 6px; margin-bottom: 2px; font-size: 16px; }
 .role-layout__menu .el-menu-item.is-active { font-weight: 700; background: transparent; }
 .el-menu-item.is-active .menu-label { background: linear-gradient(transparent 55%, var(--hb-marker) 55%); padding: 0 3px; }
 .menu-ic { width: 22px; flex: none; margin-right: 8px; text-align: center; font-size: 16px; }
@@ -170,7 +170,7 @@ onMounted(async () => {
 .extra { font-size: 12px; color: var(--el-text-color-secondary); background: var(--el-fill-color); padding: 2px 8px; border-radius: 10px; }
 /* el-main 默认 overflow:auto，但滚动的其实是整个窗口；它会让里面的 position:sticky（如课堂左侧“学习环节”）失效 */
 .role-layout__main { background: transparent; padding: 22px; overflow: visible; }
-.role-layout__main.mobile { padding: 12px 10px 24px; overflow-x: hidden; }
+.role-layout__main.mobile { padding: 12px 10px 24px; overflow-x: clip; }
 .avatar { cursor: pointer; margin-right: 6px; }
 </style>
 

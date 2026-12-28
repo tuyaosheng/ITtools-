@@ -44,14 +44,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { ACTIVE_CONSOLE_TAB_KEY } from '../../composables/useLessonSync'
 import { readMqttPage } from '../../utils/mqttPage'
 
 const props = defineProps<{ lessonId?: number | string, lesson?: any, page?: any }>()
 const route = useRoute()
+const activeTab = inject<Ref<string> | null>(ACTIVE_CONSOLE_TAB_KEY, null)
 const teacher = computed(() => route.path.startsWith('/teacher'))
 const lid = computed(() => props.lessonId ?? props.lesson?.id)
 const data = ref<any>(null)
@@ -124,7 +126,24 @@ async function sendGroup(preset?: string) {
   }
 }
 
-onMounted(() => { load(); timer = setInterval(load, 3000) })
+function shouldPoll() {
+  if (document.hidden) return false
+  if (props.lesson?.status && props.lesson.status !== 'ACTIVE') return false
+  if (activeTab && !props.page && activeTab.value !== 'mqtt') return false
+  if (activeTab && props.page && activeTab.value !== 'pages') return false
+  return true
+}
+
+if (activeTab) {
+  watch(activeTab, (name) => {
+    if ((!props.page && name === 'mqtt') || (props.page && name === 'pages')) void load()
+  })
+}
+
+onMounted(() => {
+  load()
+  timer = setInterval(() => { if (shouldPoll()) void load() }, 3000)
+})
 onBeforeUnmount(() => clearInterval(timer))
 </script>
 
@@ -135,10 +154,10 @@ onBeforeUnmount(() => clearInterval(timer))
 .k { color: var(--el-text-color-secondary); width: 80px; flex: none; white-space: nowrap; }
 .code { font-family: Consolas, 'Courier New', monospace; font-size: 16px; }
 .ops { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
-.w110 { width: 110px; }
-.w200 { width: 200px; }
-.w240 { width: 240px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.w110 { width: 120px; max-width: 100%; }
+.w200 { width: 200px; max-width: 100%; }
+.w240 { width: 240px; max-width: 100%; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
 .dev { border: 1px solid var(--el-border-color-lighter); border-radius: 8px; padding: 8px 10px; background: var(--el-bg-color); }
 .dev.mine { border-color: var(--el-color-success); box-shadow: 0 0 0 2px var(--el-color-success-light-7); }
 .dev-h { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }

@@ -1,6 +1,7 @@
 package com.ittools.classroom.service;
 
 import com.ittools.lab.service.LabQueryService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,14 +30,16 @@ public class LessonService {
     private final CourseService courses;
     private final TermService terms;
     private final LabQueryService lab;
+    private final ApplicationEventPublisher events;
 
     public LessonService(NamedParameterJdbcTemplate jdbc, ClassBindingService bindings, CourseService courses,
-                         TermService terms, LabQueryService lab) {
+                         TermService terms, LabQueryService lab, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.bindings = bindings;
         this.courses = courses;
         this.terms = terms;
         this.lab = lab;
+        this.events = events;
     }
 
     private static final String LESSON_COLS =
@@ -108,22 +111,32 @@ public class LessonService {
         throw new IllegalArgumentException("课堂显示方式无效");
     }
 
-    /** 下课：未进课且未请假的学生记为缺席（原 Absent 统计）。 */
+    /** 下课：未进课且未请假的学生记为缺席（原 Absent 统计），默认同时断开本课堂机房网络。 */
     @Transactional
     public Map<String, Object> end(Long teacherId, Long lessonId, String summary) {
+        return end(teacherId, lessonId, summary, true);
+    }
+
+    @Transactional
+    public Map<String, Object> end(Long teacherId, Long lessonId, String summary, boolean disconnectRoom) {
         Map<String, Object> l = requireTeacher(teacherId, lessonId);
         if (!"ACTIVE".equals(l.get("status"))) throw new IllegalArgumentException("课堂已结束");
-        endInternal(lessonId, summary);
+        endInternal(lessonId, summary, disconnectRoom);
         return get(lessonId);
     }
 
-    private void endInternal(Long lessonId, String summary) {
+    private void endInternal(Long lessonId, String summary, boolean disconnectRoom) {
         jdbc.update("INSERT INTO lesson_attendance(lesson_id, student_id, status, auto_absent) "
                 + "SELECT :l, s.id, 'ABSENT', TRUE FROM users s JOIN lesson l ON l.class_id = s.class_id "
                 + "WHERE l.id = :l AND s.role = 'STUDENT' AND NOT s.graduated "
                 + "AND NOT EXISTS (SELECT 1 FROM lesson_attendance a WHERE a.lesson_id = :l AND a.student_id = s.id)", p("l", lessonId));
         jdbc.update("UPDATE lesson SET status = 'ENDED', ended_at = now(), summary = COALESCE(:s, summary) WHERE id = :l",
                 p("l", lessonId, "s", summary));
+        jdbc.update("UPDATE lesson_net_gate SET enabled = FALSE, disabled_by_end = TRUE WHERE lesson_id = :l AND enabled",
+                p("l", lessonId));
+        events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "LESSON_CHANGED", "ENDED"));
+        events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "NET_GATE_CHANGED", null));
+        events.publishEvent(new LessonEndedEvent(lessonId, disconnectRoom));
     }
 
     /**
@@ -143,6 +156,8 @@ public class LessonService {
         jdbc.update("DELETE FROM lesson_attendance WHERE lesson_id = :l AND auto_absent", p("l", lessonId));
         jdbc.update("UPDATE lesson SET status = 'ACTIVE', ended_at = NULL WHERE id = :l", p("l", lessonId));
         jdbc.update("UPDATE lesson_net_gate SET enabled = TRUE, disabled_by_end = FALSE WHERE lesson_id = :l AND disabled_by_end", p("l", lessonId));
+        events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "LESSON_CHANGED", "ACTIVE"));
+        events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "NET_GATE_CHANGED", null));
         return get(lessonId);
     }
 
@@ -181,6 +196,7 @@ public class LessonService {
         requireTeacher(teacherId, lessonId);
         jdbc.update("INSERT INTO lesson_page_state(lesson_id, page_id, is_open) VALUES (:l, :p, :o) "
                 + "ON CONFLICT (lesson_id, page_id) DO UPDATE SET is_open = EXCLUDED.is_open", p("l", lessonId, "p", pageId, "o", open));
+        events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "PAGES_CHANGED", pageId));
     }
 
     /** 教师可按课堂开关的互动功能：HELP 举手求助，FORUM 课堂论坛。 */
@@ -203,6 +219,7 @@ public class LessonService {
             if (Boolean.FALSE.equals(e.getValue())) disabled.add(e.getKey());
         }
         jdbc.update("UPDATE lesson SET disabled_features = :d WHERE id = :l", p("d", String.join(",", disabled), "l", lessonId));
+        events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "LESSON_CHANGED", "FEATURES"));
         return get(lessonId);
     }
 
@@ -213,6 +230,7 @@ public class LessonService {
         String m = mode == null || mode.trim().isEmpty() ? null : mode.trim().toUpperCase(java.util.Locale.ROOT);
         if (m != null && !"HARDWARE".equals(m) && !"SIM".equals(m)) throw new IllegalArgumentException("无效的运行方式：" + mode);
         jdbc.update("UPDATE lesson SET mp_run_mode = CAST(:m AS VARCHAR) WHERE id = :l", p("m", m, "l", lessonId));
+        events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "LESSON_CHANGED", "MP_RUN_MODE"));
         return get(lessonId);
     }
 
@@ -221,6 +239,7 @@ public class LessonService {
         requireTeacher(teacherId, lessonId);
         jdbc.update("UPDATE lesson SET mp_dictionary_keys_text = :k, mp_dictionary_values_text = :v WHERE id = :l",
                 p("k", keysText, "v", valuesText, "l", lessonId));
+        events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "LESSON_CHANGED", "MP_DICTIONARY"));
         return get(lessonId);
     }
 
@@ -280,6 +299,7 @@ public class LessonService {
         jdbc.update("INSERT INTO lesson_participation(lesson_id, student_id, kind, request_id) VALUES (:l, :s, :kind, :request) "
                         + "ON CONFLICT (request_id) DO NOTHING",
                 p("l", lessonId, "s", studentId, "kind", kind, "request", requestId));
+        events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "ATTENDANCE_CHANGED", studentId));
         return participationTotals(lessonId, studentId);
     }
 
@@ -290,6 +310,7 @@ public class LessonService {
         jdbc.update("UPDATE lesson_participation SET undone_at = now() "
                         + "WHERE id = :id AND lesson_id = :l AND student_id = :s AND undone_at IS NULL",
                 p("id", recordId, "l", lessonId, "s", studentId));
+        events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "ATTENDANCE_CHANGED", studentId));
         return participationTotals(lessonId, studentId);
     }
 
@@ -339,6 +360,10 @@ public class LessonService {
             jdbc.update("UPDATE lesson_attendance SET attention = :v WHERE lesson_id = :l AND student_id = :s",
                     p("v", Boolean.TRUE.equals(f.get("attention")), "l", lessonId, "s", studentId));
         }
+        events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "ATTENDANCE_CHANGED", studentId));
+        if (f.containsKey("groupNo")) {
+            events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "GROUPS_CHANGED", null));
+        }
     }
 
     /** 按分组模型重新分组（原 viewcourseloadgroup：按学生所坐机位载入分组）。 */
@@ -353,6 +378,8 @@ public class LessonService {
             jdbc.update("UPDATE lesson_attendance SET group_no = :g WHERE lesson_id = :l AND student_id = :s",
                     p("g", g == null ? 0 : g, "l", lessonId, "s", a.get("student_id")));
         }
+        events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "GROUPS_CHANGED", null));
+        events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "LESSON_CHANGED", "GROUP_MODEL"));
         return attendance(lessonId);
     }
 
@@ -410,12 +437,25 @@ public class LessonService {
             Integer g = lab.groupNoByPcName(((Number) l.get("groupModelId")).longValue()).get(pc);
             if (g != null) group = g;
         }
+        // 真实局域网学生机换号进课时，清除同 IP / 同机位此前残留的其他学生机位绑定，避免座位图错人和成绩开网对同 IP 冲突
+        if (ip != null && !ip.isEmpty() && !"127.0.0.1".equals(ip) && !"::1".equals(ip)) {
+            if (pc != null) {
+                jdbc.update("UPDATE lesson_attendance SET pc_name = NULL, ip_address = NULL "
+                                + "WHERE lesson_id = :l AND student_id <> :s AND (ip_address = :ip OR pc_name = :pc)",
+                        p("l", lessonId, "s", studentId, "ip", ip, "pc", pc));
+            } else {
+                jdbc.update("UPDATE lesson_attendance SET pc_name = NULL, ip_address = NULL "
+                                + "WHERE lesson_id = :l AND student_id <> :s AND ip_address = :ip",
+                        p("l", lessonId, "s", studentId, "ip", ip));
+            }
+        }
         jdbc.update("INSERT INTO lesson_attendance(lesson_id, student_id, status, pc_name, ip_address, joined_at, group_no) "
                         + "VALUES (:l, :s, 'PRESENT', :pc, :ip, now(), :g) "
                         + "ON CONFLICT (lesson_id, student_id) DO UPDATE SET status = 'PRESENT', pc_name = EXCLUDED.pc_name, "
                         + "ip_address = EXCLUDED.ip_address, joined_at = COALESCE(lesson_attendance.joined_at, EXCLUDED.joined_at), "
                         + "group_no = CASE WHEN lesson_attendance.group_no = 0 THEN EXCLUDED.group_no ELSE lesson_attendance.group_no END",
                 p("l", lessonId, "s", studentId, "pc", pc, "ip", ip, "g", group));
+        events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "ATTENDANCE_CHANGED", studentId));
         return currentLessonForStudent(studentId);
     }
 
@@ -699,7 +739,7 @@ public class LessonService {
     @Transactional
     public void forceEnd(Long lessonId) {
         Map<String, Object> l = get(lessonId);
-        if ("ACTIVE".equals(l.get("status"))) endInternal(lessonId, null);
+        if ("ACTIVE".equals(l.get("status"))) endInternal(lessonId, null, true);
     }
 
     /** 课程附件可读性：教师本人/共享；学生所在班级上过该课程。 */

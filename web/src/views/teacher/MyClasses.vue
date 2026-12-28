@@ -62,8 +62,8 @@
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="addVisible" title="添加学生" :width="isMobile ? '94%' : '400px'" append-to-body>
-      <el-form :model="addForm" label-width="84px">
+    <el-dialog v-model="addVisible" title="添加学生" :width="isMobile ? '94%' : '420px'" append-to-body>
+      <el-form :model="addForm" label-width="5.5rem">
         <el-form-item label="姓名"><el-input v-model="addForm.name" /></el-form-item>
         <el-form-item label="学号" required><el-input v-model="addForm.xjh" placeholder="全校唯一" /></el-form-item>
         <el-form-item label="班内学号"><el-input v-model="addForm.studentNo" placeholder="可不填" /></el-form-item>
@@ -75,17 +75,33 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="recordsVisible" :title="`${recordsOf?.name} 的课堂记录`" :width="isMobile ? '96%' : '760px'" append-to-body>
-      <el-table :data="records" size="small" max-height="460">
-        <el-table-column prop="courseName" label="课程" />
-        <el-table-column prop="teacherName" label="教师" width="80" />
-        <el-table-column label="时间" width="140"><template #default="{ row }: { row: any }">{{ fmtTime(row.startedAt) }}</template></el-table-column>
-        <el-table-column label="考勤" width="70">
+    <el-dialog v-model="recordsVisible" :title="`${recordsOf?.name} 的课堂记录`" :width="isMobile ? '96%' : '780px'" append-to-body>
+      <div v-if="isMobile" class="hb-m-list">
+        <el-empty v-if="!records.length" description="暂无课堂记录" :image-size="40" />
+        <div v-for="(row, idx) in records" :key="row.lessonId || idx" class="hb-m-card">
+          <div class="hb-m-card-head">
+            <div class="hb-m-card-title">《{{ row.courseName }}》</div>
+            <el-tag size="small" :type="attendanceTag[row.status]">{{ attendanceLabel[row.status] }}</el-tag>
+          </div>
+          <div class="hb-m-meta">
+            <span>{{ row.teacherName }}</span>
+            <span>{{ fmtTime(row.startedAt) }}</span>
+            <span v-if="row.pcName">机位 {{ row.pcName }}</span>
+            <span v-if="row.score != null">得分 {{ row.score }}</span>
+          </div>
+          <div v-if="row.comment" class="m-meta">评语：{{ row.comment }}</div>
+        </div>
+      </div>
+      <el-table v-else :data="records" size="small" max-height="460">
+        <el-table-column prop="courseName" label="课程" min-width="150" />
+        <el-table-column prop="teacherName" label="教师" width="96" />
+        <el-table-column label="时间" width="156"><template #default="{ row }: { row: any }">{{ fmtTime(row.startedAt) }}</template></el-table-column>
+        <el-table-column label="考勤" width="86">
           <template #default="{ row }: { row: any }"><el-tag size="small" :type="attendanceTag[row.status]">{{ attendanceLabel[row.status] }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="pcName" label="机位" width="80" />
-        <el-table-column prop="score" label="得分" width="60" />
-        <el-table-column prop="comment" label="评语" show-overflow-tooltip />
+        <el-table-column prop="pcName" label="机位" width="94" />
+        <el-table-column prop="score" label="得分" width="76" />
+        <el-table-column prop="comment" label="评语" min-width="140" show-overflow-tooltip />
       </el-table>
     </el-dialog>
   </el-card>

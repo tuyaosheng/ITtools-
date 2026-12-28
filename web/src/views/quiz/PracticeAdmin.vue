@@ -96,7 +96,7 @@
     </el-tab-pane>
   </el-tabs>
 
-  <el-dialog v-model="setVisible" :title="setForm.id ? '编辑刷题题库' : '新建刷题题库'" width="520px" append-to-body>
+  <el-dialog v-model="setVisible" :title="setForm.id ? '编辑刷题题库' : '新建刷题题库'" width="min(94vw, 520px)" append-to-body>
     <el-form label-width="80px">
       <el-form-item label="名称" required><el-input v-model="setForm.name" maxlength="128" /></el-form-item>
       <el-form-item label="试卷" required>

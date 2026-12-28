@@ -16,16 +16,16 @@
 
       <div class="switcher" :class="{ open: data.joinOpen }">
         <div class="sw-text">
-          <div class="sw-title">{{ data.locked ? '分组已锁定' : data.joinOpen ? '自由选组 · 开放中' : '自由选组 · 已关闭' }}</div>
+          <div class="sw-title">{{ data.joinOpen ? '自由选组 · 开放中' : '自由选组 · 已关闭' }}</div>
           <div class="sw-sub">
-            <template v-if="data.locked">学生不能自行选组或换组。可在「成绩开网」解除锁定，老师仍可调组。</template>
-            <template v-else-if="data.groupLockPending && data.joinOpen">学生可自行选组和换组。在「成绩开网」锁定分组后开始判定。</template>
+            <template v-if="data.groupLockPending">按组开网已启用：自由选组开放期间暂停按组自动放行，关闭后立即判定。</template>
+            <template v-else-if="data.netGateGroupActive">按组开网生效中：选组已关闭，老师仍可手动调组并立即重算开网。</template>
             <template v-else-if="data.joinOpen">学生可以自己选组、随时换组</template>
             <template v-else>学生不能加入或换组，只有你能调整</template>
           </div>
         </div>
         <el-button :type="data.joinOpen ? 'danger' : 'success'" :size="isMobile ? 'large' : 'default'" class="sw-btn"
-          :disabled="data.locked || (!count && !data.joinOpen)" @click="toggleJoin">
+          :disabled="!count && !data.joinOpen" @click="toggleJoin">
           {{ data.joinOpen ? '关闭选组' : '开放选组' }}
         </el-button>
       </div>
@@ -63,7 +63,7 @@
         <el-button v-if="hasRoles" @click="clearRoles">清除角色</el-button>
         <el-tag v-else type="warning" effect="plain">未生成</el-tag>
         <span class="grow" />
-        <span class="vote">学生整组选角色 <el-switch :model-value="data.roleOpen" size="small" :disabled="!data.roles.length" @change="(v: any) => settings({ roleOpen: v })" /></span>
+        <span class="vote">学生整组选角色 <el-switch :model-value="data.roleOpen" size="small" :disabled="!data.roles.length" @change="(v: any) => toggleRoleOpen(!!v)" /></span>
         <el-radio-group v-if="hasRoles" v-model="view" size="small">
           <el-radio-button value="groups">按组</el-radio-button>
           <el-radio-button value="pairs">按对</el-radio-button>
@@ -201,10 +201,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, errMsg } from '../../api/client'
-import { useLessonChannel } from '../../api/realtime'
+import { useLessonSync } from '../../composables/useLessonSync'
 import { fmtTime } from '../../utils/format'
 import { useIsMobile } from '../../composables/useIsMobile'
 import { groupColor } from './groupColors'
@@ -247,18 +247,20 @@ const byNumConsecutiveExample = computed(() => {
 const byNumExample = computed(() => { const n = byNumGroups.value; return `1、${1 + n}、${1 + 2 * n}` })
 const roleVisible = ref(false)
 const roleForm = ref<any>({})
-let timer: number | undefined
-let poll: number | undefined
+let lastServerRoles = ''
 
 function apply(d: any, force = false) {
-  // 正在编辑但没保存的数字不被定时刷新冲掉（操作后的结果 force 覆盖）
+  // 正在编辑但没保存的数字/角色不被定时刷新冲掉（操作后的结果 force 覆盖）
   const keep = dirty.value && !force
+  const serverRoles = (d.roles || []).join(',')
+  const keepRoles = rolesText.value !== lastServerRoles && !force
   data.value = d
   if (!keep) {
     count.value = d.groupCount
     maxSize.value = d.maxSize
   }
-  if (!rolesText.value || force) rolesText.value = (d.roles || []).join(',') || rolesText.value
+  if (!keepRoles) rolesText.value = serverRoles
+  lastServerRoles = serverRoles
 }
 
 async function autoRoles() {
@@ -319,11 +321,21 @@ const saveCount = () => run(api.put(`${base}/settings`, { groupCount: count.valu
 
 async function toggleJoin() {
   const open = !data.value.joinOpen
+  if (open && data.value.netGateGroupActive) {
+    if (!(await confirm('当前正在按小组全员判定成绩开网，开放自由选组期间将暂停按组自动放行，关闭选组后自动恢复。确定开放？'))) return
+  }
   const body: any = { joinOpen: open }
   // 开放时顺带保存还没点保存的组数 / 人数
   if (open && dirty.value) Object.assign(body, { groupCount: count.value, maxSize: maxSize.value })
   if (open && !(body.groupCount ?? data.value.groupCount)) { ElMessage.warning('请先设置组数'); return }
   await run(api.put(`${base}/settings`, body), open ? '已开放自由选组' : '已关闭，学生不能再加入或换组')
+}
+
+async function toggleRoleOpen(open: boolean) {
+  if (open && data.value.netGateGroupActive) {
+    if (!(await confirm('当前正在按小组全员判定成绩开网，开放学生选角色期间将暂停按组自动放行，关闭后自动恢复。确定开放？'))) return
+  }
+  await settings({ roleOpen: open })
 }
 
 async function confirm(msg: string) {
@@ -370,18 +382,13 @@ async function loadHistory() {
   historyVisible.value = false
 }
 
-useLessonChannel(props.lessonId, true, e => {
-  if (e.type === 'GROUPS_CHANGED') {
-    window.clearTimeout(timer)
-    timer = window.setTimeout(load, 300)
-  }
+useLessonSync(props.lessonId, {
+  events: ['GROUPS_CHANGED', 'ATTENDANCE_CHANGED', 'NET_GATE_CHANGED'],
+  load
 })
 onMounted(() => {
   load()
-  // 学生进课签到没有实时事件，定时刷新以显示新进课的学生
-  poll = window.setInterval(load, 10000)
 })
-onBeforeUnmount(() => window.clearInterval(poll))
 </script>
 
 <style scoped>

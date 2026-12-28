@@ -41,6 +41,10 @@
       <span v-if="report" class="muted">数据截至 {{ fmtTime(report.capturedAt) }}</span>
     </div>
     <el-alert v-if="available === false" title="AI 当前不可用。可在「我的 AI 设置」检查配置，或请管理员检查总开关。" type="info" :closable="false" />
+    <el-alert v-if="remoteUpdated" type="info" :closable="false" show-icon>
+      其他设备已更新本节课 AI 设置或分析结果，当前有未保存编辑，暂未覆盖。
+      <el-button link type="primary" @click="reloadAll(true)">加载最新</el-button>
+    </el-alert>
     <el-alert v-if="error" :title="error" type="warning" :closable="false" />
     <template v-if="report">
       <div class="counts">
@@ -103,6 +107,7 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useLessonSync } from '../../composables/useLessonSync'
 import { fmtTime } from '../../utils/format'
 
 const props = defineProps<{ lesson: { id: number; endedAt?: string } }>()
@@ -128,26 +133,69 @@ type Report = {
 }
 const report = ref<Report>()
 const endpoint = `/teacher/ai/lessons/${props.lesson.id}`
+const savedOptionsSnap = ref('')
+const savedReportSnap = ref('')
+const remoteUpdated = ref(false)
+
+function snapOptions(v?: Options) {
+  if (!v) return ''
+  return JSON.stringify({
+    autoReview: v.autoReview, groupPageIds: v.groupPageIds,
+    questionEnabled: v.questionEnabled, questionScope: v.questionScope,
+    wallEnabled: v.wallEnabled, wallPolicy: v.wallPolicy
+  })
+}
+function snapReport(r?: Report, obs = observationsText.value, act = actionsText.value) {
+  if (!r) return ''
+  return JSON.stringify({ summary: r.summary, trend: r.trend, comment: r.comment, obs, act })
+}
 
 function fill(value: Report) {
   report.value = value
   observationsText.value = value.observations.join('\n')
   actionsText.value = value.actions.join('\n')
+  savedReportSnap.value = snapReport(value)
 }
 
-onMounted(async () => {
+async function reloadAll(force = false) {
   try {
     const [enabled, saved, settings] = await Promise.all([
-      api.get<boolean>('/teacher/ai/available'), api.get<Report | null>(`${endpoint}/report`),
+      api.get<boolean>('/teacher/ai/available'),
+      api.get<Report | null>(`${endpoint}/report`),
       api.get<Options>(`${endpoint}/options`)
     ])
-    options.value = settings
     available.value = enabled
-    if (saved) fill(saved)
+    const optDirty = !!options.value && snapOptions(options.value) !== savedOptionsSnap.value
+    const repDirty = !!report.value && snapReport(report.value) !== savedReportSnap.value
+    let skipped = false
+    if (force || !optDirty) {
+      options.value = settings
+      savedOptionsSnap.value = snapOptions(settings)
+    } else if (snapOptions(settings) !== savedOptionsSnap.value) {
+      skipped = true
+    }
+    if (saved) {
+      const nextObs = saved.observations.join('\n')
+      const nextAct = saved.actions.join('\n')
+      if (force || !repDirty) {
+        fill(saved)
+      } else if (snapReport(saved, nextObs, nextAct) !== savedReportSnap.value) {
+        skipped = true
+      }
+    }
+    remoteUpdated.value = force ? false : skipped
   } catch (err) {
     error.value = errMsg(err, '无法读取 AI 配置状态')
   }
+}
+
+useLessonSync(props.lesson.id, {
+  tabName: 'ai',
+  events: ['AI_CHANGED', 'LESSON_CHANGED'],
+  load: () => reloadAll(false)
 })
+
+onMounted(() => reloadAll(true))
 
 async function saveOptions() {
   if (!options.value) return
@@ -155,6 +203,8 @@ async function saveOptions() {
   error.value = ''
   try {
     options.value = await api.put(`${endpoint}/options`, options.value)
+    savedOptionsSnap.value = snapOptions(options.value)
+    remoteUpdated.value = false
     ElMessage.success('本节课 AI 设置已保存')
   } catch (err) {
     error.value = errMsg(err, '保存 AI 设置失败')
@@ -168,6 +218,7 @@ async function analyze() {
   error.value = ''
   try {
     fill(await api.post(`${endpoint}/analysis`, undefined, { history: history.value }))
+    remoteUpdated.value = false
   } catch (err) {
     error.value = errMsg(err, '生成分析失败')
   } finally {
@@ -185,6 +236,8 @@ async function save() {
       observations: observationsText.value.split('\n').map(line => line.trim()).filter(Boolean),
       actions: actionsText.value.split('\n').map(line => line.trim()).filter(Boolean)
     })
+    savedReportSnap.value = snapReport(report.value)
+    remoteUpdated.value = false
     ElMessage.success('课堂分析和评语已保存')
   } catch (err) {
     error.value = errMsg(err, '保存课堂分析失败')
@@ -197,7 +250,8 @@ async function save() {
 <style scoped>
 .analysis { display: grid; gap: 12px; }
 .toolbar, .counts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.muted { color: var(--el-text-color-secondary); font-size: 12px; }
-.history-select { width: 190px; }
+.muted { color: var(--el-text-color-secondary); font-size: 0.78rem; }
+.history-select { width: 200px; max-width: 100%; }
 .option-note { display: block; margin-left: 10px; }
+@media (max-width: 640px) { .option-note { margin-left: 0; margin-top: 4px; } }
 </style>

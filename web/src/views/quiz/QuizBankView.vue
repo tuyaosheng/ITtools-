@@ -62,7 +62,41 @@
           </template>
         </div>
 
-        <el-table ref="table" :data="questionList" stripe size="small" row-key="id" @selection-change="(s: any[]) => (selected = s)">
+        <div v-if="isMobile" class="hb-m-list">
+          <div v-for="row in questionList" :key="row.id" class="hb-m-card">
+            <div class="hb-m-card-head">
+              <div class="hb-m-card-title">
+                <el-checkbox v-if="row.teacherId === me" :model-value="selectedIds.includes(row.id)" @change="(v: any) => toggleMobileQ(row, !!v)" />
+                <el-tag size="small" effect="plain">{{ typeLabel[row.qtype] }}</el-tag>
+                <span class="muted">{{ row.score }}分</span>
+              </div>
+              <el-tag v-if="row.needsAnswer" type="warning" size="small">待设置</el-tag>
+              <span v-else class="muted">答：{{ answerText(row) }}</span>
+            </div>
+            <div class="stem-cell">
+              <el-image v-if="row.hasImage" :src="imgUrl(row.id)" :preview-src-list="[imgUrl(row.id)]" fit="contain" class="thumb"
+                preview-teleported :hide-on-click-modal="true" lazy />
+              <div class="stem" v-html="safeHtml(row.stem)" />
+            </div>
+            <div class="hb-m-meta">
+              <span class="stars">{{ '★'.repeat(row.stars) }}<span class="off">{{ '★'.repeat(5 - row.stars) }}</span></span>
+              <span v-if="row.category">{{ row.category }}</span>
+              <el-tag v-for="t in row.tags" :key="t" size="small" effect="plain">{{ t }}</el-tag>
+              <el-tag v-if="row.teacherId !== me" size="small" type="info">{{ row.teacherName }}</el-tag>
+              <el-tag v-else-if="row.shared" size="small">共享</el-tag>
+            </div>
+            <div v-if="row.teacherId === me" class="hb-m-actions">
+              <el-button v-if="filter.status === 'trash'" size="small" type="primary" plain @click="restore([row.id])">恢复</el-button>
+              <template v-else>
+                <el-button size="small" type="primary" plain @click="openQuestion(row)">{{ row.needsAnswer ? '设置答案' : '编辑' }}</el-button>
+                <el-popconfirm title="移入回收站？" @confirm="delQuestion(row)">
+                  <template #reference><el-button size="small" type="danger" plain>删除</el-button></template>
+                </el-popconfirm>
+              </template>
+            </div>
+          </div>
+        </div>
+        <el-table v-else ref="table" :data="questionList" stripe size="small" row-key="id" @selection-change="(s: any[]) => (selected = s)">
           <el-table-column type="selection" width="36" :selectable="(r: any) => r.teacherId === me" />
           <el-table-column label="题型" width="70"><template #default="{ row }: { row: any }">{{ typeLabel[row.qtype] }}</template></el-table-column>
           <el-table-column label="题干" min-width="260">
@@ -121,7 +155,29 @@
           <div class="spacer" />
           <el-button type="primary" @click="openPaper()">新建试卷</el-button>
         </div>
-        <el-table :data="paperList" stripe>
+        <div v-if="isMobile" class="hb-m-list">
+          <div v-for="row in paperList" :key="row.id" class="hb-m-card">
+            <div class="hb-m-card-head">
+              <div class="hb-m-card-title">{{ row.name }}</div>
+              <el-tag v-if="row.shared" size="small">共享</el-tag>
+            </div>
+            <div class="hb-m-meta">
+              <span>{{ row.questionCount }} 题</span>
+              <span>总分 {{ row.totalScore }}</span>
+              <span>{{ row.teacherName }}</span>
+            </div>
+            <div class="hb-m-actions">
+              <el-button size="small" type="primary" @click="openPublish(row)">发布测验</el-button>
+              <template v-if="row.teacherId === me">
+                <el-button size="small" @click="openPaper(row)">编辑</el-button>
+                <el-popconfirm title="删除该试卷？" @confirm="delPaper(row)">
+                  <template #reference><el-button size="small" type="danger" plain>删除</el-button></template>
+                </el-popconfirm>
+              </template>
+            </div>
+          </div>
+        </div>
+        <el-table v-else :data="paperList" stripe>
           <el-table-column prop="name" label="试卷名称" min-width="200" />
           <el-table-column prop="questionCount" label="题数" width="70" />
           <el-table-column prop="totalScore" label="总分" width="70" />
@@ -183,8 +239,8 @@
     </el-tabs>
 
     <!-- 题目编辑 -->
-    <el-dialog v-model="qVisible" :title="qForm.id ? (qForm.needsAnswer ? '设置答案（入库处理）' : '编辑题目') : '新增题目'" width="720px" top="4vh" append-to-body>
-      <el-form :model="qForm" label-width="70px">
+    <el-dialog v-model="qVisible" :title="qForm.id ? (qForm.needsAnswer ? '设置答案（入库处理）' : '编辑题目') : '新增题目'" width="min(95vw, 720px)" top="4vh" append-to-body>
+      <el-form :model="qForm" label-width="5rem">
         <el-form-item label="题型">
           <el-radio-group v-model="qForm.qtype">
             <el-radio-button v-for="(l, v) in typeLabel" :key="v" :value="v">{{ l }}</el-radio-button>
@@ -255,10 +311,10 @@
     </el-dialog>
 
     <!-- 批量传图入库 -->
-    <el-dialog v-model="imgImportVisible" title="批量传图入库" width="560px" append-to-body>
+    <el-dialog v-model="imgImportVisible" title="批量传图入库" width="min(94vw, 560px)" append-to-body>
       <div><Hint block label="怎么打包？">把题目截图（jpg/png 等）直接打成 zip 压缩包上传，不要带文件夹。按文件名顺序入库（2.jpg 排在 10.jpg 之前）；
         和已有题目（含回收站）完全相同的图片不会重复入库，只合并标签。入库后在「待设置答案」中逐题设置答案。</Hint></div>
-      <el-form label-width="80px">
+      <el-form label-width="5rem">
         <el-form-item label="压缩包" required><input ref="zipInput" type="file" accept=".zip" @change="(e: Event) => (imgZip = pick(e))" /></el-form-item>
         <el-form-item label="题型">
           <el-radio-group v-model="imgForm.qtype">
@@ -289,8 +345,8 @@
     </el-dialog>
 
     <!-- 导入题库包 -->
-    <el-dialog v-model="packVisible" title="导入题库包" width="520px" append-to-body>
-      <el-form label-width="90px">
+    <el-dialog v-model="packVisible" title="导入题库包" width="min(94vw, 520px)" append-to-body>
+      <el-form label-width="5.5rem">
         <el-form-item label="题库包" required><input ref="packInput" type="file" accept=".zip" @change="(e: Event) => (packFile = pick(e))" /></el-form-item>
         <el-form-item label="已有题目">
           <el-radio-group v-model="packOverwrite" class="col">
@@ -389,10 +445,12 @@ import { api, errMsg } from '../../api/client'
 import { http } from '../../api/http'
 import { safeHtml } from '../../utils/format'
 import { useAuthStore } from '../../stores/auth'
+import { useIsMobile } from '../../composables/useIsMobile'
 import PublishTestDialog from './PublishTestDialog.vue'
 import PracticeAdmin from './PracticeAdmin.vue'
 
 const auth = useAuthStore()
+const isMobile = useIsMobile()
 const me = computed(() => auth.user?.userId)
 const typeLabel: Record<string, string> = { SINGLE: '单选题', MULTI: '多选题', JUDGE: '判断题', FILL: '填空题' }
 const letter = (i: number) => String.fromCharCode(65 + i)
@@ -452,6 +510,13 @@ const pickable = computed(() => {
 const nextDraftId = computed(() => questionList.value.find(q => q.needsAnswer && q.id !== qForm.id)?.id)
 
 function pick(e: Event): File | null { return (e.target as HTMLInputElement).files?.[0] || null }
+function toggleMobileQ(row: any, checked: boolean) {
+  if (checked) {
+    if (!selected.value.some(q => q.id === row.id)) selected.value = [...selected.value, row]
+  } else {
+    selected.value = selected.value.filter(q => q.id !== row.id)
+  }
+}
 
 async function loadQuestions() {
   const params: any = { ...filter }
@@ -799,8 +864,8 @@ onMounted(async () => { await reload(); await loadPapers() })
 <style scoped>
 .filters { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
 .spacer { flex: 1; }
-.w80 { width: 80px; margin: 0 8px 0 4px; } .w90 { width: 90px; } .w100 { width: 100px; } .w120 { width: 120px; }
-.w140 { width: 140px; } .w160 { width: 160px; } .w200 { width: 200px; }
+.w80 { width: 88px; margin: 0 8px 0 4px; max-width: 100%; } .w90 { width: 98px; max-width: 100%; } .w100 { width: 112px; max-width: 100%; } .w120 { width: 132px; max-width: 100%; }
+.w140 { width: 150px; max-width: 100%; } .w160 { width: 170px; max-width: 100%; } .w200 { width: 200px; max-width: 100%; }
 .full { width: 100%; }
 .ml { margin-left: 10px; }
 .mb { margin-bottom: 8px; }
@@ -846,5 +911,6 @@ onMounted(async () => { await reload(); await loadPapers() })
 .stat.muted-card b { color: var(--el-text-color-secondary); }
 .stat span { font-size: 12px; color: var(--el-text-color-regular); }
 .stat-row { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 24px; }
+@media (max-width: 768px) { .stat-row { grid-template-columns: 1fr; gap: 14px; } .pick-filter { grid-template-columns: 1fr; } }
 .kv { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--el-border-color-lighter); font-size: 13px; }
 </style>

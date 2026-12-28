@@ -30,3 +30,22 @@ http.interceptors.response.use(r => r, err => {
   }
   return Promise.reject(err)
 })
+
+// 仅随下一次 API 请求上报计数，不收集页面内容或错误文本。
+let hangs = 0, browserErrors = 0
+if (typeof window !== 'undefined') {
+  window.addEventListener('error', () => browserErrors++)
+  window.addEventListener('unhandledrejection', () => browserErrors++)
+  if (window.PerformanceObserver?.supportedEntryTypes?.includes('longtask')) {
+    new PerformanceObserver(list => {
+      hangs += list.getEntries().filter(e => e.duration >= 500).length
+    }).observe({ entryTypes: ['longtask'] })
+  }
+}
+http.interceptors.request.use(cfg => {
+  if (hangs || browserErrors) {
+    cfg.headers.set('X-Client-Stats', Math.min(999, hangs) + ',' + Math.min(999, browserErrors))
+    hangs = browserErrors = 0
+  }
+  return cfg
+})

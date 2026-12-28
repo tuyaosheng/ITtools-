@@ -253,44 +253,38 @@ class GroupPairingIT extends AbstractPostgresIT {
             assertThat(call(t, HttpMethod.GET, tg, null).get("groups").get(1).get("label").asText()).isEqualTo("叮咚队");
             call(t, HttpMethod.PUT, tg + "/groups/2/role", map("role", "门铃", "pairNo", 1));
 
-            // ---- 成绩开网：只算本组角色的作品；要求本对都完成 ----
+            // ---- 成绩开网：只算本组角色的作品，按小组全员达标即开网（已取消“按配对各组”跨组等待） ----
             String gate = "/api/teacher/quiz/lessons/" + lesson + "/net-gate";
             call(t, HttpMethod.PUT, gate, map("pageId", quizPage, "passScore", 5, "maxTries", 3, "pageIds", new long[]{bell, show},
-                    "homeworkPass", 100, "requirePair", true));
+                    "homeworkPass", 100, "requireGroup", true));
             assertThat(call(t, HttpMethod.GET, gate, null).get("rule").get("groupLockPending").asBoolean()).isTrue();
             call(t, HttpMethod.PUT, gate + "/group-lock", map("locked", true));
-            assertThat(fails(st.get(0), HttpMethod.POST, sg + "/role", map("role", "门铃", "pairNo", 1))).contains("锁定分组");
+            assertThat(fails(st.get(0), HttpMethod.POST, sg + "/role", map("role", "门铃", "pairNo", 1))).contains("没有开放选角色");
             await("10.8.0.1", "blocked");
             long test = call(t, HttpMethod.GET, "/api/teacher/quiz/lessons/" + lesson + "/pages/" + quizPage + "/test", null).get("id").asLong();
             call(t, HttpMethod.PUT, "/api/teacher/quiz/tests/" + test + "/status", map("status", "OPEN"));
             String showUp = "/api/student/homework/lessons/" + lesson + "/pages/" + show;
             String bellUp = "/api/student/homework/lessons/" + lesson + "/pages/" + bell;
-            // 显示1组三人都完成：门铃作品不用交；但搭档门铃1组还没完成 → 仍断网
+            // 显示1组三人都完成：门铃作品不算显示组任务，显示1组直接开网，无需等待门铃1组
             for (int i = 0; i < 3; i++) {
                 quiz(st.get(i), test, q);
                 work(st.get(i), showUp);
             }
-            stays("10.8.0.1", "blocked");
+            await("10.8.0.1", "normal");
+            stays("10.8.0.6", "blocked");
             JsonNode r1 = row(t, gate, "一号");
-            assertThat(r1.get("state").asText()).isEqualTo("PAIR");
+            assertThat(r1.get("state").asText()).isEqualTo("PASS");
             assertThat(r1.get("programs").get(0).get("na").asBoolean()).as("门铃程序不是显示组的").isTrue();
             assertThat(r1.get("groupLabel").asText()).isEqualTo("显示1组");
             JsonNode prog = call(st.get(0), HttpMethod.GET, "/api/student/lessons/" + lesson + "/net-gate/progress", null);
             assertThat(prog.get("members").get(0).get("done").asBoolean()).isTrue();
-            assertThat(prog.get("pair").get("partners").get(0).get("label").asText()).isEqualTo("门铃1组");
-            assertThat(prog.get("pair").get("partners").get(0).get("members").get(0).get("missing").toString()).contains("测验").contains("门铃程序");
-            JsonNode pairs = call(t, HttpMethod.GET, "/api/teacher/lessons/" + lesson + "/pairs", null);
-            assertThat(pairs.size()).isEqualTo(1);
-            assertThat(pairs.get(0).get("groups").size()).isEqualTo(2);
-            assertThat(pairs.get(0).get("done").asBoolean()).isFalse();
-            // 门铃1组也做完 → 两组一起开网
+            assertThat(prog.get("open").asBoolean()).isTrue();
+            // 门铃1组也做完 → 门铃1组开网
             for (int i = 3; i < 6; i++) {
                 quiz(st.get(i), test, q);
                 work(st.get(i), bellUp);
             }
-            await("10.8.0.1", "normal");
             await("10.8.0.6", "normal");
-            assertThat(call(t, HttpMethod.GET, "/api/teacher/lessons/" + lesson + "/pairs", null).get(0).get("done").asBoolean()).isTrue();
 
             // ---- 课程包导出导入保留可见角色 ----
             ResponseEntity<byte[]> ex = rest.exchange("/api/teacher/courses/" + course + "/pack", HttpMethod.GET, new HttpEntity<>(t), byte[].class);

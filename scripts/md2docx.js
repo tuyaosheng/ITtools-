@@ -61,7 +61,7 @@ function table(rows) {
 
 let numInstance = 0;
 const children = [];
-let title = 'ITtools 使用说明书';
+let title = '信息科技教学辅助平台 使用说明书';
 for (let i = 0; i < lines.length; i++) {
   const line = lines[i];
   if (!line.trim()) continue;
@@ -105,9 +105,10 @@ for (let i = 0; i < lines.length; i++) {
 }
 
 const parts = title.split(/\s+/);
+const subTitle = parts.slice(1, -1).join(' ');
 const cover = [
-  new Paragraph({ spacing: { before: 3200, after: 200 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: parts[0], font: HEAD, size: 72, bold: true, color: BLUE })] }),
-  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 600 }, children: [new TextRun({ text: parts.slice(1, -1).join(' ') || '信息技术教学平台', font: HEAD, size: 40, color: '404040' })] }),
+  new Paragraph({ spacing: { before: subTitle ? 3200 : 3600, after: subTitle ? 200 : 600 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: parts[0], font: HEAD, size: parts[0].length > 8 ? 64 : 72, bold: true, color: BLUE })] }),
+  ...(subTitle ? [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 600 }, children: [new TextRun({ text: subTitle, font: HEAD, size: 40, color: '404040' })] })] : []),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 2400 }, children: [new TextRun({ text: [...(parts[parts.length - 1] || '使用说明书')].join(' '), font: HEAD, size: 56, bold: true })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [new TextRun({ text: '适用对象：管理员 · 教师 · 学生', size: 26, color: '595959' })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: dateText, size: 26, color: '595959' })] }),
@@ -117,7 +118,7 @@ const cover = [
 ];
 
 const doc = new Document({
-  creator: 'ITtools', title,
+  creator: '信息科技教学辅助平台', title,
   features: { updateFields: true },
   styles: {
     default: { document: { run: { font: { ascii: 'Calibri', hAnsi: 'Calibri', eastAsia: BODY }, size: 21 }, paragraph: { spacing: { line: 340, after: 80 } } } },

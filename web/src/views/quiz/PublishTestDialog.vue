@@ -1,5 +1,5 @@
 <template>
-  <el-dialog :model-value="modelValue" :title="form.kind === 'HOMEWORK' ? '布置课后作业' : '发布测验'" width="560px" append-to-body
+  <el-dialog :model-value="modelValue" :title="form.kind === 'HOMEWORK' ? '布置课后作业' : '发布测验'" width="min(94vw, 560px)" append-to-body
     @update:model-value="(v: boolean) => emit('update:modelValue', v)" @open="onOpen">
     <el-form :model="form" label-width="90px">
       <el-form-item label="类型">

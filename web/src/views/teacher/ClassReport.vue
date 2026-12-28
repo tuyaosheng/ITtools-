@@ -24,7 +24,24 @@
           <el-button size="small" type="primary" :disabled="!classId" @click="loadSummary">重新计算</el-button>
           <Hint>各项按百分制折算后加权平均，缺项（如没布置过测验）不计权重</Hint>
         </div>
-        <el-table :data="summary" size="small" stripe max-height="560" :default-sort="{ prop: 'studentNo', order: 'ascending' }" empty-text="请选择班级">
+        <div v-if="isMobile" class="hb-m-list">
+          <el-empty v-if="!summary.length" description="请选择班级" :image-size="40" />
+          <div v-for="row in summary" :key="row.studentId" class="hb-m-card">
+            <div class="hb-m-card-head">
+              <el-link type="primary" class="hb-m-card-title" @click="openStudent(row)">{{ row.name }} <span class="muted">#{{ row.studentNo }}</span></el-link>
+              <el-tag type="primary" size="small">总评 {{ row.total ?? '—' }} · 第 {{ row.rank ?? '—' }} 名</el-tag>
+            </div>
+            <div class="hb-m-kv">
+              <div class="hb-m-kv-item"><span class="k">出席</span><span class="v">{{ row.present }}/{{ row.lessons }}（{{ row.attendancePct }}%）</span></div>
+              <div class="hb-m-kv-item"><span class="k">课堂表现</span><span class="v">{{ row.lessonScore ?? '—' }}</span></div>
+              <div class="hb-m-kv-item"><span class="k">作品</span><span class="v">{{ row.works }}份 · {{ row.workPct ?? '—' }}%</span></div>
+              <div class="hb-m-kv-item"><span class="k">操作题</span><span class="v">{{ row.python }}题 · {{ row.pythonPct ?? '—' }}%</span></div>
+              <div class="hb-m-kv-item"><span class="k">课后作业</span><span class="v">{{ row.homeworkDone }}/{{ row.homeworkTotal }} · {{ row.homeworkPct ?? '—' }}%</span></div>
+              <div class="hb-m-kv-item"><span class="k">测验</span><span class="v">{{ row.testDone }}/{{ row.testTotal }} · {{ row.testPct ?? '—' }}%</span></div>
+            </div>
+          </div>
+        </div>
+        <el-table v-else :data="summary" size="small" stripe max-height="560" :default-sort="{ prop: 'studentNo', order: 'ascending' }" empty-text="请选择班级">
           <el-table-column prop="studentNo" label="班内学号" width="84" sortable fixed />
           <el-table-column label="姓名" width="90" fixed>
             <template #default="{ row }: { row: any }"><el-link type="primary" @click="openStudent(row)">{{ row.name }}</el-link></template>
@@ -85,7 +102,7 @@
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="studentDlg" :title="`${student?.name || ''} 的学习情况`" width="760px" destroy-on-close>
+    <el-dialog v-model="studentDlg" :title="`${student?.name || ''} 的学习情况`" width="min(95vw, 760px)" destroy-on-close>
       <StudentReportCard :data="studentData" />
     </el-dialog>
   </el-card>
@@ -95,10 +112,12 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { attendanceLabel, attendanceTag } from '../../utils/format'
 import StudentReportCard from '../../components/StudentReportCard.vue'
 import { attemptLabel } from '../quiz/labels'
 
+const isMobile = useIsMobile()
 const classes = ref<any[]>([])
 const terms = ref<any[]>([])
 const classId = ref<number>()
@@ -176,12 +195,12 @@ onMounted(async () => {
 
 <style scoped>
 .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-.filters { display: flex; gap: 8px; align-items: center; }
-.weights { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.weights { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 0.85rem; }
 .wt { white-space: nowrap; }
-.w90 { width: 90px; }
-.w160 { width: 160px; }
-.w180 { width: 180px; }
+.w90 { width: 96px; max-width: 100%; }
+.w160 { width: 170px; max-width: 100%; }
+.w180 { width: 190px; max-width: 100%; }
 .muted { color: var(--el-text-color-secondary); font-size: 12px; }
 .miss { color: var(--el-color-danger); font-size: 12px; }
 .star { color: var(--el-color-warning); margin-left: 2px; }

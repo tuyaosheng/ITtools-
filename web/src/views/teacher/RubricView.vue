@@ -24,7 +24,7 @@
       </el-card>
     </div>
 
-    <el-dialog v-model="visible" :title="form.id ? '编辑量规' : '新建量规'" width="560px" append-to-body>
+    <el-dialog v-model="visible" :title="form.id ? '编辑量规' : '新建量规'" width="min(94vw, 560px)" append-to-body>
       <el-form label-width="70px">
         <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
         <el-form-item label="共享"><el-switch v-model="form.shared" /></el-form-item>

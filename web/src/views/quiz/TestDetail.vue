@@ -50,19 +50,37 @@
 
     <el-tabs v-model="tab" @tab-change="onTab">
       <el-tab-pane label="成绩" name="results">
-        <el-table :data="test.results" size="small" stripe>
-          <el-table-column prop="studentNo" label="班内学号" width="84" />
-          <el-table-column prop="name" label="姓名" width="100" />
-          <el-table-column label="状态" width="100">
+        <div v-if="isMobile" class="hb-m-list">
+          <div v-for="row in test.results" :key="row.studentId || row.studentNo" class="hb-m-card">
+            <div class="hb-m-card-head">
+              <div class="hb-m-card-title">{{ row.name }} <span class="muted">#{{ row.studentNo }}</span></div>
+              <el-tag size="small" :type="((row.status ? attemptTag[row.status] : 'info') as any)">{{ row.status ? attemptLabel[row.status] : '未交' }}</el-tag>
+            </div>
+            <div class="hb-m-meta">
+              <span>得分：<b>{{ row.score ?? '—' }}</b></span>
+              <span v-if="row.correctCount != null">对 {{ row.correctCount }} / 错 {{ row.wrongCount }}</span>
+              <span v-if="row.submittedAt">{{ fmtTime(row.submittedAt) }}</span>
+            </div>
+            <div v-if="row.status === 'RETURNED' && row.returnedNote" class="muted">{{ row.returnedNote }}</div>
+            <div v-if="row.attemptId" class="hb-m-actions">
+              <el-button size="small" type="primary" plain @click="openAttempt(row.attemptId)">{{ test.finalizedAt ? '查看' : '查看/改分' }}</el-button>
+              <el-button v-if="row.status === 'SUBMITTED' && !test.finalizedAt" size="small" type="warning" plain @click="returnAttempt(row)">发还重改</el-button>
+            </div>
+          </div>
+        </div>
+        <el-table v-else :data="test.results" size="small" stripe>
+          <el-table-column prop="studentNo" label="班内学号" width="100" />
+          <el-table-column prop="name" label="姓名" width="108" />
+          <el-table-column label="状态" width="108">
             <template #default="{ row }: { row: any }">
               <el-tag size="small" :type="((row.status ? attemptTag[row.status] : 'info') as any)">{{ row.status ? attemptLabel[row.status] : '未交' }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="score" label="得分" width="80" />
-          <el-table-column prop="correctCount" label="对" width="55" />
-          <el-table-column prop="wrongCount" label="错" width="55" />
-          <el-table-column label="交卷时间" width="150"><template #default="{ row }: { row: any }">{{ fmtTime(row.submittedAt) }}</template></el-table-column>
-          <el-table-column label="操作" min-width="150">
+          <el-table-column prop="score" label="得分" width="88" />
+          <el-table-column prop="correctCount" label="对" width="64" />
+          <el-table-column prop="wrongCount" label="错" width="64" />
+          <el-table-column label="交卷时间" width="160"><template #default="{ row }: { row: any }">{{ fmtTime(row.submittedAt) }}</template></el-table-column>
+          <el-table-column label="操作" min-width="170">
             <template #default="{ row }: { row: any }">
               <el-button v-if="row.attemptId" link type="primary" @click="openAttempt(row.attemptId)">{{ test.finalizedAt ? '查看' : '查看/改分' }}</el-button>
               <el-button v-if="row.status === 'SUBMITTED' && !test.finalizedAt" link type="warning" @click="returnAttempt(row)">发还重改</el-button>
@@ -79,16 +97,33 @@
             <span v-html="safeHtml(q.stem)" class="fq-stem" />
             <span class="muted">标准答案：{{ (q.answer || []).join(' / ') }} · 满分 {{ q.score }}</span>
           </div>
-          <el-table :data="q.groups" size="small">
+          <div v-if="isMobile" class="hb-m-list">
+            <div v-for="row in q.groups" :key="row.answer" class="hb-m-card">
+              <div class="hb-m-card-head">
+                <code>{{ row.blanks.length ? row.blanks.join(' | ') : '（未答）' }}</code>
+                <el-tag size="small" type="info">{{ row.count }} 人</el-tag>
+              </div>
+              <div class="hb-m-meta">
+                <span>当前：{{ row.minScore === row.maxScore ? row.minScore : `${row.minScore}~${row.maxScore}` }}<el-tag v-if="row.adjusted" size="small" type="warning" class="ml">人工</el-tag></span>
+                <span>{{ row.students }}</span>
+              </div>
+              <div class="hb-m-actions">
+                <el-input-number v-model="row.newScore" :min="0" :max="q.score" :precision="1" size="small" :disabled="!!test.finalizedAt" class="w100" />
+                <el-button size="small" type="primary" plain :disabled="!!test.finalizedAt || row.newScore == null" @click="gradeGroup(q, row)">应用</el-button>
+                <el-button size="small" :disabled="!!test.finalizedAt" @click="row.newScore = q.score; gradeGroup(q, row)">判对</el-button>
+              </div>
+            </div>
+          </div>
+          <el-table v-else :data="q.groups" size="small">
             <el-table-column label="学生答案" min-width="160">
               <template #default="{ row }: { row: any }"><code>{{ row.blanks.length ? row.blanks.join(' | ') : '（未答）' }}</code></template>
             </el-table-column>
-            <el-table-column prop="count" label="人数" width="60" />
+            <el-table-column prop="count" label="人数" width="74" />
             <el-table-column label="学生" min-width="160" show-overflow-tooltip><template #default="{ row }: { row: any }">{{ row.students }}</template></el-table-column>
-            <el-table-column label="当前得分" width="90">
+            <el-table-column label="当前得分" width="106">
               <template #default="{ row }: { row: any }">{{ row.minScore === row.maxScore ? row.minScore : `${row.minScore}~${row.maxScore}` }}<el-tag v-if="row.adjusted" size="small" type="warning" class="ml">人工</el-tag></template>
             </el-table-column>
-            <el-table-column label="统一给分" width="230">
+            <el-table-column label="统一给分" width="250">
               <template #default="{ row }: { row: any }">
                 <el-input-number v-model="row.newScore" :min="0" :max="q.score" :precision="1" size="small" :disabled="!!test.finalizedAt" class="w100" />
                 <el-button size="small" :disabled="!!test.finalizedAt || row.newScore == null" @click="gradeGroup(q, row)">应用</el-button>
@@ -128,7 +163,7 @@
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="attemptVisible" :title="`${attempt?.studentName} 的答卷 · 得分 ${attempt?.score ?? '—'}`" width="760px" append-to-body>
+    <el-dialog v-model="attemptVisible" :title="`${attempt?.studentName} 的答卷 · 得分 ${attempt?.score ?? '—'}`" width="min(95vw, 760px)" append-to-body>
       <div v-if="attempt">
         <div v-for="(q, i) in attempt.questions" :key="q.id" class="att-q">
           <QuestionItem :q="q" :index="i" :model-value="q.given" readonly show-key />
@@ -148,11 +183,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
+import { useLessonSync } from '../../composables/useLessonSync'
 import { fmtTime, safeHtml } from '../../utils/format'
 import QuestionItem from './QuestionItem.vue'
 import { attemptLabel, attemptTag, kindLabel, modeLabel, testStatus } from './labels'
 
-const props = defineProps<{ loadUrl: string }>()
+const props = defineProps<{ loadUrl: string; lessonId?: number }>()
+const isMobile = useIsMobile()
 const test = ref<any>(null)
 const tab = ref('results')
 const analysis = ref<any[]>([])
@@ -176,9 +214,25 @@ async function onTab() {
 }
 
 async function loadFill() {
+  // 保留教师已输入但未点击“应用”的填空统一给分草稿
+  const draft = new Map<string, number>()
+  for (const q of fillGroups.value) {
+    for (const g of q.groups || []) {
+      if (g.newScore != null) draft.set(`${q.id}::${g.answer}`, g.newScore)
+    }
+  }
   fillGroups.value = (await api.get(`/teacher/quiz/tests/${test.value.id}/fill-groups`)).map((q: any) => ({
-    ...q, groups: q.groups.map((g: any) => ({ ...g, newScore: undefined }))
+    ...q,
+    groups: q.groups.map((g: any) => ({ ...g, newScore: draft.get(`${q.id}::${g.answer}`) }))
   }))
+}
+
+if (props.lessonId) {
+  useLessonSync(props.lessonId, {
+    tabName: 'pages',
+    events: ['QUIZ_CHANGED', 'ATTENDANCE_CHANGED'],
+    load: () => reload()
+  })
 }
 
 async function setStatus(status: string) {
@@ -276,12 +330,12 @@ defineExpose({ reload })
 
 <style scoped>
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.title { font-size: 16px; }
-.muted { color: var(--el-text-color-secondary); font-size: 12px; }
+.title { font-size: 1rem; }
+.muted { color: var(--el-text-color-secondary); font-size: 0.78rem; }
 .ml { margin-left: 6px; }
 .mt { margin-top: 8px; }
 .mb { margin-bottom: 10px; }
-.w100 { width: 100px; margin-right: 6px; }
+.w100 { width: 108px; margin-right: 6px; max-width: 100%; }
 .ops { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fq { margin-bottom: 16px; }
 .fq-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
@@ -290,9 +344,9 @@ defineExpose({ reload })
 .aq-head { display: flex; gap: 6px; }
 .aq-stem :deep(p) { margin: 0; }
 .aq-stat { display: flex; align-items: center; gap: 12px; margin: 6px 0; flex-wrap: wrap; }
-.prog { width: 260px; }
+.prog { width: min(100%, 260px); }
 .dist { display: flex; flex-wrap: wrap; gap: 8px; }
-.dist-item { font-size: 12px; background: var(--el-fill-color-light); padding: 2px 8px; border-radius: 10px; }
+.dist-item { font-size: 0.78rem; background: var(--el-fill-color-light); padding: 2px 8px; border-radius: 10px; }
 .att-q { margin-bottom: 6px; }
-.adjust { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: -4px 0 12px; }
+.adjust { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.85rem; margin: -4px 0 12px; }
 </style>

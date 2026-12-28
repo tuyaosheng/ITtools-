@@ -107,7 +107,7 @@
     <el-dialog v-model="starterDlg" :title="`起始程序：${page.title}`" fullscreen append-to-body destroy-on-close @closed="refreshStarter">
       <iframe :src="`/mpblocks/index.html?starter=${page.id}`" class="starter-frame" />
     </el-dialog>
-    <el-dialog v-model="inspectDlg" :title="`文件格式：${inspectName}`" width="900px" append-to-body>
+    <el-dialog v-model="inspectDlg" :title="`文件格式：${inspectName}`" width="min(95vw, 900px)" append-to-body>
       <OfficeInspectView v-if="inspected" :data="inspected" />
     </el-dialog>
     <MpBlockRuleDialog

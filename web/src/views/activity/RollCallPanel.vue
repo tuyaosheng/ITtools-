@@ -70,12 +70,25 @@
       </div>
       <div class="col">
         <div class="h">缺席 / 请假（{{ absent.length }}）</div>
-        <el-table :data="absent" size="small" empty-text="全部到齐">
-          <el-table-column prop="name" label="姓名" width="90" />
-          <el-table-column label="状态" width="70">
+        <div v-if="isMobile" class="hb-m-list">
+          <el-empty v-if="!absent.length" description="全部到齐" :image-size="40" />
+          <div v-for="row in absent" :key="row.studentId" class="hb-m-card">
+            <div class="hb-m-card-head">
+              <div class="hb-m-card-title">{{ row.name }}</div>
+              <el-tag size="small" :type="row.status === 'LEAVE' ? 'warning' : 'danger'">{{ row.status === 'LEAVE' ? '请假' : '缺席' }}</el-tag>
+            </div>
+            <el-select :model-value="row.status === 'LEAVE' ? row.leaveReason || '其他原因' : ''" size="small" placeholder="登记请假原因" clearable
+              style="width: 100%" @change="(v: string) => setLeave(row, v)">
+              <el-option v-for="r in reasons" :key="r" :label="r" :value="r" />
+            </el-select>
+          </div>
+        </div>
+        <el-table v-else :data="absent" size="small" empty-text="全部到齐">
+          <el-table-column prop="name" label="姓名" width="104" />
+          <el-table-column label="状态" width="84">
             <template #default="{ row }: { row: any }"><el-tag size="small" :type="row.status === 'LEAVE' ? 'warning' : 'danger'">{{ row.status === 'LEAVE' ? '请假' : '缺席' }}</el-tag></template>
           </el-table-column>
-          <el-table-column label="原因">
+          <el-table-column label="原因" min-width="160">
             <template #default="{ row }: { row: any }">
               <el-select :model-value="row.status === 'LEAVE' ? row.leaveReason || '其他原因' : ''" size="small" placeholder="登记请假原因" clearable
                 class="w150" @change="(v: string) => setLeave(row, v)">
@@ -93,9 +106,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
+import { useLessonSync } from '../../composables/useLessonSync'
 import UserAvatar from '../../components/UserAvatar.vue'
 
 const props = defineProps<{ lesson: any }>()
+const isMobile = useIsMobile()
 const reasons = ['身体不适', '被教师留住', '参加社团', '体育生训练', '参加竞赛', '家中有事', '请假外出', '其他原因']
 const data = ref<any>({ students: [], called: [] })
 const display = ref('')
@@ -198,6 +214,12 @@ async function setLeave(row: any, reason: string) {
   }
 }
 
+useLessonSync(props.lesson.id, {
+  tabName: 'rollcall',
+  events: ['ROLL_CALL_CHANGED', 'ATTENDANCE_CHANGED', 'GROUPS_CHANGED'],
+  load: () => { if (!rolling.value) return load() }
+})
+
 onMounted(load)
 onBeforeUnmount(() => window.clearInterval(spin))
 </script>
@@ -213,10 +235,16 @@ onBeforeUnmount(() => window.clearInterval(spin))
 .cols { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; margin-top: 14px; }
 .h { font-weight: 600; margin-bottom: 6px; }
 .tag { margin: 0 4px 4px 0; }
-.w150 { width: 150px; }
-.w130 { width: 130px; }
-.w110 { width: 110px; }
+.w150 { width: 150px; max-width: 100%; }
+.w130 { width: 145px; max-width: 100%; }
+.w110 { width: 120px; max-width: 100%; }
 @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .stage { padding: 20px 12px; }
+  .name { font-size: 36px; letter-spacing: 3px; min-height: 52px; }
+  .multi-name { font-size: 22px; }
+  .group-row { font-size: 18px; }
+}
 .pick-avatar { margin-bottom: 8px; }
 .multi { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 24px; min-height: 76px; }
 .multi-item { display: flex; flex-direction: column; align-items: center; min-width: 90px; }

@@ -2,7 +2,7 @@
   <div>
     <el-divider content-position="left">测验情况</el-divider>
     <el-alert v-if="error" type="warning" :closable="false" :title="error" />
-    <TestDetail v-else :key="page.id" :load-url="`/teacher/quiz/lessons/${lessonId}/pages/${page.id}/test`" />
+    <TestDetail v-else :key="page.id" :lesson-id="lessonId" :load-url="`/teacher/quiz/lessons/${lessonId}/pages/${page.id}/test`" />
   </div>
 </template>
 

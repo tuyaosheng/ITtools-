@@ -2,7 +2,7 @@
   <el-card shadow="never">
     <el-tabs v-model="tab">
       <el-tab-pane label="发送消息" name="send">
-        <el-form label-width="80px" class="form">
+        <el-form label-width="5rem" class="form">
           <el-form-item label="发送给">
             <el-radio-group v-model="mode">
               <el-radio-button label="class">班级群发</el-radio-button>
@@ -35,7 +35,26 @@
       </el-tab-pane>
 
       <el-tab-pane label="已发送" name="sent">
-        <el-table :data="sent" stripe empty-text="还没有发送过消息">
+        <div v-if="isMobile" class="hb-m-list">
+          <el-empty v-if="!sent.length" description="还没有发送过消息" :image-size="48" />
+          <div v-for="row in sent" :key="row.id" class="hb-m-card">
+            <div class="hb-m-card-head">
+              <div class="hb-m-card-title">{{ row.title }}</div>
+              <el-tag size="small" type="info">已读 {{ row.readCount }}/{{ row.recipientCount }}</el-tag>
+            </div>
+            <div class="hb-m-meta">
+              <span>{{ row.targetDesc }}</span>
+              <span>{{ fmtTime(row.createdAt) }}</span>
+            </div>
+            <div class="hb-m-actions">
+              <el-button size="small" type="primary" plain @click="showDetail(row)">阅读情况</el-button>
+              <el-popconfirm title="撤回后学生将看不到这条消息" @confirm="retract(row)">
+                <template #reference><el-button size="small" type="danger" plain>撤回</el-button></template>
+              </el-popconfirm>
+            </div>
+          </div>
+        </div>
+        <el-table v-else :data="sent" stripe empty-text="还没有发送过消息">
           <el-table-column prop="title" label="标题" min-width="180" show-overflow-tooltip />
           <el-table-column prop="targetDesc" label="收件人" min-width="160" show-overflow-tooltip />
           <el-table-column label="已读" width="90">
@@ -58,7 +77,7 @@
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="detailVisible" :title="detail?.title" width="560px" append-to-body>
+    <el-dialog v-model="detailVisible" :title="detail?.title" width="min(94vw, 560px)" append-to-body>
       <div class="pre">{{ detail?.content }}</div>
       <el-divider />
       <div class="muted">已读 {{ detail?.readCount }} / {{ detail?.recipientCount }}</div>
@@ -80,9 +99,11 @@
 import { onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { fmtTime } from '../../utils/format'
 import InboxView from '../common/InboxView.vue'
 
+const isMobile = useIsMobile()
 const tab = ref('send')
 const mode = ref<'class' | 'person'>('class')
 const classes = ref<any[]>([])
@@ -142,7 +163,7 @@ onMounted(async () => { classes.value = await api.get('/teacher/classes') })
 
 <style scoped>
 .form { max-width: 760px; }
-.w240 { width: 240px; }
+.w240 { width: 240px; max-width: 100%; }
 .full { width: 100%; }
 .muted { color: var(--el-text-color-secondary); font-size: 12px; }
 .pre { white-space: pre-wrap; }

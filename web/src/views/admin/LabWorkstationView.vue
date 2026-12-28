@@ -14,7 +14,21 @@
       <el-button type="primary" @click="openCreate">新增机位</el-button>
     </template>
 
-    <el-table v-loading="loading" :data="workstations" stripe class="full-width">
+    <div v-if="isMobile" v-loading="loading" class="hb-m-list">
+      <div v-for="row in workstations" :key="row.id" class="hb-m-card">
+        <div class="hb-m-card-head">
+          <div class="hb-m-card-title">{{ row.pcName }}</div>
+          <el-tag size="small" type="info">{{ row.ipAddress }}</el-tag>
+        </div>
+        <div class="hb-m-actions">
+          <el-button size="small" type="primary" plain @click="openEdit(row)">编辑</el-button>
+          <el-popconfirm title="确认删除该机位？" @confirm="remove(row)">
+            <template #reference><el-button size="small" type="danger" plain>删除</el-button></template>
+          </el-popconfirm>
+        </div>
+      </div>
+    </div>
+    <el-table v-else v-loading="loading" :data="workstations" stripe class="full-width">
       <el-table-column prop="pcName" label="计算机名" min-width="160" />
       <el-table-column prop="ipAddress" label="IP地址" min-width="160" />
       <el-table-column label="操作" width="180" fixed="right">
@@ -29,7 +43,7 @@
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="importVisible" title="批量导入机位" width="520px" append-to-body>
+    <el-dialog v-model="importVisible" title="批量导入机位" width="min(94vw, 520px)" append-to-body>
       <div class="import-row">
         <input ref="fileInput" type="file" accept=".xlsx,.xls,.csv" @change="onFile" />
       </div>
@@ -45,7 +59,7 @@
     </el-dialog>
 
     <template #dialog>
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="5.5rem">
         <el-form-item label="计算机名" prop="pcName">
           <el-input v-model="form.pcName" placeholder="如 PC-01" />
         </el-form-item>
@@ -75,9 +89,11 @@ import {
   type FormRules
 } from 'element-plus'
 import AdminCrudPanel from '../../components/admin/AdminCrudPanel.vue'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { adminApi, type LabWorkstationItem } from '../../api/admin'
 import { api, errMsg } from '../../api/client'
 
+const isMobile = useIsMobile()
 const importVisible = ref(false)
 const importing = ref(false)
 const importFile = ref<File | null>(null)

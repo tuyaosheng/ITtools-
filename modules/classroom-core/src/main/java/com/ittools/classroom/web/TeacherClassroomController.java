@@ -200,7 +200,8 @@ public class TeacherClassroomController {
 
     @PostMapping("/lessons/{id}/end")
     public ApiResponse<Map<String, Object>> end(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
-        return ApiResponse.ok(lessons.end(CurrentUser.id(), id, Body.of(body).str("summary")));
+        Body b = Body.of(body);
+        return ApiResponse.ok(lessons.end(CurrentUser.id(), id, b.str("summary"), b.bool("disconnectRoom", true)));
     }
 
     /** 重新开课：已下课的课堂还原到上课中。 */
@@ -286,11 +287,14 @@ public class TeacherClassroomController {
         return ApiResponse.ok(lessonNet.status(CurrentUser.id(), id));
     }
 
-    /** 座位图批量操作：action = open（恢复网络）| cut（暂停网络），只能操作本课堂机房的电脑。 */
+    /** 座位图批量操作：action = open（恢复网络）| cut（暂停网络）| auto（恢复按成绩开网），只能操作本课堂机房的电脑。 */
     @PostMapping("/lessons/{id}/network/batch")
     public ApiResponse<Map<String, Object>> lessonNetworkBatch(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         Body b = Body.of(body);
         String action = b.str("action");
+        if ("auto".equals(action)) {
+            return ApiResponse.ok(lessonNet.resetToGate(CurrentUser.id(), id, b.strs("ips")));
+        }
         if (!"open".equals(action) && !"cut".equals(action)) throw new IllegalArgumentException("操作无效");
         return ApiResponse.ok(lessonNet.batch(CurrentUser.id(), id, b.strs("ips"), "open".equals(action)));
     }

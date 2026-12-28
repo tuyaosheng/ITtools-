@@ -3,7 +3,9 @@ package com.ittools.grading.python;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ittools.classroom.service.LessonRealtimeEvent;
 import com.ittools.classroom.service.LessonService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -28,12 +30,14 @@ public class PythonService {
     private final NamedParameterJdbcTemplate jdbc;
     private final PythonSandbox sandbox;
     private final LessonService lessons;
+    private final ApplicationEventPublisher events;
     private final ObjectMapper json = new ObjectMapper();
 
-    public PythonService(NamedParameterJdbcTemplate jdbc, PythonSandbox sandbox, LessonService lessons) {
+    public PythonService(NamedParameterJdbcTemplate jdbc, PythonSandbox sandbox, LessonService lessons, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.sandbox = sandbox;
         this.lessons = lessons;
+        this.events = events;
     }
 
     // ================= 题库 =================
@@ -273,6 +277,7 @@ public class PythonService {
         Long problemId = ((Number) pr.get("id")).longValue();
         Long sid = upsertCode(problemId, studentId, lessonId, pageId, code);
         storeGrade(sid, pr, grade(pr, cases(problemId), nz(code)), nz(code), true);
+        events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "PYTHON_CHANGED", pageId));
         return studentView(pr, studentId, lessonId, pageId, showReference(lessonId, pageId));
     }
 
@@ -412,6 +417,7 @@ public class PythonService {
         lessons.requirePageOfLesson(lessonId, pageId);
         jdbc.update("INSERT INTO py_lesson_setting(lesson_id, page_id, show_reference) VALUES (:l, :p, :s) "
                 + "ON CONFLICT (lesson_id, page_id) DO UPDATE SET show_reference = EXCLUDED.show_reference", p("l", lessonId, "p", pageId, "s", show));
+        events.publishEvent(LessonRealtimeEvent.toClass(lessonId, "PYTHON_CHANGED", pageId));
     }
 
     /** 教师查看某个学生的代码与评测详情：课堂作答须是自己的课堂，课后练习须是自己的题目。 */
@@ -444,6 +450,7 @@ public class PythonService {
             String code = (String) s.get("code");
             storeGrade(((Number) s.get("id")).longValue(), pr, grade(pr, cs, code), code, false);
         }
+        if (!subs.isEmpty()) events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "PYTHON_CHANGED", pageId));
         return subs.size();
     }
 

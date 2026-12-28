@@ -19,7 +19,22 @@
       <el-button type="primary" :disabled="!yearId" @click="openCreate">新增班级</el-button>
     </template>
 
-    <el-table v-loading="loading" :data="classes" stripe class="full-width">
+    <div v-if="isMobile" v-loading="loading" class="hb-m-list">
+      <div v-for="row in classes" :key="row.id" class="hb-m-card">
+        <div class="hb-m-card-head">
+          <div class="hb-m-card-title">{{ row.name }}</div>
+          <el-tag size="small" type="info">排序 {{ row.displayOrder }}</el-tag>
+        </div>
+        <div class="hb-m-meta"><span>{{ row.yearLabel }}</span></div>
+        <div class="hb-m-actions">
+          <el-button size="small" type="primary" plain @click="openEdit(row)">编辑</el-button>
+          <el-popconfirm title="确认删除该班级？" @confirm="remove(row)">
+            <template #reference><el-button size="small" type="danger" plain>删除</el-button></template>
+          </el-popconfirm>
+        </div>
+      </div>
+    </div>
+    <el-table v-else v-loading="loading" :data="classes" stripe class="full-width">
       <el-table-column prop="name" label="班级名称" min-width="160" />
       <el-table-column prop="yearLabel" label="所属学年" width="140" />
       <el-table-column prop="displayOrder" label="排序" width="100" />
@@ -36,7 +51,7 @@
     </el-table>
 
     <template #dialog>
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="5.5rem">
         <el-form-item label="班级名称" prop="name">
           <el-input v-model="form.name" placeholder="如 高一(1)班" />
         </el-form-item>
@@ -66,8 +81,10 @@ import {
   type FormRules
 } from 'element-plus'
 import AdminCrudPanel from '../../components/admin/AdminCrudPanel.vue'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { adminApi, type ClassItem, type SchoolYearItem } from '../../api/admin'
 
+const isMobile = useIsMobile()
 const years = ref<SchoolYearItem[]>([])
 const yearId = ref<number | undefined>(undefined)
 const classes = ref<ClassItem[]>([])

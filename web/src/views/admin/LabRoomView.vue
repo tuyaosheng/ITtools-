@@ -122,7 +122,7 @@
       </template>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑机房模型' : '新增机房模型'" width="420px" append-to-body>
+    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑机房模型' : '新增机房模型'" width="min(94vw, 420px)" append-to-body>
       <el-form :model="form" label-width="80px">
         <el-form-item label="名称"><el-input v-model="form.name" placeholder="如 一号机房" /></el-form-item>
         <el-form-item label="行数"><el-input-number v-model="form.rows" :min="1" :max="40" /></el-form-item>
@@ -134,7 +134,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="ctrVisible" :title="`网络控制器 · ${ctrRoom?.name || ''}`" width="520px" append-to-body>
+    <el-dialog v-model="ctrVisible" :title="`网络控制器 · ${ctrRoom?.name || ''}`" width="min(94vw, 520px)" append-to-body>
       <el-form :model="ctrForm" label-width="96px">
         <el-form-item label="控制器地址">
           <el-input v-model="ctrForm.ctrUrl" placeholder="留空 = 用全局控制器" class="ctr-input" />
@@ -156,7 +156,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="schemeVisible" :title="scheme.id ? `方案设置 · ${scheme.name}` : '按方案新建机房'" width="860px" append-to-body top="4vh">
+    <el-dialog v-model="schemeVisible" :title="scheme.id ? `方案设置 · ${scheme.name}` : '按方案新建机房'" width="min(95vw, 860px)" append-to-body top="4vh">
       <el-form :model="scheme" label-width="96px">
         <div class="two">
           <el-form-item label="机房名称"><el-input v-model="scheme.name" placeholder="如 三楼机房" /></el-form-item>

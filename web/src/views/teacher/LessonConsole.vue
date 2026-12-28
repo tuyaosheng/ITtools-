@@ -91,7 +91,10 @@
                   @change="(v: number) => patch(row, { score: v })" />
                 <span v-for="v in quickScores" :key="v" class="m-q" :class="{ on: row.score === v }" @click="patch(row, { score: v })">{{ v }}</span>
               </div>
-              <el-input :model-value="row.comment" placeholder="评语（回车保存）" @change="(v: string) => patch(row, { comment: v })">
+              <el-input :model-value="row.comment" placeholder="评语（回车保存）"
+                @focus="markEditing(row.studentId, 'comment', true)"
+                @blur="markEditing(row.studentId, 'comment', false)"
+                @change="(v: string) => patch(row, { comment: v })">
                 <template #append>
                   <el-dropdown trigger="click" @command="(c: string) => patch(row, { comment: row.comment ? row.comment + '，' + c : c })">
                     <span class="m-quick">常用</span>
@@ -107,9 +110,9 @@
             <el-empty v-if="!filteredStudents.length" description="没有符合的学生" :image-size="60" />
           </div>
           <el-table v-else :data="filteredStudents" size="small" stripe empty-text="没有符合的学生">
-            <el-table-column prop="studentNo" label="班内学号" width="84" />
-            <el-table-column prop="name" label="姓名" width="90" />
-            <el-table-column label="考勤" width="130">
+            <el-table-column prop="studentNo" label="班内学号" width="104" />
+            <el-table-column prop="name" label="姓名" min-width="96" />
+            <el-table-column label="考勤" width="136">
               <template #default="{ row }: { row: any }">
                 <el-select :model-value="row.status" size="small" placeholder="未进课" @change="(v: string) => patch(row, { status: v })">
                   <el-option label="出席" value="PRESENT" />
@@ -118,36 +121,39 @@
                 </el-select>
               </template>
             </el-table-column>
-            <el-table-column prop="pcName" label="机位" width="90" />
-            <el-table-column label="进课时间" width="140">
+            <el-table-column prop="pcName" label="机位" width="100" />
+            <el-table-column label="进课时间" width="150">
               <template #default="{ row }: { row: any }">{{ fmtTime(row.joinedAt) }}</template>
             </el-table-column>
-            <el-table-column label="小组" width="130">
+            <el-table-column label="小组" width="136">
               <template #default="{ row }: { row: any }">
                 <el-input-number :model-value="row.groupNo" :min="0" :max="50" size="small" controls-position="right"
-                  class="w90" @change="(v: number) => patch(row, { groupNo: v })" />
+                  class="w90" @focus="markEditing(row.studentId, 'groupNo', true)" @blur="markEditing(row.studentId, 'groupNo', false)"
+                  @change="(v: number) => patch(row, { groupNo: v })" />
                 <div v-if="row.groupLabel && row.groupLabel !== `第${row.groupNo}组`" class="muted">{{ row.groupLabel }}</div>
               </template>
             </el-table-column>
-            <el-table-column label="课堂参与" width="200">
+            <el-table-column label="课堂参与" width="210">
               <template #default="{ row }: { row: any }">
                 <ParticipationActions :student="row" :busy="participationPending.has(row.studentId)"
                   @record="kind => recordParticipation(row.studentId, kind)" @undo="recordId => undoParticipation(row.studentId, recordId)" />
               </template>
             </el-table-column>
-            <el-table-column label="课堂得分" width="120">
+            <el-table-column label="课堂得分" width="128">
               <template #default="{ row }: { row: any }">
                 <el-input-number :model-value="row.score" :min="0" :max="100" size="small" controls-position="right"
-                  class="w90" @change="(v: number) => patch(row, { score: v })" />
+                  class="w90" @focus="markEditing(row.studentId, 'score', true)" @blur="markEditing(row.studentId, 'score', false)"
+                  @change="(v: number) => patch(row, { score: v })" />
               </template>
             </el-table-column>
-            <el-table-column label="评语" min-width="160">
+            <el-table-column label="评语" min-width="180">
               <template #default="{ row }: { row: any }">
                 <el-input :model-value="row.comment" size="small" placeholder="课堂评语"
+                  @focus="markEditing(row.studentId, 'comment', true)" @blur="markEditing(row.studentId, 'comment', false)"
                   @change="(v: string) => patch(row, { comment: v })" />
               </template>
             </el-table-column>
-            <el-table-column label="账号" width="150">
+            <el-table-column label="账号" width="168">
               <template #default="{ row }: { row: any }">
                 <el-button link type="primary" size="small" @click="resetPwd(row)">重置密码</el-button>
                 <el-button link type="warning" size="small" @click="kickStudent(row)">强制下线</el-button>
@@ -163,16 +169,17 @@
             <div class="seatbar">
               <template v-if="!managing">
                 <span class="chip">{{ seatMap.room.name }}</span>
-                <span class="chip ok">{{ seatOnline }} / {{ seatList.length }} 台已登录</span>
+                <span class="chip ok">{{ seatOnline }} / {{ seatList.length }} 台已签到</span>
                 <span v-if="net.enabled" class="chip" :class="net.reachable ? 'ok' : 'bad'">
                   {{ net.reachable ? `网络控制器已连接 · ${seatPowered} 台开机` : '连不上网络控制器' }}
                 </span>
+                <span v-if="net.netGateActive" class="chip gate-on">成绩开网生效中</span>
                 <el-button v-if="net.enabled && active" size="small" type="primary" @click="setManaging(true)">管理</el-button>
               </template>
               <template v-else>
                 <el-button size="small" @click="selectSeats(() => true)">全选</el-button>
-                <el-button size="small" @click="selectSeats(s => !!studentAt(s.pcName))">已登录</el-button>
-                <el-button size="small" @click="selectSeats(s => !studentAt(s.pcName))">未登录</el-button>
+                <el-button size="small" @click="selectSeats(s => !!studentAt(s.pcName))">已签到</el-button>
+                <el-button size="small" @click="selectSeats(s => !studentAt(s.pcName))">未签到</el-button>
                 <el-button size="small" @click="selectSeats(s => netOf(s) === 'off')">已断网</el-button>
                 <el-button size="small" @click="selected = new Set()">清空</el-button>
                 <span class="muted">点座位选中，可多选</span>
@@ -218,7 +225,7 @@
                     </template>
                     <template v-else>
                       <div class="nm idle-nm">{{ seatAt(r, c).pcName }}</div>
-                      <div class="sub">未登录</div>
+                      <div class="sub">未签到</div>
                       <div v-if="net.enabled" class="flags"><span class="grow" /><span class="net" :class="netOf(seatAt(r, c))">{{ netText(seatAt(r, c)) }}</span></div>
                     </template>
                   </div>
@@ -229,8 +236,8 @@
             <div class="legend">
               <span class="fl top">前10</span>课堂总分前 10 <span class="fl ess">精品</span>有精华作品
               <span class="fl todo">待阅</span>有作品未批阅 <span class="fl read">已阅</span>已全部批阅 <span class="star on">★</span>关注
-              <template v-if="net.enabled">· 🌐已开 ⛔已断 —没下发过</template>
-              <Hint>灰色虚线的座位还没有学生登录；点 ★ 切换关注。<template v-if="net.enabled">网络状态每 5 秒向控制器读取一次实际状态（电脑不在线时显示本平台最后下发的指令）；上课中点“管理”可以批量暂停 / 恢复网络。</template></Hint>
+              <template v-if="net.enabled">· 🌐已开 🛡️白名单 ⛔已断 —没下发过</template>
+              <Hint>灰色虚线表示该机位没有本节课的签到记录，账号登录情况请查看“登入记录”；点 ★ 切换关注。<template v-if="net.enabled">网络状态实时联动并在座位图打开时定时对账；上课中点“管理”可以批量暂停 / 恢复网络（成绩开网生效时也可批量恢复按成绩判定）。</template></Hint>
             </div>
             <div v-if="seatAbsent.length" class="absent">
               <b>缺席 / 请假（{{ seatAbsent.length }}）：</b>
@@ -243,6 +250,7 @@
               <b>已选 {{ selected.size }} 台</b>
               <el-button size="small" :disabled="!selected.size" @click="batchNet('cut')">暂停网络</el-button>
               <el-button size="small" type="primary" :disabled="!selected.size" @click="batchNet('open')">恢复网络</el-button>
+              <el-button v-if="net.netGateActive" size="small" type="warning" :disabled="!selected.size" @click="batchNet('auto')">恢复按成绩</el-button>
               <span class="grow" />
               <el-button size="small" @click="setManaging(false)">完成</el-button>
             </div>
@@ -250,8 +258,13 @@
         </el-tab-pane>
 
         <el-tab-pane label="课堂页面" name="pages">
+          <div v-if="isMobile" class="m-pages-bar">
+            <el-button type="primary" plain size="small" @click="mobilePagesOpen = !mobilePagesOpen">
+              {{ mobilePagesOpen ? '收起环节列表' : `切换环节：${currentPage?.title || '请选择'}` }}（{{ consolePages.length }}）
+            </el-button>
+          </div>
           <div class="pages-layout">
-            <div class="page-list">
+            <div v-show="!isMobile || mobilePagesOpen || !currentPage" class="page-list">
               <div v-for="(p, i) in consolePages" :key="p.id" class="page-row" :class="{ active: p.id === currentPage?.id }" @click="openPage(p)">
                 <span class="seq">{{ i + 1 }}</span>
                 <div class="pinfo">
@@ -282,7 +295,7 @@
                 <template v-else>
                   <PageContent v-if="!isSlides(currentPage)" :page="currentPage" />
                   <component :is="pageTypes[currentPage.pageType]?.teacher" v-if="pageTypes[currentPage.pageType]?.teacher"
-                    :lesson-id="lesson.id" :page="currentPage" :lesson="lesson" />
+                    :key="currentPage.id" :lesson-id="lesson.id" :page="currentPage" :lesson="lesson" />
                 </template>
               </template>
               <div v-for="page in slidePages" v-show="currentPage?.id === page.id && !showDemo"
@@ -298,6 +311,18 @@
         </el-tab-pane>
       </el-tabs>
     </el-card>
+
+    <el-dialog v-model="endDialogVisible" title="确认下课" width="min(94vw, 480px)" append-to-body>
+      <div class="end-tip">下课后未进课且未请假的学生将记为缺席。可填写本课小结（可选）：</div>
+      <el-input v-model="endSummary" type="textarea" :rows="3" placeholder="本课小结（可选）" />
+      <div v-if="net.enabled" class="end-net">
+        <el-checkbox v-model="endDisconnectRoom">下课后将当前电脑室在线学生机统一设为断网</el-checkbox>
+      </div>
+      <template #footer>
+        <el-button @click="endDialogVisible = false">取消</el-button>
+        <el-button type="danger" :loading="endingLesson" @click="confirmEndLesson">确认下课</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -305,10 +330,12 @@
 import UserAvatar from '../../components/UserAvatar.vue'
 import Hint from '../../components/Hint.vue'
 import ParticipationActions from './ParticipationActions.vue'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useLessonChannel } from '../../api/realtime'
+import { ACTIVE_CONSOLE_TAB_KEY } from '../../composables/useLessonSync'
 import { fmtTime } from '../../utils/format'
 import { pageTypes } from '../../modules/pageTypes'
 import { closedFeatures, consoleTabs } from '../../modules/consoleTabs'
@@ -326,7 +353,19 @@ const seatMap = ref<any>(null)
 const groupModels = ref<any[]>([])
 const groupModelId = ref<number | undefined>()
 const tab = ref('students')
+provide(ACTIVE_CONSOLE_TAB_KEY, tab)
 const currentPage = ref<any>(null)
+const mobilePagesOpen = ref(true)
+const endDialogVisible = ref(false)
+const endSummary = ref('')
+const endDisconnectRoom = ref(true)
+const endingLesson = ref(false)
+const editingFields = new Set<string>()
+function markEditing(studentId: number, field: string, editing: boolean) {
+  const key = `${studentId}:${field}`
+  if (editing) editingFields.add(key)
+  else editingFields.delete(key)
+}
 const consolePages = computed(() => (lesson.value?.pages || []).filter((page: any) => !page.sidebarOnly || page.pageType === 'SURVEY' || page.pageType === 'QUIZ'))
 const slidePages = ref<any[]>([])
 function isSlides(page: any) {
@@ -416,8 +455,21 @@ async function loadLesson() {
 
 async function refresh() {
   const request = ++attendanceRequest
-  const rows = await api.get(`/teacher/lessons/${id}/attendance`)
-  if (request === attendanceRequest) attendance.value = rows
+  const rows: any[] = await api.get(`/teacher/lessons/${id}/attendance`)
+  if (request === attendanceRequest) {
+    // 保留正在聚焦编辑中的评语/分数/小组号，避免自动同步打断教师输入
+    if (editingFields.size > 0 && attendance.value.length > 0) {
+      const prevById = new Map(attendance.value.map(a => [a.studentId, a]))
+      for (const r of rows) {
+        const prev = prevById.get(r.studentId)
+        if (!prev) continue
+        if (editingFields.has(`${r.studentId}:comment`)) r.comment = prev.comment
+        if (editingFields.has(`${r.studentId}:score`)) r.score = prev.score
+        if (editingFields.has(`${r.studentId}:groupNo`)) r.groupNo = prev.groupNo
+      }
+    }
+    attendance.value = rows
+  }
   if (tab.value === 'seats') await loadSeats()
 }
 
@@ -493,7 +545,10 @@ async function kickStudent(row: any) {
 async function patch(row: any, body: any) {
   try {
     await api.put(`/teacher/lessons/${id}/attendance/${row.studentId}`, body)
+    attendanceRequest++
     Object.assign(row, body)
+    const mirror = attendance.value.find(a => a.studentId === row.studentId)
+    if (mirror && mirror !== row) Object.assign(mirror, body)
   } catch (err) {
     ElMessage.error(errMsg(err))
   }
@@ -520,6 +575,7 @@ async function openPage(p: any) {
   const page = await api.get(`/teacher/lessons/${id}/pages/${p.id}`)
   if (request !== pageRequest) return
   currentPage.value = page
+  if (isMobile.value) mobilePagesOpen.value = false
   if (isSlides(page) && !slidePages.value.some(item => item.id === page.id)) slidePages.value.push(page)
   if (page.pageType !== 'HOMEWORK') return
   const config: any = await api.get(`/teacher/homework/pages/${p.id}/config`)
@@ -546,16 +602,25 @@ async function reopenLesson() {
   }
 }
 
-async function endLesson() {
+function endLesson() {
+  endSummary.value = lesson.value?.summary || ''
+  endDisconnectRoom.value = true
+  endDialogVisible.value = true
+}
+
+async function confirmEndLesson() {
+  endingLesson.value = true
   try {
-    const { value } = await ElMessageBox.prompt('下课后未进课的学生将记为缺席。可填写本课小结（可选）：', '确认下课',
-      { inputType: 'textarea', confirmButtonText: '下课' })
-    await api.post(`/teacher/lessons/${id}/end`, { summary: value })
-    ElMessage.success('已下课')
+    await api.post(`/teacher/lessons/${id}/end`, { summary: endSummary.value, disconnectRoom: endDisconnectRoom.value })
+    endDialogVisible.value = false
+    ElMessage.success(net.enabled && endDisconnectRoom.value ? '已下课，当前电脑室已设为断网' : '已下课')
     await loadLesson()
     await refresh()
+    if (net.enabled) await loadNet()
   } catch (err: any) {
-    if (err !== 'cancel' && err !== 'close') ElMessage.error(errMsg(err))
+    ElMessage.error(errMsg(err))
+  } finally {
+    endingLesson.value = false
   }
 }
 
@@ -568,17 +633,17 @@ const ipTail = (s: any) => (s?.ipAddress ? '.' + s.ipAddress.split('.').pop() : 
 // ---- 座位图：网络状态 + “管理”多选批量暂停 / 恢复网络 ----
 const managing = ref(false)
 const selected = ref<Set<string>>(new Set())
-const net = reactive<{ enabled: boolean; reachable: boolean; status: Record<string, any>; last: Record<string, boolean> }>(
-  { enabled: false, reachable: false, status: {}, last: {} })
+const net = reactive<{ enabled: boolean; reachable: boolean; netGateActive?: boolean; status: Record<string, any>; last: Record<string, boolean> }>(
+  { enabled: false, reachable: false, netGateActive: false, status: {}, last: {} })
 const seatPowered = computed(() => seatList.value.filter(s => net.status[s.ipAddress]?.online).length)
-function netOf(s: any): 'on' | 'off' | 'unk' {
-  // 优先用控制器实测状态（normal = 网络正常，其余 = 已断开）；电脑不在线时退回本平台最后下发的指令
+function netOf(s: any): 'on' | 'whitelist' | 'off' | 'unk' {
+  // 优先用控制器实测状态（normal = 网络正常，whitelist = 白名单，其余 = 已断开）；电脑不在线时退回本平台最后下发的指令
   const a = net.status[s?.ipAddress]
-  if (a?.online && a.netState) return a.netState === 'normal' ? 'on' : 'off'
+  if (a?.online && a.netState) return a.netState === 'normal' ? 'on' : a.netState === 'whitelist' ? 'whitelist' : 'off'
   const v = net.last[s?.ipAddress]
   return v === true ? 'on' : v === false ? 'off' : 'unk'
 }
-const netText = (s: any) => ({ on: '🌐已开', off: '⛔已断', unk: '—' }[netOf(s)])
+const netText = (s: any) => ({ on: '🌐已开', whitelist: '🛡️白名单', off: '⛔已断', unk: '—' }[netOf(s)])
 const seatClass = (s: any) => ({
   idle: !studentAt(s.pcName),
   on: !!studentAt(s.pcName),
@@ -611,9 +676,9 @@ async function loadNet() {
   }
 }
 
-async function batchNet(action: 'open' | 'cut') {
+async function batchNet(action: 'open' | 'cut' | 'auto') {
   const list = seatList.value.filter(s => selected.value.has(s.ipAddress))
-  const label = action === 'open' ? '恢复网络' : '暂停网络'
+  const label = action === 'open' ? '恢复网络' : action === 'cut' ? '暂停网络' : '恢复按成绩开网'
   const names = list.map(s => studentAt(s.pcName)?.name || s.pcName)
   try {
     await ElMessageBox.confirm(`对选中的 ${list.length} 台执行「${label}」？` + (list.length <= 8 ? `\n${names.join('、')}` : ''), label, { type: 'warning' })
@@ -630,15 +695,79 @@ async function batchNet(action: 'open' | 'cut') {
   }
 }
 
+let lessonSyncTimer: number | undefined
+let attSyncTimer: number | undefined
+let seatSyncTimer: number | undefined
+const scheduleLessonSync = () => {
+  window.clearTimeout(lessonSyncTimer)
+  lessonSyncTimer = window.setTimeout(() => { void loadLesson() }, 300)
+}
+const scheduleAttSync = () => {
+  window.clearTimeout(attSyncTimer)
+  attSyncTimer = window.setTimeout(() => { void refresh() }, 350)
+}
+const scheduleSeatSync = () => {
+  if (tab.value !== 'seats') return
+  window.clearTimeout(seatSyncTimer)
+  seatSyncTimer = window.setTimeout(() => { void loadSeats(); if (net.enabled) void loadNet() }, 350)
+}
+
+// 手机 + 电脑双端同登实时同步：无论是否已点开子标签页，始终订阅本堂课共享 WebSocket
+useLessonChannel(
+  id,
+  true,
+  (e) => {
+    if (e.type === 'LESSON_CHANGED' || e.type === 'PAGES_CHANGED') {
+      scheduleLessonSync()
+      if (e.type === 'LESSON_CHANGED') scheduleAttSync()
+    } else if (e.type === 'ATTENDANCE_CHANGED' || e.type === 'GROUPS_CHANGED') {
+      scheduleAttSync()
+      scheduleSeatSync()
+    } else if (e.type === 'HOMEWORK_CHANGED' || e.type === 'NETWORK_CHANGED' || e.type === 'NET_GATE_CHANGED') {
+      scheduleSeatSync()
+    } else if (e.type === 'HELP' && tab.value !== 'interact') {
+      ElNotification({
+        title: '有学生举手求助',
+        message: `${e.data?.studentName || '学生'}（${e.data?.pcName || '未知机位'}）：${e.data?.message || '举手求助'}`,
+        type: 'warning',
+        duration: 6000
+      })
+    }
+  },
+  () => {
+    scheduleLessonSync()
+    scheduleAttSync()
+    scheduleSeatSync()
+  }
+)
+
+watch(tab, (name) => {
+  if (name === 'seats') {
+    void loadSeats()
+    if (net.enabled) void loadNet()
+  } else if (name === 'students') {
+    void refresh()
+  }
+})
+
 onMounted(async () => {
   await loadLesson()
   groupModels.value = await api.get('/teacher/lab/group-models')
   await loadSeats()
   await refresh()
   await loadNet()
-  timer = window.setInterval(() => { if (active.value) { refresh(); if (net.enabled && tab.value === 'seats') loadNet() } }, 5000)
+  // 仅当座位图标签激活且页面可见时，低频刷新硬件网络控制器实测状态（其余数据全部由 WebSocket 驱动）
+  timer = window.setInterval(() => {
+    if (!active.value || document.visibilityState === 'hidden') return
+    if (net.enabled && tab.value === 'seats') void loadNet()
+  }, 10000)
 })
-onBeforeUnmount(() => window.clearInterval(timer))
+onBeforeUnmount(() => {
+  window.clearInterval(timer)
+  window.clearTimeout(lessonSyncTimer)
+  window.clearTimeout(attSyncTimer)
+  window.clearTimeout(seatSyncTimer)
+})
 </script>
 
 <style scoped>
@@ -703,6 +832,11 @@ onBeforeUnmount(() => window.clearInterval(timer))
 .chip { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--el-fill-color); color: var(--el-text-color-regular); }
 .chip.ok { background: var(--el-color-success-light-9); color: var(--el-color-success-dark-2); }
 .chip.bad { background: var(--el-color-danger-light-9); color: var(--el-color-danger); }
+.chip.gate-on { background: var(--el-color-primary-light-9); color: var(--el-color-primary); font-weight: 700; }
+.m-pages-bar { margin-bottom: 10px; }
+.end-tip { margin-bottom: 10px; color: var(--el-text-color-regular); }
+.end-net { margin-top: 12px; }
+.seat .net.whitelist { color: var(--el-color-warning-dark-2); }
 .feat { margin-top: 6px; font-size: 13px; color: var(--el-text-color-secondary); }
 .feat-item { margin-right: 14px; }
 .w150 { width: 170px; }

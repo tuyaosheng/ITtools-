@@ -1,6 +1,6 @@
 <template>
   <el-container class="admin-layout">
-    <component :is="isMobile ? ElDrawer : ElAside" v-bind="isMobile ? drawerProps : { width: '220px' }"
+    <component :is="isMobile ? ElDrawer : ElAside" v-bind="isMobile ? drawerProps : { width: '13.5rem' }"
       v-model="drawer" class="admin-layout__aside">
       <div class="admin-layout__brand"><span class="brand-logo">IT</span>管理后台</div>
       <el-menu
@@ -87,6 +87,7 @@ const menuGroups = [
     title: '机房管理',
     items: [
       { path: '/admin/lab-workstations', label: '机位管理' },
+      { path: '/admin/agent-rooms', label: '掌控板助手' },
       { path: '/admin/lab-rooms', label: '机房模型' },
       { path: '/admin/lab-groups', label: '分组模型' },
       { path: '/admin/class-seats', label: '固定机位' }
@@ -100,6 +101,7 @@ const menuGroups = [
       { path: '/admin/permissions', label: '权限管理' },
       { path: '/admin/features', label: '功能开关' },
       { path: '/admin/settings', label: '系统设置' },
+      { path: '/admin/performance', label: '性能监控' },
       { path: '/admin/tools', label: '应急工具' }
     ]
   }
@@ -138,10 +140,10 @@ async function handleLogout() {
 }
 .admin-layout__menu {
   --el-menu-bg-color: transparent; --el-menu-hover-bg-color: #f6eddb; --el-menu-text-color: var(--hb-ink);
-  --el-menu-active-color: var(--hb-ink-deep); --el-menu-item-height: 40px; --el-menu-sub-item-height: 40px;
+  --el-menu-active-color: var(--hb-ink-deep); --el-menu-item-height: max(42px, 2.4rem); --el-menu-sub-item-height: max(42px, 2.4rem);
   border-right: none; flex: 1; padding: 6px 8px; overflow-y: auto;
 }
-.admin-layout__menu :deep(.el-sub-menu__title) { color: var(--el-text-color-secondary); font-size: 13px; height: 38px; }
+.admin-layout__menu :deep(.el-sub-menu__title) { color: var(--el-text-color-secondary); font-size: 14px; height: max(40px, 2.25rem); }
 .admin-layout__menu :deep(.el-menu-item) { border-radius: 6px; }
 .admin-layout__menu :deep(.el-menu-item.is-active) { font-weight: 700; background: transparent; }
 .admin-layout__menu .el-menu-item.is-active .menu-label { background: linear-gradient(transparent 55%, var(--hb-marker) 55%); padding: 0 3px; }
@@ -154,7 +156,7 @@ async function handleLogout() {
 .admin-layout__user :deep(.el-button) { flex: none; margin-left: 0; }
 .admin-layout__username { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hb-ink-deep); font-weight: 700; }
 .admin-layout__main { background: transparent; padding: 22px; }
-.admin-layout__main.mobile { padding: 12px 10px 24px; overflow-x: hidden; }
+.admin-layout__main.mobile { padding: 12px 10px 24px; overflow-x: clip; }
 .admin-layout__body { min-width: 0; }
 .admin-layout__header.mobile { position: sticky; top: 0; z-index: 20; height: 52px; padding: 0 12px; gap: 10px; justify-content: flex-start; }
 .burger { flex: none; width: 38px; height: 38px; border: 1.5px solid var(--hb-ink); border-radius: 10px; background: var(--hb-paper);

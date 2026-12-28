@@ -29,7 +29,7 @@
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="seatDialog" :title="`分配座位 · ${editing?.className ?? ''}`" width="820px" append-to-body>
+    <el-dialog v-model="seatDialog" :title="`分配座位 · ${editing?.className ?? ''}`" width="min(95vw, 820px)" append-to-body>
       <div class="dialog-ops">
         <el-button size="small" @click="autoAssign">按班内学号自动分配</el-button>
         <el-button size="small" @click="students.forEach(s => (s.seatId = null))">全部清空</el-button>

@@ -28,13 +28,26 @@
     <div class="two">
       <el-card shadow="never">
         <template #header>最近上课</template>
-        <el-table :data="recent" size="small">
-          <el-table-column label="课程" prop="courseName" />
-          <el-table-column label="班级" prop="className" width="120" />
-          <el-table-column label="时间" width="150">
+        <div v-if="isMobile" class="hb-m-list">
+          <el-empty v-if="!recent.length" description="暂无上课记录" :image-size="40" />
+          <div v-for="row in recent" :key="row.id" class="hb-m-card" @click="router.push(`/teacher/lessons/${row.id}`)">
+            <div class="hb-m-card-head">
+              <div class="hb-m-card-title">《{{ row.courseName }}》</div>
+              <el-tag size="small" type="info">{{ row.presentCount }}/{{ row.studentCount }}</el-tag>
+            </div>
+            <div class="hb-m-meta">
+              <span>{{ row.className }}</span>
+              <span>{{ fmtTime(row.startedAt) }}</span>
+            </div>
+          </div>
+        </div>
+        <el-table v-else :data="recent" size="small">
+          <el-table-column label="课程" prop="courseName" min-width="140" />
+          <el-table-column label="班级" prop="className" width="130" />
+          <el-table-column label="时间" width="164">
             <template #default="{ row }: { row: any }">{{ fmtTime(row.startedAt) }}</template>
           </el-table-column>
-          <el-table-column label="出勤" width="90">
+          <el-table-column label="出勤" width="96">
             <template #default="{ row }: { row: any }">{{ row.presentCount }}/{{ row.studentCount }}</template>
           </el-table-column>
         </el-table>
@@ -57,11 +70,13 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { api } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { fmtTime } from '../../utils/format'
 import StartLessonDialog from '../../components/StartLessonDialog.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
+const isMobile = useIsMobile()
 const active = ref<any[]>([])
 const recent = ref<any[]>([])
 const terms = ref<any[]>([])
@@ -90,10 +105,10 @@ onMounted(async () => {
 
 <style scoped>
 .home { display: flex; flex-direction: column; gap: 16px; }
-.hero { display: flex; justify-content: space-between; align-items: center; }
+.hero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .hero h2 { margin: 0; }
 .sub { color: var(--el-text-color-secondary); margin: 6px 0 0; }
-.lesson-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.lesson-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
 .lesson { border: 1px solid var(--el-border-color-lighter); border-radius: 10px; padding: 14px; cursor: pointer; transition: box-shadow .2s; }
 .lesson:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }
 .lesson-title { font-weight: 600; font-size: 16px; }

@@ -33,8 +33,8 @@ class LogbackConfigTest {
         MockEnvironment env = new MockEnvironment()
                 .withProperty("logging.file.name", logFile.toString())
                 .withProperty("logging.logback.rollingpolicy.max-file-size", "50MB")
-                .withProperty("logging.logback.rollingpolicy.max-history", "14")
-                .withProperty("logging.logback.rollingpolicy.total-size-cap", "450MB")
+                .withProperty("logging.logback.rollingpolicy.max-history", "7")
+                .withProperty("logging.logback.rollingpolicy.total-size-cap", "300MB")
                 .withProperty("logging.logback.rollingpolicy.clean-history-on-start", "true");
 
         LogbackLoggingSystem system = new LogbackLoggingSystem(getClass().getClassLoader());
@@ -59,7 +59,7 @@ class LogbackConfigTest {
             RollingFileAppender<ILoggingEvent> rfa = (RollingFileAppender<ILoggingEvent>) target;
             assertThat(rfa.getRollingPolicy()).isInstanceOf(SizeAndTimeBasedRollingPolicy.class);
             SizeAndTimeBasedRollingPolicy<?> policy = (SizeAndTimeBasedRollingPolicy<?>) rfa.getRollingPolicy();
-            assertThat(policy.getMaxHistory()).isEqualTo(14);
+            assertThat(policy.getMaxHistory()).isEqualTo(7);
             assertThat(policy.isCleanHistoryOnStart()).isTrue();
 
             LoggerFactory.getLogger(LogbackConfigTest.class).info("async-file-smoke-check");

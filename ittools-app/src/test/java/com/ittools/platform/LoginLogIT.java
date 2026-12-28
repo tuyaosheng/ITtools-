@@ -206,4 +206,57 @@ class LoginLogIT extends AbstractPostgresIT {
             call(admin, HttpMethod.PUT, "/api/admin/settings", map("login.singleMode", "KICK_OLD"));
         }
     }
+
+    @Test
+    void sameComputerAccountSwitchUnlocksPreviousStudentInKeepFirstMode() throws Exception {
+        HttpHeaders admin = session("{\"loginType\":\"ADMIN\",\"loginName\":\"admin\",\"password\":\"admin123\"}");
+        long yearId = call(admin, HttpMethod.POST, "/api/admin/school-years", map("yearCode", "2094", "label", "2094级", "active", true)).get("id").asLong();
+        long classId = call(admin, HttpMethod.POST, "/api/admin/classes", map("schoolYearId", yearId, "name", "换号班", "displayOrder", 1)).get("id").asLong();
+        call(admin, HttpMethod.POST, "/api/admin/users", map("role", "TEACHER", "name", "换号老师", "loginName", "sw_t", "password", "sw-pass-1"));
+        student(admin, "学生甲", "SW0001", classId, yearId);
+        student(admin, "学生乙", "SW0002", classId, yearId);
+        String stuA = "{\"loginType\":\"STUDENT_XJH\",\"xjh\":\"SW0001\",\"password\":\"msg-pass-1\"}";
+        String stuB = "{\"loginType\":\"STUDENT_XJH\",\"xjh\":\"SW0002\",\"password\":\"msg-pass-1\"}";
+        call(admin, HttpMethod.PUT, "/api/admin/settings", map("login.singleMode", "KEEP_FIRST"));
+        try {
+            // 教师也在 10.9.0.21 登录过，同机换登学生账号绝不应踢掉教师
+            HttpHeaders teacherSamePc = sessionFrom("{\"loginType\":\"TEACHER\",\"loginName\":\"sw_t\",\"password\":\"sw-pass-1\"}", "10.9.0.21");
+
+            // 学生甲在 10.9.0.21 误登了学生乙的账号；此时学生乙在 10.9.0.22 被拒绝
+            HttpHeaders bOnPc1 = sessionFrom(stuB, "10.9.0.21");
+            String[] blocked = rejectedLoginFrom(stuB, "10.9.0.22");
+            assertThat(blocked[0]).isEqualTo("401");
+            assertThat(blocked[1]).contains("已在 10.9.0.21 上登录");
+
+            // 场景 1：学生甲未点退出（如直接新开浏览器/标签页），在 10.9.0.21 登录了自己的账号
+            HttpHeaders aOnPc1 = sessionFrom(stuA, "10.9.0.21");
+            call(aOnPc1, HttpMethod.GET, "/api/student/records", null);
+            // 学生乙在 10.9.0.21 的旧会话立即被踢下线，且提示同机换号
+            ResponseEntity<String> oldB = rest.exchange("/api/student/records", HttpMethod.GET, new HttpEntity<>(bOnPc1), String.class);
+            assertThat(oldB.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(oldB.getBody()).contains("本机已切换登录其他账号").contains("\"kicked\":true");
+            // 公开接口不被踢会话过滤器拦截（防登录页死循环）
+            ResponseEntity<String> pub = rest.exchange("/api/public/settings", HttpMethod.GET, new HttpEntity<>(bOnPc1), String.class);
+            assertThat(pub.getStatusCode()).isEqualTo(HttpStatus.OK);
+            // 学生乙现在可以立刻在 10.9.0.22 登录
+            HttpHeaders bOnPc2 = sessionFrom(stuB, "10.9.0.22");
+            call(bOnPc2, HttpMethod.GET, "/api/student/records", null);
+            // 教师在 10.9.0.21 的会话完全不受影响
+            call(teacherSamePc, HttpMethod.GET, "/api/auth/me", null);
+
+            // 场景 2：同一浏览器带着旧 Cookie 直接 POST /api/auth/login 换登，旧账号自动解锁
+            call(bOnPc2, HttpMethod.POST, "/api/auth/logout", null);
+            HttpHeaders switchReq = new HttpHeaders();
+            switchReq.setContentType(MediaType.APPLICATION_JSON);
+            switchReq.add("X-Forwarded-For", "10.9.0.21");
+            switchReq.add(HttpHeaders.COOKIE, aOnPc1.getFirst(HttpHeaders.COOKIE));
+            ResponseEntity<String> switched = rest.postForEntity("/api/auth/login", new HttpEntity<>(stuB, switchReq), String.class);
+            assertThat(switched.getStatusCode()).isEqualTo(HttpStatus.OK);
+            // 学生甲的锁已释放，可在 10.9.0.23 登录
+            HttpHeaders aOnPc3 = sessionFrom(stuA, "10.9.0.23");
+            call(aOnPc3, HttpMethod.GET, "/api/student/records", null);
+        } finally {
+            call(admin, HttpMethod.PUT, "/api/admin/settings", map("login.singleMode", "KICK_OLD"));
+        }
+    }
 }

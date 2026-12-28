@@ -2,8 +2,10 @@ package com.ittools.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ittools.classroom.service.LessonRealtimeEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -25,17 +27,19 @@ class ClassroomAiQueue {
     private final TeachingAiService reviews;
     private final TeachingAiClient ai;
     private final ObjectMapper json;
+    private final ApplicationEventPublisher events;
     private final ExecutorService workers = Executors.newFixedThreadPool(2);
     private final AtomicBoolean reviewBusy = new AtomicBoolean();
     private final AtomicBoolean wallBusy = new AtomicBoolean();
 
     ClassroomAiQueue(NamedParameterJdbcTemplate jdbc, TeachingAiSettings settings, TeachingAiService reviews,
-                     TeachingAiClient ai, ObjectMapper json) {
+                     TeachingAiClient ai, ObjectMapper json, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.settings = settings;
         this.reviews = reviews;
         this.ai = ai;
         this.json = json;
+        this.events = events;
     }
 
     @Scheduled(fixedDelay = 1200)
@@ -106,7 +110,7 @@ class ClassroomAiQueue {
                 + "(a.wall_ai_state='RUNNING' AND a.wall_ai_at<now()-interval '4 minutes') "
                 + "ORDER BY a.wall_ai_at,a.wall_id LIMIT 1 FOR UPDATE OF a SKIP LOCKED) "
                 + "UPDATE survey_answer a SET wall_ai_state='RUNNING',wall_ai_at=now() FROM job "
-                + "WHERE a.wall_id=job.wall_id RETURNING a.wall_id,a.answer,a.wall_ai_at,job.wall_policy,job.teacher_id", args());
+                + "WHERE a.wall_id=job.wall_id RETURNING a.wall_id,a.lesson_id,a.page_id,a.answer,a.wall_ai_at,job.wall_policy,job.teacher_id", args());
         if (jobs.isEmpty()) return;
         Map<String, Object> job = jobs.get(0);
         String state = "FAILED";
@@ -125,11 +129,14 @@ class ClassroomAiQueue {
         } catch (Exception error) {
             log.warn("AI moderation unavailable for wall entry {}: {}", job.get("wall_id"), error.getClass().getSimpleName());
         }
-        jdbc.update("UPDATE survey_answer SET wall_hidden=:hidden,wall_ai_state=:state "
+        int updated = jdbc.update("UPDATE survey_answer SET wall_hidden=:hidden,wall_ai_state=:state "
                 + "WHERE wall_id=:id AND wall_ai_state='RUNNING' AND wall_ai_at=:claimed "
                 + "AND EXISTS (SELECT 1 FROM lesson_ai_options o WHERE o.lesson_id=survey_answer.lesson_id AND o.wall_policy=:policy)",
                 args("hidden", !"APPROVED".equals(state), "state", state, "id", job.get("wall_id"),
                         "claimed", job.get("wall_ai_at"), "policy", job.get("wall_policy")));
+        if (updated > 0 && job.get("lesson_id") instanceof Number) {
+            events.publishEvent(LessonRealtimeEvent.toClass(((Number) job.get("lesson_id")).longValue(), "survey-wall-changed", job.get("page_id")));
+        }
     }
 
     Map<String, Object> studentReview(long student, long id) {

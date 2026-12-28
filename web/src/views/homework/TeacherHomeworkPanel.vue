@@ -25,11 +25,50 @@
       <el-button size="small" type="primary" @click="batchGrade">批量批阅</el-button>
       <el-button size="small" :disabled="!selected.some(supportsAi)" @click="openAi(selected)">AI 批阅所选 Mind+ 作品</el-button>
     </div>
-    <el-table :data="rows" size="small" stripe @selection-change="(v: any[]) => (selected = v)">
-      <el-table-column type="selection" width="34" :selectable="(r: any) => !!r.id" />
-      <el-table-column prop="studentNo" label="班内学号" width="84" />
-      <el-table-column prop="studentName" label="姓名" width="80" />
-      <el-table-column label="作品" min-width="170">
+    <div v-if="isMobile" class="hb-m-list">
+      <el-empty v-if="!rows.length" description="暂无匹配学生" :image-size="40" />
+      <div v-for="row in rows" :key="row.studentId" class="hb-m-card">
+        <div class="hb-m-card-head">
+          <div class="hb-m-card-title">
+            <el-checkbox v-if="row.id" :model-value="selected.some(s => s.id === row.id)" @change="(v: any) => toggleMobileSelect(row, !!v)" />
+            {{ row.studentName }} <span class="muted">#{{ row.studentNo }}</span>
+          </div>
+          <el-tag v-if="!row.id" size="small" type="info">未交</el-tag>
+          <el-tag v-else-if="row.returned" size="small" type="danger">已发回重做</el-tag>
+          <el-tag v-else-if="row.teacherScore != null" size="small" type="success">{{ row.teacherScore }}分{{ row.rating ? ' · ' + ratingLabel[row.rating] : '' }}</el-tag>
+          <el-tag v-else size="small" type="warning">待批阅</el-tag>
+        </div>
+        <template v-if="row.id">
+          <div v-if="row.title" class="w-title">《{{ row.title }}》<span v-if="row.selfScore != null" class="muted">自评 {{ row.selfScore }}</span></div>
+          <div class="m-file-row">
+            <el-link type="primary" @click="download(row)">{{ row.fileName }}</el-link>
+            <el-button v-if="/\.(mpcode|mp)$/i.test(row.fileName || '')" link type="success" size="small" @click="viewBlocks(row)">看积木</el-button>
+          </div>
+          <div class="muted">{{ fmtTime(row.submittedAt) }} · {{ row.pcName || '' }}{{ row.late ? ' · 补交' : '' }}{{ row.submitCount > 1 ? ` · 交${row.submitCount}次` : '' }}</div>
+          <div v-if="row.autoDetail" class="auto-cell mt4">
+            <b :class="autoClass(row)">自动分 {{ row.autoScore }}/{{ row.autoMax }}</b>
+            <span v-if="failedItems(row).length" class="failed">缺：{{ failedItems(row).join('、') }}</span>
+            <span v-else class="allok">全部通过</span>
+          </div>
+          <div v-if="data.config.peerReview && row.peerAvg != null" class="muted">互评：{{ row.peerAvg }}</div>
+          <div v-if="row.teacherComment" class="muted">评语：{{ row.teacherComment }}</div>
+          <div class="hb-m-actions">
+            <el-button size="small" type="primary" @click="openGrade(row)">批阅</el-button>
+            <el-button v-if="supportsAi(row)" size="small" @click="openAi([row])">AI 批阅</el-button>
+            <el-button v-if="!row.returned" size="small" type="danger" plain @click="returnRedo(row)">发回</el-button>
+            <el-button size="small" :type="row.essence ? 'warning' : 'default'" plain @click="essence(row)">{{ row.essence ? '★精华' : '☆设精华' }}</el-button>
+          </div>
+        </template>
+        <div v-else-if="blockPage" class="hb-m-actions">
+          <el-button size="small" type="success" plain @click="viewDraft(row)">看拼到哪了</el-button>
+        </div>
+      </div>
+    </div>
+    <el-table v-else :data="rows" row-key="studentId" size="small" stripe @selection-change="(v: any[]) => (selected = v)">
+      <el-table-column type="selection" width="40" :selectable="(r: any) => !!r.id" reserve-selection />
+      <el-table-column prop="studentNo" label="班内学号" width="100" />
+      <el-table-column prop="studentName" label="姓名" width="100" />
+      <el-table-column label="作品" min-width="180">
         <template #default="{ row }: { row: any }">
           <template v-if="row.id">
             <div v-if="row.title" class="w-title">《{{ row.title }}》<span v-if="row.selfScore != null" class="muted">自评 {{ row.selfScore }}</span></div>
@@ -44,7 +83,7 @@
           </template>
         </template>
       </el-table-column>
-      <el-table-column label="自动分" min-width="170">
+      <el-table-column label="自动分" min-width="180">
         <template #default="{ row }: { row: any }">
           <el-popover v-if="row.autoDetail" trigger="hover" :width="520">
             <template #reference>
@@ -59,12 +98,12 @@
           <span v-else>—</span>
         </template>
       </el-table-column>
-      <el-table-column v-if="data.config.peerReview" prop="peerAvg" label="互评" width="60" />
-      <el-table-column label="教师评分" width="90">
+      <el-table-column v-if="data.config.peerReview" prop="peerAvg" label="互评" width="76" />
+      <el-table-column label="教师评分" width="108">
         <template #default="{ row }: { row: any }">{{ row.teacherScore ?? '' }}<span v-if="row.rating" class="rating">{{ ratingLabel[row.rating] }}</span></template>
       </el-table-column>
-      <el-table-column prop="teacherComment" label="评语" min-width="120" show-overflow-tooltip />
-      <el-table-column label="操作" width="245" fixed="right">
+      <el-table-column prop="teacherComment" label="评语" min-width="130" show-overflow-tooltip />
+      <el-table-column label="操作" width="268" fixed="right">
         <template #default="{ row }: { row: any }">
           <template v-if="row.id">
             <el-button link type="primary" @click="openGrade(row)">批阅</el-button>
@@ -78,8 +117,8 @@
 
     <WorksCarousel v-model="carousel" :students="data.students" />
     <TeacherAiReviews :key="`${lessonId}:${page.id}`" v-model="aiVisible" kind="mindplus" :entries="aiEntries" />
-    <el-dialog v-model="gradeVisible" :title="`批阅：${grading?.studentName}`" width="520px" append-to-body>
-      <el-form label-width="90px">
+    <el-dialog v-model="gradeVisible" :title="`批阅：${grading?.studentName}`" width="min(94vw, 520px)" append-to-body>
+      <el-form label-width="5.5rem">
         <template v-if="data.rubric?.length">
           <el-form-item v-for="it in data.rubric" :key="it.id" :label="it.name">
             <el-input-number v-model="rubricScores[it.id]" :min="0" :max="it.maxScore" />
@@ -104,7 +143,7 @@
         <el-button type="primary" @click="saveGrade">保存</el-button>
       </template>
     </el-dialog>
-    <el-dialog v-model="statsDlg" title="评分点通过率" width="620px" append-to-body>
+    <el-dialog v-model="statsDlg" title="评分点通过率" width="min(94vw, 620px)" append-to-body>
       <el-table :data="stats" size="small" border empty-text="没有自动评分记录">
         <el-table-column prop="seq" label="#" width="40" />
         <el-table-column label="评分点" min-width="200">
@@ -125,12 +164,15 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
+import { useLessonSync } from '../../composables/useLessonSync'
 import { fmtTime } from '../../utils/format'
 import AutoDetail from './AutoDetail.vue'
 import WorksCarousel from './WorksCarousel.vue'
 import TeacherAiReviews from '../../components/TeacherAiReviews.vue'
 
-const props = defineProps<{ lessonId: number; page: any }>()
+const props = defineProps<{ lessonId: number; page: any; inModal?: boolean }>()
+const isMobile = useIsMobile()
 const data = ref<any>(null)
 const filter = ref('all')
 const gradeVisible = ref(false)
@@ -184,14 +226,28 @@ function viewBlocks(row: any) {
   window.open(`/mpblocks/index.html?${q}`, '_blank')
 }
 const blockPage = ref(false)
-api.get(`/teacher/homework/pages/${props.page.id}/config`).then((c: any) => { blockPage.value = !!c?.blockEditor }).catch(() => {})
+function loadConfig() {
+  api.get(`/teacher/homework/pages/${props.page.id}/config`).then((c: any) => { blockPage.value = !!c?.blockEditor }).catch(() => { blockPage.value = false })
+}
 // 还没交：看学生自动保存的积木
 function viewDraft(row: any) {
   window.open(`/mpblocks/index.html?lesson=${props.lessonId}&page=${props.page.id}&student=${row.studentId}`, '_blank')
 }
 
+function toggleMobileSelect(row: any, checked: boolean) {
+  if (checked) {
+    if (!selected.value.some(s => s.id === row.id)) selected.value = [...selected.value, row]
+  } else {
+    selected.value = selected.value.filter(s => s.id !== row.id)
+  }
+}
+
 async function load() {
   data.value = await api.get(base())
+  if (selected.value.length) {
+    const map = new Map<number, any>((data.value?.students || []).filter((s: any) => s.id).map((s: any) => [s.id, s]))
+    selected.value = selected.value.map(s => map.get(s.id)).filter(Boolean)
+  }
 }
 
 const statsDlg = ref(false)
@@ -272,21 +328,29 @@ async function essence(row: any) {
   row.essence = !row.essence
 }
 
-watch(() => props.page.id, load)
-onMounted(load)
+useLessonSync(props.lessonId, {
+  tabName: props.inModal ? undefined : 'pages',
+  events: ['HOMEWORK_CHANGED', 'ATTENDANCE_CHANGED'],
+  load
+})
+
+watch(() => props.page.id, () => { loadConfig(); load() })
+onMounted(() => { loadConfig(); load() })
 </script>
 
 <style scoped>
 .ops { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
-.muted { color: var(--el-text-color-secondary); font-size: 12px; margin-left: 6px; }
-.batch { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 8px; background: var(--el-color-primary-light-9); border-radius: 6px; font-size: 13px; }
-.w90 { width: 90px; } .w110 { width: 110px; } .w200 { width: 200px; }
+.muted { color: var(--el-text-color-secondary); font-size: 0.78rem; margin-left: 6px; }
+.batch { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 8px; background: var(--el-color-primary-light-9); border-radius: 6px; font-size: 0.85rem; }
+.w90 { width: 100px; max-width: 100%; } .w110 { width: 120px; max-width: 100%; } .w200 { width: 200px; max-width: 100%; }
 .ml { margin-left: 6px; }
+.mt4 { margin-top: 4px; }
+.m-file-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .auto-cell { display: inline-flex; flex-direction: column; cursor: default; line-height: 1.4; }
-.auto-cell b { font-size: 15px; }
+.auto-cell b { font-size: 0.92rem; }
 .sc-full { color: var(--el-color-success); } .sc-mid { color: var(--el-color-warning); } .sc-low { color: var(--el-color-danger); }
-.failed { font-size: 12px; color: var(--el-color-danger); }
-.allok { font-size: 12px; color: var(--el-color-success); }
-.w-title { font-weight: 600; font-size: 13px; }
-.rating { margin-left: 6px; font-size: 12px; color: var(--el-color-warning); }
+.failed { font-size: 0.78rem; color: var(--el-color-danger); }
+.allok { font-size: 0.78rem; color: var(--el-color-success); }
+.w-title { font-weight: 600; font-size: 0.88rem; }
+.rating { margin-left: 6px; font-size: 0.78rem; color: var(--el-color-warning); }
 </style>

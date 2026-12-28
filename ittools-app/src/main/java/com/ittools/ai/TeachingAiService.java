@@ -2,9 +2,11 @@ package com.ittools.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ittools.classroom.service.LessonRealtimeEvent;
 import com.ittools.classroom.service.LessonService;
 import com.ittools.homework.service.HomeworkService;
 import com.ittools.platform.storage.FileStorageService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -28,14 +30,16 @@ class TeachingAiService {
     private final HomeworkService homework;
     private final ObjectMapper json;
     private final TeachingAiClient ai;
+    private final ApplicationEventPublisher events;
 
     TeachingAiService(NamedParameterJdbcTemplate jdbc, LessonService lessons, HomeworkService homework,
-                      ObjectMapper json, TeachingAiClient ai) {
+                      ObjectMapper json, TeachingAiClient ai, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.lessons = lessons;
         this.homework = homework;
         this.json = json;
         this.ai = ai;
+        this.events = events;
     }
 
     Map<String, Object> classroom(Long teacher, Long lessonId, int history) {
@@ -126,6 +130,7 @@ class TeachingAiService {
         if (content.length() > 100000) throw new IllegalArgumentException("课堂分析内容太长");
         jdbc.update("INSERT INTO lesson_ai_report(lesson_id, content) VALUES (:lesson, :content) ON CONFLICT (lesson_id) "
                 + "DO UPDATE SET content = EXCLUDED.content, updated_at = now()", map("lesson", lessonId, "content", content));
+        events.publishEvent(LessonRealtimeEvent.toTeacher(lessonId, "AI_CHANGED", null));
     }
 
     Map<String, Object> review(Long teacher, String kind, Long id) {
@@ -184,6 +189,10 @@ class TeachingAiService {
                         + (python ? PY_REVISION : MIND_REVISION) + " = :revision" + (python ? PY_CURRENT : ""),
                 map("comment", comment.trim(), "revision", revision, "teacher", teacher, "id", id));
         if (count == 0) throw new IllegalArgumentException("学生已更新作品，请重新批阅");
+        Object lid = row.get("lesson_id");
+        if (lid instanceof Number) {
+            events.publishEvent(LessonRealtimeEvent.toTeacher(((Number) lid).longValue(), python ? "PYTHON_CHANGED" : "HOMEWORK_CHANGED", null));
+        }
     }
 
     String studentFeedback(Long student, String kind, Long id) {
