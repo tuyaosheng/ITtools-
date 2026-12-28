@@ -10,26 +10,50 @@
         </el-radio-group>
       </div>
     </template>
-    <el-table v-loading="loading" :data="list" stripe>
+    <div v-if="isMobile" v-loading="loading" class="hb-m-list">
+      <el-empty v-if="!list.length" description="暂无上课记录" :image-size="48" />
+      <div v-for="row in list" :key="row.id" class="hb-m-card">
+        <div class="hb-m-card-head">
+          <div class="hb-m-card-title">《{{ row.courseName }}》</div>
+          <el-tag :type="row.status === 'ACTIVE' ? 'success' : 'info'" size="small">{{ row.status === 'ACTIVE' ? '上课中' : '已结束' }}</el-tag>
+        </div>
+        <div class="hb-m-meta">
+          <span>{{ row.className }}</span>
+          <span>{{ fmtTime(row.startedAt) }}</span>
+          <span>出席 {{ row.presentCount }}/{{ row.studentCount }}</span>
+          <span v-if="row.absentCount">缺席 {{ row.absentCount }}</span>
+          <span v-if="row.leaveCount">请假 {{ row.leaveCount }}</span>
+        </div>
+        <div v-if="row.summary" class="muted">{{ row.summary }}</div>
+        <div class="hb-m-actions">
+          <el-button size="small" type="primary" @click="router.push(`/teacher/lessons/${row.id}`)">查看</el-button>
+          <el-button v-if="row.status !== 'ACTIVE'" size="small" type="success" plain @click="reopen(row)">重新开课</el-button>
+          <el-popconfirm title="撤销本次课堂？将清除本堂课全部学习记录（考勤、作品、测验、调查等），不可恢复" width="300" @confirm="revoke(row)">
+            <template #reference><el-button size="small" type="danger" plain>撤销</el-button></template>
+          </el-popconfirm>
+        </div>
+      </div>
+    </div>
+    <el-table v-else v-loading="loading" :data="list" stripe>
       <el-table-column label="课程" min-width="180">
         <template #default="{ row }: { row: any }">《{{ row.courseName }}》</template>
       </el-table-column>
-      <el-table-column prop="className" label="班级" width="130" />
-      <el-table-column label="上课时间" width="160">
+      <el-table-column prop="className" label="班级" width="136" />
+      <el-table-column label="上课时间" width="170">
         <template #default="{ row }: { row: any }">{{ fmtTime(row.startedAt) }}</template>
       </el-table-column>
-      <el-table-column label="出席/人数" width="100">
+      <el-table-column label="出席/人数" width="114">
         <template #default="{ row }: { row: any }">{{ row.presentCount }}/{{ row.studentCount }}</template>
       </el-table-column>
-      <el-table-column prop="absentCount" label="缺席" width="70" />
-      <el-table-column prop="leaveCount" label="请假" width="70" />
-      <el-table-column label="状态" width="90">
+      <el-table-column prop="absentCount" label="缺席" width="80" />
+      <el-table-column prop="leaveCount" label="请假" width="80" />
+      <el-table-column label="状态" width="102">
         <template #default="{ row }: { row: any }">
           <el-tag :type="row.status === 'ACTIVE' ? 'success' : 'info'" size="small">{{ row.status === 'ACTIVE' ? '上课中' : '已结束' }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="summary" label="小结" min-width="140" show-overflow-tooltip />
-      <el-table-column label="操作" width="190">
+      <el-table-column label="操作" width="210">
         <template #default="{ row }: { row: any }">
           <el-button link type="primary" @click="router.push(`/teacher/lessons/${row.id}`)">查看</el-button>
           <el-button v-if="row.status !== 'ACTIVE'" link type="success" @click="reopen(row)">重新开课</el-button>
@@ -47,9 +71,11 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { fmtTime } from '../../utils/format'
 
 const router = useRouter()
+const isMobile = useIsMobile()
 const list = ref<any[]>([])
 const status = ref('')
 const loading = ref(false)
@@ -89,5 +115,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.card-head { display: flex; justify-content: space-between; align-items: center; }
+.card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.muted { color: var(--el-text-color-secondary); font-size: 0.82rem; }
 </style>

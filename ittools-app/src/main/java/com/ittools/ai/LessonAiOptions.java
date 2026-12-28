@@ -1,7 +1,9 @@
 package com.ittools.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.ittools.classroom.service.LessonRealtimeEvent;
 import com.ittools.classroom.service.LessonService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,14 +23,16 @@ class LessonAiOptions {
     private final TeachingAiSettings settings;
     private final TeacherAiProfiles profiles;
     private final TeachingAiClient ai;
+    private final ApplicationEventPublisher events;
 
     LessonAiOptions(LessonService lessons, NamedParameterJdbcTemplate jdbc, TeachingAiSettings settings,
-                    TeacherAiProfiles profiles, TeachingAiClient ai) {
+                    TeacherAiProfiles profiles, TeachingAiClient ai, ApplicationEventPublisher events) {
         this.lessons = lessons;
         this.jdbc = jdbc;
         this.settings = settings;
         this.profiles = profiles;
         this.ai = ai;
+        this.events = events;
     }
 
     Map<String, Object> teacher(long teacher, long lesson) {
@@ -72,6 +76,7 @@ class LessonAiOptions {
         jdbc.update("DELETE FROM lesson_ai_group_page WHERE lesson_id=:lesson", args("lesson", lesson));
         for (Long page : pages) jdbc.update("INSERT INTO lesson_ai_group_page(lesson_id,page_id) VALUES (:lesson,:page)",
                 args("lesson", lesson, "page", page));
+        events.publishEvent(LessonRealtimeEvent.toClass(lesson, "AI_CHANGED", null));
         return teacher(teacher, lesson);
     }
 

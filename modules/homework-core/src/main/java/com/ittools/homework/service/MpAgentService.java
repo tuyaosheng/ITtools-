@@ -16,10 +16,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.BlockingQueue;
+import com.ittools.platform.web.ApiResponse;
+import org.springframework.web.context.request.async.DeferredResult;
+import org.springframework.scheduling.annotation.Scheduled;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.TimeUnit;
+
 
 /**
  * 掌控板助手（学生机上的小程序）：像 Mind+ 上传模式一样，在学生机本机编译 C++ 并写进掌控板。
@@ -50,7 +54,22 @@ public class MpAgentService {
 
     private final FileStorageService storage;
     private final Map<String, Agent> agents = new ConcurrentHashMap<>();
-    private final Map<String, BlockingQueue<Job>> queues = new ConcurrentHashMap<>();
+    // One deliverable request per IP. Replaced requests wait out their own timeout
+    // instead of forcing two old clients into an immediate reconnect loop.
+    private final Map<String, Pending> waiting = new HashMap<>();
+    private final Map<String, Job> queued = new HashMap<>();
+    private final Map<String, Integer> connections = new HashMap<>();
+    private volatile List<String> missing;
+    private volatile long refreshAt;
+
+    private static class Pending {
+        final DeferredResult<ApiResponse<Map<String,Object>>> result;
+        final List<String> need;
+        Pending(long ms, List<String> need) {
+            this.need = need;
+            result = new DeferredResult<>(ms, ApiResponse.ok(Collections.singletonMap("need",need)));
+        }
+    }
     private final Map<String, Job> jobs = new ConcurrentHashMap<>();
 
     public MpAgentService(FileStorageService storage) {
@@ -85,11 +104,17 @@ public class MpAgentService {
     // ---------------- 助手 ----------------
 
     /** 助手长轮询：报到（版本、有没有 Mind+、板子在哪个串口），等最多 waitSeconds 秒领一个任务。 */
-    public Map<String, Object> poll(String ip, String version, boolean mindplus, String port, String note, int waitSeconds) throws InterruptedException {
-        return poll(ip, version, mindplus, port, note, null, waitSeconds);
+    public DeferredResult<ApiResponse<Map<String,Object>>> poll(String ip, String version, boolean mindplus,
+            String port, String note, String unihiker, int waitSeconds) {
+        Pending request = new Pending(1000L * Math.max(1, Math.min(waitSeconds,25)), missingFiles());
+        synchronized (this) {
+            register(ip, version, mindplus, port, note, unihiker, waitSeconds, request);
+        }
+        return request.result;
     }
 
-    public Map<String, Object> poll(String ip, String version, boolean mindplus, String port, String note, String unihiker, int waitSeconds) throws InterruptedException {
+    private void register(String ip, String version, boolean mindplus, String port, String note,
+                          String unihiker, int waitSeconds, Pending request) {
         Agent a = agents.computeIfAbsent(ip, k -> new Agent());
         a.ip = ip;
         a.version = cut(version, 40);
@@ -98,27 +123,71 @@ public class MpAgentService {
         a.note = cut(note, 200);
         a.unihiker = unihiker == null || unihiker.trim().isEmpty() ? null : cut(unihiker.trim(), 60);
         a.lastSeen = System.currentTimeMillis();
-        Map<String, Object> r = new LinkedHashMap<>();
-        r.put("need", missingFiles());
-        BlockingQueue<Job> q = queues.computeIfAbsent(ip, k -> new LinkedBlockingQueue<>());
-        Job j = q.poll(Math.max(0, Math.min(waitSeconds, 25)), TimeUnit.SECONDS);
-        a.lastSeen = System.currentTimeMillis();
-        while (j != null && !"QUEUED".equals(j.status)) j = q.poll();   // 学生取消或过期的跳过
-        if (j != null) {
-            j.status = "TAKEN";
-            j.message = "助手已收到";
-            j.updated = System.currentTimeMillis();
-            Map<String, Object> job = new LinkedHashMap<>();
-            job.put("id", j.id);
-            job.put("code", j.code);
-            job.put("kind", j.kind);
-            r.put("job", job);
+        if (waitSeconds <= 0) {
+            if (!deliver(ip, request)) request.result.setResult(ApiResponse.ok(Collections.singletonMap("need",request.need)));
+            return;
         }
-        return r;
+        if (connections.getOrDefault(ip,0) >= 2) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS);
+        }
+        connections.merge(ip,1,Integer::sum);
+        request.result.onCompletion(() -> finished(ip, request));
+        waiting.put(ip, request);
+        if (deliver(ip,request)) waiting.remove(ip,request);
+    }
+
+    private synchronized void finished(String ip, Pending request) {
+        waiting.remove(ip,request);
+        connections.computeIfPresent(ip,(key,n)->n<=1 ? null : n-1);
+    }
+
+    // Called under the same lock as registration, cancellation and submission.
+    private boolean deliver(String ip, Pending request) {
+        Job j = queued.get(ip);
+        if (j == null || !"QUEUED".equals(j.status)) return false;
+        Map<String,Object> job = new LinkedHashMap<>();
+        job.put("id",j.id);
+        job.put("code",j.code);
+        job.put("kind",j.kind);
+        Map<String,Object> response = new LinkedHashMap<>();
+        response.put("need",request.need);
+        response.put("job",job);
+        // A timeout may win this race. Keep the job for the next request in that case.
+        if (!request.result.setResult(ApiResponse.ok(response))) return false;
+        queued.remove(ip);
+        j.status = "TAKEN";
+        j.message = "助手已收到";
+        j.updated = System.currentTimeMillis();
+        return true;
+    }
+
+    public synchronized Set<String> onlineIps() {
+        Set<String> ips = new HashSet<>();
+        long now = System.currentTimeMillis();
+        agents.forEach((ip,a)->{ if (now-a.lastSeen < ONLINE_MS) ips.add(ip); });
+        return ips;
+    }
+
+    public synchronized Map<String,Integer> metrics() {
+        Map<String,Integer> m = new LinkedHashMap<>();
+        m.put("agentOnline",onlineIps().size());
+        m.put("agentWaiting",waiting.size());
+        m.put("agentDuplicates",(int)connections.values().stream().filter(n->n>1).count());
+        m.put("agentBusy",(int)jobs.values().stream().filter(j->"COMPILING".equals(j.status)
+                || "UPLOADING".equals(j.status)).filter(j->System.currentTimeMillis()-j.updated<180000).count());
+        return m;
+    }
+
+    public synchronized void cancelQueued(String ip) {
+        Job j = queued.remove(ip);
+        if (j != null) {
+            j.status = "STOPPED";
+            j.message = "机房已禁用助手";
+        }
     }
 
     /** 助手回报进度：status、要追加的日志、给学生看的一句话。返回 stop=true 表示要停下（行空板程序）。 */
-    public Map<String, Object> progress(String ip, String jobId, String status, String log, String message) {
+    public synchronized Map<String, Object> progress(String ip, String jobId, String status, String log, String message) {
         Job j = jobs.get(jobId);
         if (j == null || !j.ip.equals(ip)) throw new IllegalArgumentException("没有这个任务");
         if (status != null && status.matches("COMPILING|UPLOADING|RUNNING|DONE|STOPPED|FAILED")) j.status = status;
@@ -150,6 +219,7 @@ public class MpAgentService {
             Path tmp = p.resolveSibling(name + ".js.tmp");
             Files.write(tmp, data);
             Files.move(tmp, p, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            refreshAt = 0;
         } catch (IOException e) {
             throw new IllegalStateException("保存失败：" + e.getMessage());
         }
@@ -172,7 +242,19 @@ public class MpAgentService {
         return null;
     }
 
+    private final Object fileLock = new Object();
     public List<String> missingFiles() {
+        if (System.currentTimeMillis() < refreshAt) return missing;
+        synchronized (fileLock) {
+            if (System.currentTimeMillis() >= refreshAt) {
+                missing = Collections.unmodifiableList(scanFiles());
+                refreshAt = System.currentTimeMillis() + 15000;
+            }
+            return missing;
+        }
+    }
+
+    private List<String> scanFiles() {
         List<String> r = new ArrayList<>();
         for (String n : MINDPLUS_FILES.keySet()) if (getMindplusFile(n) == null) r.add(n);
         return r;
@@ -208,7 +290,7 @@ public class MpAgentService {
         r.put("note", online ? a.note : null);
         r.put("unihiker", online ? a.unihiker : null);
         List<String> files = new ArrayList<>();
-        for (String n : MINDPLUS_FILES.keySet()) if (getMindplusFile(n) != null) files.add(n);
+        for (String n : MINDPLUS_FILES.keySet()) if (!missingFiles().contains(n)) files.add(n);
         r.put("files", files);
         r.put("ip", ip);
         return r;
@@ -218,7 +300,7 @@ public class MpAgentService {
         return submit(ip, userId, code, null);
     }
 
-    public Map<String, Object> submit(String ip, Long userId, String code, String kind) {
+    public synchronized Map<String, Object> submit(String ip, Long userId, String code, String kind) {
         if (code == null || code.trim().isEmpty()) throw new IllegalArgumentException("没有代码");
         if (code.length() > MAX_CODE) throw new IllegalArgumentException("代码太长了");
         boolean uh = "unihiker".equals(kind);
@@ -226,18 +308,16 @@ public class MpAgentService {
         if (a == null || System.currentTimeMillis() - a.lastSeen >= ONLINE_MS) throw new IllegalStateException("这台电脑上的掌控板助手没有打开");
         if (uh && a.unihiker == null) throw new IllegalStateException("助手没连上行空板：请用数据线插好行空板，等板子开机（屏幕亮）后再试");
         if (!uh && !a.mindplus) throw new IllegalStateException("这台电脑上没找到 Mind+ 的编译工具");
-        cleanup();
         // 板子上还在跑的程序停掉（助手停好后才会领新任务）
         for (Job old : jobs.values()) {
             if (old.ip.equals(ip) && ("TAKEN".equals(old.status) || "RUNNING".equals(old.status) || "UPLOADING".equals(old.status))) old.stop = true;
         }
         // 同一台电脑只留最新的一个：之前还在排队的作废
-        BlockingQueue<Job> q = queues.computeIfAbsent(ip, k -> new LinkedBlockingQueue<>());
-        for (Job old : q) {
-            old.status = "FAILED";
-            old.message = "已被新的上传代替";
+        Job previous = queued.remove(ip);
+        if (previous != null && "QUEUED".equals(previous.status)) {
+            previous.status = "FAILED";
+            previous.message = "已被新的上传代替";
         }
-        q.clear();
         Job j = new Job();
         j.id = UUID.randomUUID().toString().replace("-", "");
         j.ip = ip;
@@ -245,11 +325,14 @@ public class MpAgentService {
         j.code = code;
         j.kind = uh ? "unihiker" : "handpy";
         jobs.put(j.id, j);
-        q.add(j);
-        return view(j, 0);
+        queued.put(ip,j);
+        Map<String,Object> submitted = view(j,0);
+        Pending request = waiting.remove(ip);
+        if (request != null) deliver(ip,request);
+        return submitted;
     }
 
-    public Map<String, Object> job(String ip, Long userId, String id, int logFrom) {
+    public synchronized Map<String, Object> job(String ip, Long userId, String id, int logFrom) {
         Job j = jobs.get(id);
         if (j == null || !j.ip.equals(ip) || (j.userId != null && !j.userId.equals(userId))) throw new IllegalArgumentException("没有这个任务");
         // 助手长时间没回音
@@ -269,9 +352,10 @@ public class MpAgentService {
     }
 
     /** 学生点“停止”：排队中的直接作废，板子上在跑的让助手停下。 */
-    public Map<String, Object> stop(String ip, Long userId, String id) {
+    public synchronized Map<String, Object> stop(String ip, Long userId, String id) {
         Job j = jobs.get(id);
         if (j == null || !j.ip.equals(ip) || (j.userId != null && !j.userId.equals(userId))) throw new IllegalArgumentException("没有这个任务");
+        queued.remove(ip,j);
         j.stop = true;
         if ("QUEUED".equals(j.status)) {
             j.status = "STOPPED";
@@ -298,8 +382,10 @@ public class MpAgentService {
         return r;
     }
 
-    private void cleanup() {
+    @Scheduled(fixedDelay=60000)
+    public synchronized void cleanup() {
         long now = System.currentTimeMillis();
+        queued.values().removeIf(j -> now - j.created > 60000 || !"QUEUED".equals(j.status));
         jobs.values().removeIf(j -> now - j.created > 3_600_000);
         agents.values().removeIf(a -> now - a.lastSeen > 86_400_000);
     }

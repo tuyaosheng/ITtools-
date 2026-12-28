@@ -577,6 +577,7 @@ public class ActivityService {
             }
         }
         netGate.onSheetSubmitted(lessonId, pageId, studentId);
+        events.toTeacher(lessonId, "SURVEY_CHANGED", pageId);
         if (studentWallEnabled(cfg)) notifyWallChanged(lessonId, pageId);
     }
 
@@ -891,6 +892,7 @@ public class ActivityService {
         String no = jdbc.queryForObject("SELECT student_no FROM users WHERE id = :s", p("s", studentId), String.class);
         jdbc.update("INSERT INTO take_question_draw(lesson_id, page_id, student_id, question_no) VALUES (:l, :p, :s, :n) "
                 + "ON CONFLICT (lesson_id, page_id, student_id) DO NOTHING", p("l", lessonId, "p", pageId, "s", studentId, "n", questionNo(no, studentId, qs.size())));
+        events.toTeacher(lessonId, "TAKE_QUESTION_CHANGED", pageId);
         return studentTake(studentId, lessonId, pageId);
     }
 
@@ -994,6 +996,7 @@ public class ActivityService {
         out.putAll(new LinkedHashMap<>(picks.get(0)));
         out.put("picks", picks);
         out.put("candidates", present);
+        events.toTeacher(lessonId, "ROLL_CALL_CHANGED", null);
         return out;
     }
 

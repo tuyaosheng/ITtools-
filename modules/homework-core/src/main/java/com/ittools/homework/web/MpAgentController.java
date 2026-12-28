@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletRequest;
 import java.util.Map;
+import org.springframework.web.context.request.async.DeferredResult;
+import com.ittools.homework.service.AgentRoomPolicy;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -31,20 +33,23 @@ import java.util.concurrent.TimeUnit;
 public class MpAgentController {
     private final MpAgentService svc;
 
-    public MpAgentController(MpAgentService svc) {
+    private final AgentRoomPolicy rooms;
+
+    public MpAgentController(MpAgentService svc, AgentRoomPolicy rooms) {
+        this.rooms = rooms;
         this.svc = svc;
     }
 
     // ---------- 助手 ----------
     @GetMapping("/api/mpagent/agent/poll")
-    public ApiResponse<Map<String, Object>> poll(@RequestParam(required = false) String version,
+    public DeferredResult<ApiResponse<Map<String, Object>>> poll(@RequestParam(required = false) String version,
                                                  @RequestParam(defaultValue = "false") boolean mindplus,
                                                  @RequestParam(required = false) String port,
                                                  @RequestParam(required = false) String note,
                                                  @RequestParam(required = false) String unihiker,
                                                  @RequestParam(defaultValue = "20") int wait,
-                                                 HttpServletRequest req) throws InterruptedException {
-        return ApiResponse.ok(svc.poll(ClientIp.of(req), version, mindplus, port, note, unihiker, wait));
+                                                 HttpServletRequest req) {
+        return svc.poll(ClientIp.of(req), version, mindplus, port, note, unihiker, wait);
     }
 
     @PostMapping("/api/mpagent/agent/jobs/{id}")
@@ -74,7 +79,7 @@ public class MpAgentController {
 
     @PostMapping("/api/mpagent/client/jobs")
     public ApiResponse<Map<String, Object>> submit(@RequestBody Map<String, Object> body, HttpServletRequest req) {
-        return ApiResponse.ok(svc.submit(ClientIp.of(req), CurrentUser.id(), str(body.get("code")), str(body.get("kind"))));
+        return ApiResponse.ok(rooms.submit(ClientIp.of(req), CurrentUser.id(), str(body.get("code")), str(body.get("kind"))));
     }
 
     @PostMapping("/api/mpagent/client/jobs/{id}/stop")

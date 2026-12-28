@@ -20,8 +20,8 @@
       />
 
       <el-tabs v-model="activeTab" stretch>
-        <el-tab-pane v-if="showNameTab" label="学生 · 班级姓名" name="student-name">
-          <el-form ref="studentNameFormRef" :model="studentNameForm" :rules="studentNameRules" label-width="70px" @submit.prevent>
+        <el-tab-pane v-if="showNameTab" label="学生·姓名" name="student-name">
+          <el-form ref="studentNameFormRef" :model="studentNameForm" :rules="studentNameRules" label-width="4.5rem" @submit.prevent>
             <el-form-item label="学年" prop="yearId">
               <el-select v-model="studentNameForm.yearId" placeholder="请选择学年" class="full-width" @change="onYearChange">
                 <el-option v-for="y in years" :key="y.id" :label="y.label" :value="y.id" />
@@ -51,8 +51,8 @@
           </el-form>
         </el-tab-pane>
 
-        <el-tab-pane v-if="showXjhTab" label="学生 · 学号" name="student-xjh">
-          <el-form ref="studentXjhFormRef" :model="studentXjhForm" :rules="studentXjhRules" label-width="70px" @submit.prevent>
+        <el-tab-pane v-if="showXjhTab" label="学生·学号" name="student-xjh">
+          <el-form ref="studentXjhFormRef" :model="studentXjhForm" :rules="studentXjhRules" label-width="4.5rem" @submit.prevent>
             <el-form-item label="学号" prop="xjh">
               <el-input v-model="studentXjhForm.xjh" placeholder="请输入学号" />
             </el-form-item>
@@ -64,7 +64,7 @@
         </el-tab-pane>
 
         <el-tab-pane label="教师" name="teacher">
-          <el-form ref="teacherFormRef" :model="teacherForm" :rules="credentialRules" label-width="70px" @submit.prevent>
+          <el-form ref="teacherFormRef" :model="teacherForm" :rules="credentialRules" label-width="4.5rem" @submit.prevent>
             <el-form-item label="账号" prop="loginName">
               <el-input v-model="teacherForm.loginName" placeholder="请输入教师账号" />
             </el-form-item>
@@ -76,7 +76,7 @@
         </el-tab-pane>
 
         <el-tab-pane label="管理员" name="admin">
-          <el-form ref="adminFormRef" :model="adminForm" :rules="credentialRules" label-width="70px" @submit.prevent>
+          <el-form ref="adminFormRef" :model="adminForm" :rules="credentialRules" label-width="4.5rem" @submit.prevent>
             <el-form-item label="账号" prop="loginName">
               <el-input v-model="adminForm.loginName" placeholder="请输入管理员账号" />
             </el-form-item>
@@ -149,6 +149,7 @@ const showNameTab = computed(() => loginMode.value !== 'XJH')
 const showXjhTab = computed(() => loginMode.value === null || loginMode.value === 'XJH')
 
 onMounted(async () => {
+  if (route.query.expired === '1') errorMessage.value = '登录已失效，请重新登录后进入课堂'
   // 第三方程序登录失败时带回原因
   if (typeof route.query.sso === 'string') errorMessage.value = `第三方登录失败：${route.query.sso}`
   try {
@@ -293,29 +294,34 @@ async function submitAdmin() {
 }
 .login-card {
   width: 100%;
-  max-width: 430px;
+  max-width: 28rem;
   transform: rotate(-0.6deg);
 }
 .login-card :deep(.el-card__body) { transform: rotate(0.6deg); }
 .login-header { text-align: center; position: relative; }
 .login-logo {
   display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
-  background: var(--el-color-primary); color: #fff; font-weight: 800; font-size: 19px; font-family: var(--el-font-family);
+  background: var(--el-color-primary); color: #fff; font-weight: 800; font-size: 1rem; font-family: var(--el-font-family);
   border: 2px solid var(--hb-ink); box-shadow: 3px 3px 0 var(--hb-ink); transform: rotate(-8deg); margin-bottom: 6px;
 }
-.login-header h1 { margin: 0; font-size: 28px; color: var(--hb-ink); }
+.login-header h1 { margin: 0; font-size: 1.45rem; color: var(--hb-ink); }
 .login-sub {
-  display: inline-block; font-size: 13px; color: var(--hb-ink); margin-top: 6px; padding: 0 6px;
+  display: inline-block; font-size: 0.82rem; color: var(--hb-ink); margin-top: 6px; padding: 0 6px;
   background: linear-gradient(transparent 55%, var(--hb-marker) 55%);
 }
 .login-alert { margin-bottom: 16px; }
 .nopwd-tip {
-  text-align: center; font-size: 13px; color: var(--hb-ink); margin: -4px 0 14px;
+  text-align: center; font-size: 0.85rem; color: var(--hb-ink); margin: -4px 0 14px;
 }
 .full-width { width: 100%; }
 .login-notice {
   white-space: pre-wrap; background: #fff8e1; border: 1.5px dashed var(--hb-line);
-  padding: 8px 12px; border-radius: 6px; font-size: 13px; line-height: 1.7; margin-bottom: 12px; color: var(--el-text-color-regular);
+  padding: 8px 12px; border-radius: 6px; font-size: 0.84rem; line-height: 1.7; margin-bottom: 12px; color: var(--el-text-color-regular);
 }
-.login-card :deep(.el-button--primary) { width: 100%; height: 44px; font-size: 17px; letter-spacing: 4px; }
+.login-card :deep(.el-button--primary) { width: 100%; min-height: 44px; font-size: 1rem; letter-spacing: 4px; }
+@media (max-width: 640px) {
+  .login-view { padding: 12px; }
+  .login-card, .login-card :deep(.el-card__body) { transform: none; }
+  .login-card :deep(.el-tabs__item) { padding: 0 8px; font-size: 0.86rem; }
+}
 </style>

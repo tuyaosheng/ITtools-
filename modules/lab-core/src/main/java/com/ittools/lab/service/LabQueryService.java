@@ -5,8 +5,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static com.ittools.platform.db.Sql.p;
 
@@ -46,6 +48,21 @@ public class LabQueryService {
                         + "FROM lab_seat s JOIN lab_workstation w ON w.id = s.workstation_id WHERE s.room_id = :r",
                 p("r", room.get("id"))));
         return room;
+    }
+
+    /** 班级绑定机房内的全部机位 IP（班级未绑定机房时返回空集合）。 */
+    @Transactional(readOnly = true)
+    public Set<String> roomIpsForClass(Long classId) {
+        Set<String> out = new LinkedHashSet<>();
+        if (classId == null) return out;
+        for (String ip : jdbc.queryForList(
+                "SELECT w.ip_address FROM lab_class_config c JOIN lab_seat s ON s.room_id = c.room_id "
+                        + "JOIN lab_workstation w ON w.id = s.workstation_id "
+                        + "WHERE c.class_id = :c AND w.ip_address IS NOT NULL ORDER BY w.ip_address",
+                p("c", classId), String.class)) {
+            if (ip != null && !ip.trim().isEmpty()) out.add(ip.trim());
+        }
+        return out;
     }
 
     /** 分组模型下各机位名对应的组号（pcName -> groupNo）。 */

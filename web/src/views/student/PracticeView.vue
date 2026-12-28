@@ -28,7 +28,7 @@
 
     <el-tabs v-else v-model="tab" @tab-change="onTab">
       <el-tab-pane label="抽题练习" name="draw">
-        <el-form label-width="90px" class="draw">
+        <el-form label-width="5.5rem" class="draw">
           <el-form-item label="刷题方式">
             <el-radio-group v-model="draw.source">
               <el-radio-button value="SET" :disabled="!sets.length">指定题库</el-radio-button>
@@ -76,6 +76,19 @@
 
       <el-tab-pane label="我的刷题记录" name="history">
         <el-empty v-if="!history.length" description="还没有刷题记录" />
+        <div v-else-if="isMobile" class="hb-m-list">
+          <div v-for="row in history" :key="row.id" class="hb-m-card">
+            <div class="hb-m-card-head">
+              <div class="hb-m-card-title">{{ row.title }}</div>
+              <span v-if="row.submittedAt">{{ row.correct }}/{{ row.total }}（{{ Math.round(row.correct * 100 / row.total) }}%）</span>
+              <el-tag v-else size="small" type="warning">未交卷</el-tag>
+            </div>
+            <div class="hb-m-meta"><span>{{ fmtTime(row.createdAt) }}</span></div>
+            <div class="hb-m-actions">
+              <el-button size="small" type="primary" @click="openSession(row.id)">{{ row.submittedAt ? '查看' : '继续' }}</el-button>
+            </div>
+          </div>
+        </div>
         <el-table v-else :data="history" stripe size="small">
           <el-table-column prop="title" label="练习" min-width="200" />
           <el-table-column label="时间" width="150"><template #default="{ row }: { row: any }">{{ fmtTime(row.createdAt) }}</template></el-table-column>
@@ -98,8 +111,11 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { fmtTime } from '../../utils/format'
 import QuestionItem from '../quiz/QuestionItem.vue'
+
+const isMobile = useIsMobile()
 
 const sourceHelp: Record<string, string> = {
   SET: '老师为你们班指定的刷题题库',
@@ -193,8 +209,8 @@ onMounted(async () => {
 .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .stats { display: flex; gap: 16px; font-size: 13px; color: var(--el-text-color-regular); }
 .stats b { color: var(--el-color-primary); font-size: 16px; }
-.filters { display: flex; gap: 8px; margin-bottom: 14px; }
-.w140 { width: 140px; } .w160 { width: 160px; } .w200 { width: 200px; } .w280 { width: 280px; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.w140 { width: 150px; max-width: 100%; } .w160 { width: 170px; max-width: 100%; } .w200 { width: 200px; max-width: 100%; } .w280 { width: 280px; max-width: 100%; }
 .full { width: 100%; }
 .muted { color: var(--el-text-color-secondary); font-size: 12px; }
 .draw { max-width: 640px; }

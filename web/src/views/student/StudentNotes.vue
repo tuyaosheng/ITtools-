@@ -27,7 +27,7 @@
       <div v-if="n.teacherComment" class="t-comment">老师点评：{{ n.teacherComment }}</div>
     </div>
 
-    <el-dialog v-model="visible" :title="form.id ? '编辑笔记' : '写笔记'" width="760px" top="6vh" append-to-body>
+    <el-dialog v-model="visible" :title="form.id ? '编辑笔记' : '写笔记'" width="min(95vw, 760px)" top="6vh" append-to-body>
       <el-form label-width="80px">
         <el-form-item label="标题" required><el-input v-model="form.title" maxlength="200" /></el-form-item>
         <el-form-item label="关联课程">

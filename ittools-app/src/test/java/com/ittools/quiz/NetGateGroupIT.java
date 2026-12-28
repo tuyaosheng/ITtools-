@@ -227,7 +227,9 @@ class NetGateGroupIT extends AbstractPostgresIT {
             assertThat(raw(st.get(0), HttpMethod.PUT, gate + "/group-lock", map("locked", true)).getStatusCode())
                     .isEqualTo(HttpStatus.FORBIDDEN);
             call(t, HttpMethod.PUT, gate + "/group-lock", map("locked", true));
-            assertThat(call(t, HttpMethod.GET, tg, null).get("locked").asBoolean()).isTrue();
+            JsonNode tgState = call(t, HttpMethod.GET, tg, null);
+            assertThat(tgState.get("joinOpen").asBoolean()).isFalse();
+            assertThat(tgState.get("groupLockPending").asBoolean()).isFalse();
             assertThat(raw(st.get(0), HttpMethod.POST, sg + "/join", map("groupNo", 3)).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(raw(st.get(0), HttpMethod.POST, sg + "/join", map("groupNo", 0)).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(raw(st.get(3), HttpMethod.POST, sg + "/join", map("groupNo", 3)).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
@@ -295,7 +297,7 @@ class NetGateGroupIT extends AbstractPostgresIT {
             stays("10.9.0.4", "blocked");
             assertThat(row(t, gate, "丁").get("state").asText()).isEqualTo("NO_GROUP");
 
-            // 第 2 组：有一人没做，做完的等；手动放行没做的人后，他算完成，全组开网
+            // 第 2 组：有一人没做，做完的等；手动放行没做的人后，他算完成，全组开网；给该学生 +1 机会不清除手动放行
             List<Integer> second = new ArrayList<>();
             for (JsonNode m : call(t, HttpMethod.GET, tg, null).get("groups").get(1).get("members")) {
                 for (int i = 4; i < 8; i++) if (names[i].equals(m.get("name").asText())) second.add(i);
@@ -305,9 +307,12 @@ class NetGateGroupIT extends AbstractPostgresIT {
             String doneIp = "10.9.0." + (second.get(0) + 1);
             String lazyName = names[second.get(2)];
             stays(doneIp, "blocked");
-            call(t, HttpMethod.PUT, gate + "/students/" + row(t, gate, lazyName).get("studentId").asLong() + "/override", map("mode", "OPEN"));
+            long lazySid = row(t, gate, lazyName).get("studentId").asLong();
+            call(t, HttpMethod.PUT, gate + "/students/" + lazySid + "/override", map("mode", "OPEN"));
             await(doneIp, "normal");
             await("10.9.0." + (second.get(2) + 1), "normal");
+            call(t, HttpMethod.POST, gate + "/students/" + lazySid + "/tries", map());
+            assertThat(row(t, gate, lazyName).get("override").asText()).as("+1 机会不应清除手动放行").isEqualTo("OPEN");
 
             // 恢复按成绩：又等他；他请假后不算在组内，其他人开网
             call(t, HttpMethod.PUT, gate + "/students/" + row(t, gate, lazyName).get("studentId").asLong() + "/override", map("mode", (Object) null));
@@ -504,6 +509,86 @@ class NetGateGroupIT extends AbstractPostgresIT {
                     "homeworkPass", 100, "requireGroup", false, "groupPrograms", true));
             await("10.9.1.2", "normal");
             assertThat(call(t, HttpMethod.GET, gate, null).get("rule").get("groupPrograms").asBoolean()).isFalse();
+        } finally {
+            ctr.stop(0);
+        }
+    }
+
+    /** 无测验页也可单独按作品开网；取消规则和下课均将本课堂绑定电脑室在线学生机统一改为断网，不影响其他机房；+1 机会不覆盖手动放行/断网。 */
+    @Test
+    void optionalQuizAndCancelOrEndDisconnectsBoundRoom() throws Exception {
+        HttpServer ctr = fakeCtr();
+        try {
+            HttpHeaders admin = session("{\"loginType\":\"ADMIN\",\"loginName\":\"admin\",\"password\":\"admin123\"}");
+            Map<String, String> settings = new LinkedHashMap<>();
+            settings.put("net.enabled", "true");
+            settings.put("net.ctrUrl", "http://127.0.0.1:" + ctr.getAddress().getPort());
+            call(admin, HttpMethod.PUT, "/api/admin/settings", settings);
+            long yearId = call(admin, HttpMethod.POST, "/api/admin/school-years", map("yearCode", "2096", "label", "2096级", "active", true)).get("id").asLong();
+            long classId = call(admin, HttpMethod.POST, "/api/admin/classes", map("schoolYearId", yearId, "name", "无测验班", "displayOrder", 1)).get("id").asLong();
+            // 建立机房模型并绑定到该班级，放 2 台学生机（其中 1 台未进课但在线）和 1 台其他机房电脑
+            long ws1 = call(admin, HttpMethod.POST, "/api/admin/lab-workstations", map("pcName", "R9-01", "ipAddress", "10.9.2.1")).get("id").asLong();
+            long ws2 = call(admin, HttpMethod.POST, "/api/admin/lab-workstations", map("pcName", "R9-02", "ipAddress", "10.9.2.2")).get("id").asLong();
+            long roomId = call(admin, HttpMethod.POST, "/api/admin/lab/rooms", map("name", "九号机房", "rows", 2, "cols", 2)).get("id").asLong();
+            call(admin, HttpMethod.PUT, "/api/admin/lab/rooms/" + roomId + "/layout",
+                    map("cells", new Object[]{map("workstationId", ws1, "row", 1, "col", 1), map("workstationId", ws2, "row", 1, "col", 2)}));
+            call(admin, HttpMethod.PUT, "/api/admin/lab/class-configs/" + classId, map("roomId", roomId, "fixedSeat", false));
+
+            call(admin, HttpMethod.POST, "/api/admin/users", map("role", "TEACHER", "name", "作品老师", "loginName", "nq_t", "password", "nq-pass-1"));
+            call(admin, HttpMethod.POST, "/api/admin/users", map("role", "STUDENT", "name", "小作", "studentNo", "01",
+                    "xjh", "NQ0001", "classId", classId, "enrollYearId", yearId, "password", "nq-pass-1"));
+            HttpHeaders s0 = session("{\"loginType\":\"STUDENT_XJH\",\"xjh\":\"NQ0001\",\"password\":\"nq-pass-1\"}");
+            HttpHeaders t = session("{\"loginType\":\"TEACHER\",\"loginName\":\"nq_t\",\"password\":\"nq-pass-1\"}");
+
+            // 只有作品页，没有测验页
+            long course = call(t, HttpMethod.POST, "/api/teacher/courses", map("name", "纯作品课")).get("id").asLong();
+            long hw = call(t, HttpMethod.POST, "/api/teacher/courses/" + course + "/pages",
+                    map("title", "作品一", "pageType", "HOMEWORK", "studentVisible", true)).get("id").asLong();
+            call(t, HttpMethod.PUT, "/api/teacher/grading/pages/" + hw + "/rules",
+                    map("rules", new Object[]{map("type", "TEXT_CONTAINS", "param1", "完成", "score", 100)}));
+            long lesson = call(t, HttpMethod.POST, "/api/teacher/lessons", map("courseId", course, "classId", classId)).get("id").asLong();
+            call(s0, HttpMethod.POST, "/api/student/lessons/" + lesson + "/join", map());
+            db.update("UPDATE lesson_attendance SET ip_address = '10.9.2.1', pc_name = 'R9-01' WHERE lesson_id = ?", lesson);
+            net.put("10.9.2.1", "normal");
+            net.put("10.9.2.2", "normal");   // 同机房另一台空机
+            net.put("10.9.9.9", "normal");   // 其他机房学生机
+
+            String gate = "/api/teacher/quiz/lessons/" + lesson + "/net-gate";
+            // 无测验页且无作品/任务单时拒绝
+            assertThat(raw(t, HttpMethod.PUT, gate, map("pageIds", new long[]{})).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            // 仅选作品页成功启用
+            call(t, HttpMethod.PUT, gate, map("pageIds", new long[]{hw}, "homeworkPass", 100));
+            await("10.9.2.1", "blocked");
+            JsonNode r0 = row(t, gate, "小作");
+            assertThat(r0.get("state").asText()).isEqualTo("PROGRAM");
+            assertThat(r0.get("net").asText()).isEqualTo("off");
+            long sid = r0.get("studentId").asLong();
+
+            // 未配置测验时加机会返回 400；手动放行与恢复按成绩工作正常
+            assertThat(raw(t, HttpMethod.POST, gate + "/students/" + sid + "/tries", map()).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            call(t, HttpMethod.PUT, gate + "/students/" + sid + "/override", map("mode", "OPEN"));
+            await("10.9.2.1", "normal");
+            assertThat(row(t, gate, "小作").get("override").asText()).isEqualTo("OPEN");
+
+            // 恢复按成绩并提交达标作品 -> 开网
+            call(t, HttpMethod.PUT, gate + "/students/" + sid + "/override", map("mode", (Object) null));
+            upload(s0, "/api/student/homework/lessons/" + lesson + "/pages/" + hw, "我已经完成");
+            await("10.9.2.1", "normal");
+            assertThat(row(t, gate, "小作").get("state").asText()).isEqualTo("PASS");
+
+            // 取消成绩开网：本课堂绑定机房全部在线学生机（含空机 10.9.2.2）均被断网，其他机房 10.9.9.9 不受影响
+            call(t, HttpMethod.DELETE, gate, null);
+            await("10.9.2.1", "blocked");
+            await("10.9.2.2", "blocked");
+            assertThat(net.get("10.9.9.9")).isEqualTo("normal");
+
+            // 恢复正常后再测“下课默认全室断网”
+            net.put("10.9.2.1", "normal");
+            net.put("10.9.2.2", "normal");
+            call(t, HttpMethod.POST, "/api/teacher/lessons/" + lesson + "/end", map("disconnectRoom", true));
+            await("10.9.2.1", "blocked");
+            await("10.9.2.2", "blocked");
+            assertThat(net.get("10.9.9.9")).isEqualTo("normal");
         } finally {
             ctr.stop(0);
         }

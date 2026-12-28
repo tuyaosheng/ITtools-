@@ -1,24 +1,43 @@
 <template>
   <el-card shadow="never">
     <template #header>课后操作题</template>
-    <el-table :data="list" stripe empty-text="暂时没有开放的课后操作题">
+    <div v-if="isMobile" class="hb-m-list">
+      <el-empty v-if="!list.length" description="暂时没有开放的课后操作题" :image-size="48" />
+      <div v-for="row in list" :key="row.pageId" class="hb-m-card">
+        <div class="hb-m-card-head">
+          <el-link type="primary" class="hb-m-card-title" @click="open(row)">{{ row.title }}</el-link>
+          <el-tag v-if="row.bestScore != null" size="small" type="success">{{ row.bestScore }}/{{ row.maxScore }}</el-tag>
+          <el-tag v-else-if="row.attempts" size="small" type="info">已提交</el-tag>
+          <el-tag v-else size="small" type="info">未做</el-tag>
+        </div>
+        <div class="hb-m-meta">
+          <span>《{{ row.courseName }}》</span>
+          <span>{{ row.teacherName }}</span>
+          <span>练习 {{ row.attempts || 0 }} 次</span>
+        </div>
+        <div class="hb-m-actions">
+          <el-button size="small" type="primary" @click="open(row)">去做题</el-button>
+        </div>
+      </div>
+    </div>
+    <el-table v-else :data="list" stripe empty-text="暂时没有开放的课后操作题">
       <el-table-column label="题目" min-width="200">
         <template #default="{ row }: { row: any }"><el-link type="primary" @click="open(row)">{{ row.title }}</el-link></template>
       </el-table-column>
       <el-table-column prop="courseName" label="课程" min-width="140" />
-      <el-table-column prop="teacherName" label="教师" width="90" />
-      <el-table-column label="练习次数" width="90"><template #default="{ row }: { row: any }">{{ row.attempts || 0 }}</template></el-table-column>
-      <el-table-column label="最好成绩" width="110">
+      <el-table-column prop="teacherName" label="教师" width="104" />
+      <el-table-column label="练习次数" width="104"><template #default="{ row }: { row: any }">{{ row.attempts || 0 }}</template></el-table-column>
+      <el-table-column label="最好成绩" width="120">
         <template #default="{ row }: { row: any }">
           <span v-if="row.bestScore != null">{{ row.bestScore }}<span class="muted"> / {{ row.maxScore }}</span></span>
           <span v-else-if="row.attempts" class="muted">已提交</span>
           <span v-else class="muted">未做</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="90"><template #default="{ row }: { row: any }"><el-button link type="primary" @click="open(row)">去做题</el-button></template></el-table-column>
+      <el-table-column label="操作" width="100"><template #default="{ row }: { row: any }"><el-button link type="primary" @click="open(row)">去做题</el-button></template></el-table-column>
     </el-table>
 
-    <el-drawer v-model="drawer" :title="cur?.title" size="60%" destroy-on-close>
+    <el-drawer v-model="drawer" :title="cur?.title" :size="isMobile ? '94%' : '60%'" destroy-on-close>
       <template v-if="cur">
         <div class="muted">《{{ cur.courseName }}》</div>
         <div class="content" v-html="cur.content || '<p>按素材要求完成操作。</p>'" />
@@ -50,9 +69,11 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { UploadRequestOptions } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { fmtTime } from '../../utils/format'
 import AutoDetail from '../homework/AutoDetail.vue'
 
+const isMobile = useIsMobile()
 const list = ref<any[]>([])
 const drawer = ref(false)
 const cur = ref<any>(null)

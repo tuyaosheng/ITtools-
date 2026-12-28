@@ -38,15 +38,14 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
-import { useLessonChannel } from '../../api/realtime'
+import { useLessonSync } from '../../composables/useLessonSync'
 
 const props = defineProps<{ lessonId: number; page?: any }>()
 const data = ref<any>(null)
 const error = ref('')
-let timer: number | undefined
 
 async function load() {
   try {
@@ -65,25 +64,23 @@ async function download(f: any) {
   }
 }
 
-useLessonChannel(props.lessonId, true, e => {
-  if (e.type === 'GROUPS_CHANGED') {
-    window.clearTimeout(timer)
-    timer = window.setTimeout(load, 500)
-  }
+useLessonSync(props.lessonId, {
+  tabName: 'pages',
+  events: ['GROUPS_CHANGED'],
+  load
 })
 onMounted(load)
-onBeforeUnmount(() => window.clearTimeout(timer))
 </script>
 
 <style scoped>
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 12px; }
-.g-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.topic { color: var(--el-color-primary); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.topic { color: var(--el-color-primary); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .avg { margin-left: auto; }
 .crown { color: var(--el-color-warning); margin-right: 2px; }
-.muted { color: var(--el-text-color-secondary); font-size: 12px; }
-.sec { font-size: 13px; margin-top: 8px; }
+.muted { color: var(--el-text-color-secondary); font-size: 0.78rem; }
+.sec { font-size: 0.85rem; margin-top: 8px; }
 .pre { white-space: pre-wrap; }
 .file { margin-right: 8px; }
-.rv { font-size: 13px; padding: 2px 0; }
+.rv { font-size: 0.85rem; padding: 2px 0; }
 </style>

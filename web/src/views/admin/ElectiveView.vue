@@ -33,7 +33,7 @@
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="visible" :title="form.id ? '编辑选课活动' : '新建选课活动'" width="900px" top="5vh" append-to-body>
+    <el-dialog v-model="visible" :title="form.id ? '编辑选课活动' : '新建选课活动'" width="min(95vw, 900px)" top="5vh" append-to-body>
       <el-form label-width="80px">
         <el-form-item label="名称" required><el-input v-model="form.name" maxlength="128" /></el-form-item>
         <el-form-item label="面向年级">
@@ -74,7 +74,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="rosterVisible" :title="'选课名单 - ' + (rosterOf?.name || '')" width="760px" append-to-body>
+    <el-dialog v-model="rosterVisible" :title="'选课名单 - ' + (rosterOf?.name || '')" width="min(95vw, 760px)" append-to-body>
       <div class="summary">
         <el-tag v-for="s in rosterOf?.subjects || []" :key="s.id" class="mr4">{{ s.name }}：{{ s.chosen }}/{{ s.capacity }}</el-tag>
       </div>

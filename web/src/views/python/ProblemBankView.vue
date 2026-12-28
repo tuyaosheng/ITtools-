@@ -44,7 +44,7 @@
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="visible" :title="readonly ? '查看题目' : form.id ? `编辑题目（v${form.version}）` : '新建题目'" width="1000px" top="3vh" append-to-body>
+    <el-dialog v-model="visible" :title="readonly ? '查看题目' : form.id ? `编辑题目（v${form.version}）` : '新建题目'" width="min(95vw, 1000px)" top="3vh" append-to-body>
       <el-form label-width="90px" :disabled="readonly">
         <el-form-item label="标题" required><el-input v-model="form.title" maxlength="200" /></el-form-item>
         <el-form-item label="选项">
@@ -207,19 +207,20 @@ onMounted(load)
 
 <style scoped>
 .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-.filters { display: flex; gap: 8px; }
-.muted { color: var(--el-text-color-secondary); font-size: 12px; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.muted { color: var(--el-text-color-secondary); font-size: 0.78rem; }
 .full { width: 100%; }
-.w100 { width: 100px; }
-.w140 { width: 140px; }
-.w200 { width: 200px; }
+.w100 { width: 108px; max-width: 100%; }
+.w140 { width: 150px; max-width: 100%; }
+.w200 { width: 200px; max-width: 100%; }
 .ml8 { margin-left: 8px; }
 .ml16 { margin-left: 16px; }
 .mr8 { margin-right: 8px; }
-.case-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.case-tools { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .case { border: 1px solid var(--el-border-color-lighter); border-radius: 4px; padding: 8px; margin-bottom: 8px; }
-.case-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.case-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
 .case-io { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 768px) { .case-io { grid-template-columns: 1fr; } }
 .mono :deep(textarea) { font-family: Consolas, monospace; }
 .spacer { flex: 1; }
 .gen-err { color: var(--el-color-danger); font-size: 12px; margin-top: 4px; }

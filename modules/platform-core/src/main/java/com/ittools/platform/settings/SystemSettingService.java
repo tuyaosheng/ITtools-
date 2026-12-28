@@ -64,7 +64,7 @@ public class SystemSettingService {
     private static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
     static {
         DEFAULTS.put(SCHOOL_NAME, "信息科技教学辅助平台");
-        DEFAULTS.put(PLATFORM_FONT_SIZE, "18");
+        DEFAULTS.put(PLATFORM_FONT_SIZE, "20");
         DEFAULTS.put(LOGIN_MODE, "NORMAL");
         DEFAULTS.put(BLOCKED_EXT, "exe,bat,cmd,com,vbs,msi,scr,ps1,jsp,asp,aspx,php");
         DEFAULTS.put(DISK_QUOTA_MB, "50");
@@ -107,7 +107,7 @@ public class SystemSettingService {
     public Map<String, String> all() {
         Map<String, String> m = new LinkedHashMap<>(DEFAULTS);
         for (SystemSetting s : repo.findAll()) {
-            m.put(s.getKey(), s.getValue());
+            if (!s.getKey().startsWith("mpagent.room.")) m.put(s.getKey(), s.getValue());
         }
         return m;
     }
@@ -136,8 +136,8 @@ public class SystemSettingService {
                 throw new IllegalArgumentException("未知参数：" + e.getKey());
             }
             String v = e.getValue() == null ? "" : e.getValue().trim();
-            if (PLATFORM_FONT_SIZE.equals(e.getKey()) && !v.matches("1[6-9]|20")) {
-                throw new IllegalArgumentException("平台字号应为 16 至 20 的整数");
+            if (PLATFORM_FONT_SIZE.equals(e.getKey()) && !v.matches("1[6-9]|2[0-4]")) {
+                throw new IllegalArgumentException("平台字号应为 16 至 24 的整数");
             }
             if (LOGIN_MODE.equals(e.getKey()) && !LOGIN_MODES.contains(v)) {
                 throw new IllegalArgumentException("无效的工作模式：" + v);

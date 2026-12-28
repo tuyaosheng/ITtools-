@@ -25,8 +25,10 @@ public class StudentClassroomController {
     }
 
     @GetMapping("/lessons/current")
-    public ApiResponse<Map<String, Object>> current() {
-        return ApiResponse.ok(lessons.currentLessonForStudent(CurrentUser.id()));
+    public ApiResponse<Map<String, Object>> current(HttpServletRequest request) {
+        Map<String, Object> lesson = lessons.currentLessonForStudent(CurrentUser.id());
+        request.setAttribute("monitor.lessonFound", lesson != null);
+        return ApiResponse.ok(lesson);
     }
 
     @PostMapping("/lessons/{id}/join")

@@ -1,8 +1,10 @@
 package com.ittools.quiz.service;
 
 import com.ittools.classroom.service.ClassBindingService;
+import com.ittools.classroom.service.LessonRealtimeEvent;
 import com.ittools.classroom.service.LessonService;
 import com.ittools.classroom.service.NetGateService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,15 +40,29 @@ public class TestService {
     private final LessonService lessons;
     private final ClassBindingService bindings;
     private final NetGateService netGate;
+    private final ApplicationEventPublisher events;
 
     public TestService(NamedParameterJdbcTemplate jdbc, PaperService papers, QuestionService questions,
-                       LessonService lessons, ClassBindingService bindings, NetGateService netGate) {
+                       LessonService lessons, ClassBindingService bindings, NetGateService netGate,
+                       ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.papers = papers;
         this.questions = questions;
         this.lessons = lessons;
         this.bindings = bindings;
         this.netGate = netGate;
+        this.events = events;
+    }
+
+    private void notifyLessonQuiz(Map<String, Object> t, boolean toClass) {
+        Object lid = t == null ? null : t.get("lessonId");
+        if (lid instanceof Number) {
+            Long lessonId = ((Number) lid).longValue();
+            Object testId = t.get("id");
+            events.publishEvent(toClass
+                    ? LessonRealtimeEvent.toClass(lessonId, "QUIZ_CHANGED", testId)
+                    : LessonRealtimeEvent.toTeacher(lessonId, "QUIZ_CHANGED", testId));
+        }
     }
 
     private static final String TEST_COLS =
@@ -197,7 +213,9 @@ public class TestService {
                 finalizeAttempt(aid);
             }
         }
-        return get(testId);
+        Map<String, Object> updated = get(testId);
+        notifyLessonQuiz(updated, true);
+        return updated;
     }
 
     /** 结分（原 Conversion“结分后将不允许修改”）：须先停止回收；被发还但未重交的答卷按现有答案交卷。 */
@@ -211,19 +229,23 @@ public class TestService {
             finalizeAttempt(aid);
         }
         jdbc.update("UPDATE quiz_test SET finalized_at = now() WHERE id = :id", p("id", testId));
-        return get(testId);
+        Map<String, Object> updated = get(testId);
+        notifyLessonQuiz(updated, true);
+        return updated;
     }
 
     /** 发还重改（原 homeworkscore“发还重改”）：学生可修改后重新提交，停止回收后也可以。 */
     @Transactional
     public void returnAttempt(Long teacherId, Long attemptId, String note) {
         Long testId = jdbc.queryForObject("SELECT test_id FROM quiz_attempt WHERE id = :a", p("a", attemptId), Long.class);
-        requireNotFinalized(requireTeacher(teacherId, testId));
+        Map<String, Object> t = requireTeacher(teacherId, testId);
+        requireNotFinalized(t);
         if (note != null && note.length() > 200) throw new IllegalArgumentException("发还说明不超过 200 字");
         if (jdbc.update("UPDATE quiz_attempt SET status = 'RETURNED', returned_note = :n WHERE id = :a AND status = 'SUBMITTED'",
                 p("n", note, "a", attemptId)) == 0) {
             throw new IllegalArgumentException("只能发还已交的答卷");
         }
+        notifyLessonQuiz(t, true);
     }
 
     @Transactional
@@ -368,6 +390,8 @@ public class TestService {
         jdbc.update("UPDATE quiz_attempt SET score = (SELECT COALESCE(SUM(score), 0) FROM quiz_answer WHERE attempt_id = :a) WHERE id = :a",
                 p("a", attemptId));
         notifyNetGate(attemptId, false);
+        Map<String, Object> a = jdbc.queryForMap("SELECT t.lesson_id AS \"lessonId\", t.id FROM quiz_attempt a JOIN quiz_test t ON t.id = a.test_id WHERE a.id = :a", p("a", attemptId));
+        notifyLessonQuiz(a, false);
     }
 
     /** 成绩开网：答卷出分 / 改分后通知（countTry=true 表示这是一次新的交卷）。 */
@@ -659,6 +683,7 @@ public class TestService {
         jdbc.update("UPDATE quiz_attempt SET status = 'SUBMITTED', submitted_at = now(), returned_note = NULL, "
                 + "score = (SELECT COALESCE(SUM(score), 0) FROM quiz_answer WHERE attempt_id = :a) WHERE id = :a", p("a", attemptId));
         notifyNetGate(attemptId, true);
+        notifyLessonQuiz(t, false);
     }
 
     // ================= 错题本（原 Leakfilled / Leakfilledcourse） =================

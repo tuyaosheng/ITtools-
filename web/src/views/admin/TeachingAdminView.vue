@@ -55,7 +55,7 @@
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="termDialog" :title="termForm.id ? '编辑学期' : '新增学期'" width="400px" append-to-body>
+    <el-dialog v-model="termDialog" :title="termForm.id ? '编辑学期' : '新增学期'" width="min(94vw, 400px)" append-to-body>
       <el-form :model="termForm" label-width="70px">
         <el-form-item label="学年"><el-input v-model="termForm.yearName" placeholder="如 2025-2026" /></el-form-item>
         <el-form-item label="学期"><el-input v-model="termForm.termName" placeholder="如 第一学期" /></el-form-item>

@@ -68,12 +68,13 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--admin-gap);
+  flex-wrap: wrap;
+  gap: 10px var(--admin-gap);
 }
 
 .admin-crud-panel__title {
   margin: 0;
-  font-size: 16px;
+  font-size: 1.02rem;
   font-weight: 600;
   color: #1f2937;
 }
@@ -81,6 +82,7 @@ const emit = defineEmits<{
 .admin-crud-panel__actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -102,6 +104,6 @@ const emit = defineEmits<{
   .admin-crud-panel :deep(.el-card__header) { padding: 12px; }
   .admin-crud-panel :deep(.el-card__body) { padding: 12px; }
   .admin-crud-panel__filters { gap: 8px; }
-  .admin-crud-panel__filters :deep(.el-select), .admin-crud-panel__filters :deep(.el-input) { width: calc(50% - 4px) !important; }
+  .admin-crud-panel__filters :deep(.el-select), .admin-crud-panel__filters :deep(.el-input) { flex: 1 1 160px; max-width: 100%; }
 }
 </style>

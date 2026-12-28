@@ -84,7 +84,7 @@
       </div>
     </section>
 
-    <el-dialog v-model="uploadVisible" title="上传组内资源" width="480px" append-to-body>
+    <el-dialog v-model="uploadVisible" title="上传组内资源" width="min(94vw, 480px)" append-to-body>
       <el-form label-width="70px">
         <el-form-item label="文件" required><input ref="fileInput" type="file" @change="onFile" /></el-form-item>
         <el-form-item label="标题"><el-input v-model="upTitle" maxlength="200" placeholder="留空则使用文件名" /></el-form-item>

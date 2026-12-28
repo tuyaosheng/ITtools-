@@ -5,9 +5,8 @@
       <div v-if="!data.joined" class="tip">还没进课堂，先在“我的课堂”点“进入课堂”。</div>
       <div v-else-if="data.requireGroup && !data.groupNo" class="tip warn">还没进组：先到“选择小组”页加入小组。</div>
       <div v-if="data.open" class="tip ok">✔ 全部完成了</div>
-      <div v-else-if="data.groupLockPending" class="tip warn">等待老师确认分组，确认后开始按组判定开网。</div>
+      <div v-else-if="data.groupLockPending" class="tip warn">自由选组开放中，老师关闭选组后开始按组判定开网。</div>
       <div v-else-if="data.requireGroup && data.groupNo" class="tip">{{ data.groupLabel || `第 ${data.groupNo} 组` }}：要全组每个人都完成</div>
-      <div v-if="data.requirePair && data.pair && !data.open" class="tip">要和搭档组一起完成：{{ data.pair.partners.map((p: any) => p.label).join('、') }}</div>
 
       <div v-if="data.groupPrograms && data.groupMissing?.length" class="group-miss">
         本组还差（组里有一个人交了、达到要求就算）：<b>{{ data.groupMissing.join('、') }}</b>
@@ -19,7 +18,7 @@
           <span class="st" :class="m.done ? 'ok' : 'bad'">{{ m.done ? '✔ 完成' : '还没完成' }}</span>
         </div>
         <ul v-if="!m.done && m.override !== 'OPEN'">
-          <li v-if="!m.quizPassed">
+          <li v-if="data.hasQuiz !== false && !m.quizPassed">
             {{ data.quizTitle || '课后习题' }}：
             <template v-if="m.quizTried">{{ m.quizScore ?? 0 }} 分，没达到 {{ data.passScore }} 分</template>
             <template v-else>还没做</template>
@@ -27,21 +26,7 @@
           <li v-for="t in m.missingItems" :key="t.title">{{ t.title }}：{{ t.type === 'SURVEY' ? '还未提交或还有错题' : '还没交，或者分数不够' }}</li>
         </ul>
       </div>
-      <!-- 配对的搭档组：一组没完成时，另一组能看到对方还差什么 -->
-      <template v-if="data.pair?.partners?.length">
-        <div class="pair-title">搭档组（第 {{ data.pair.pairNo }} 对）</div>
-        <div v-for="g in data.pair.partners" :key="g.groupNo" class="mem" :class="{ done: g.done }">
-          <div class="mh">
-            <b>{{ g.label }}</b>
-            <span class="st" :class="g.done ? 'ok' : 'bad'">{{ g.done ? '✔ 完成' : g.members.length ? '还没完成' : '还没人进课' }}</span>
-          </div>
-          <ul v-if="!g.done">
-            <li v-for="m in g.members.filter((x: any) => !x.done)" :key="m.name">{{ m.name }}：还差 {{ (m.missing || []).join('、') || '—' }}</li>
-            <li v-if="g.groupMissing?.length">本组还差：{{ g.groupMissing.join('、') }}</li>
-          </ul>
-        </div>
-      </template>
-      <p class="muted">每 5 秒自动刷新</p>
+      <p class="muted">进度实时自动更新</p>
     </template>
   </div>
 </template>
@@ -49,10 +34,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '../../api/client'
+import { useLessonChannel } from '../../api/realtime'
 
 const props = defineProps<{ lesson?: any, lessonId?: number | string }>()
 const data = ref<any>(null)
 let timer: any = null
+let debounce: number | undefined
 
 async function load() {
   const id = props.lessonId ?? props.lesson?.id
@@ -60,8 +47,24 @@ async function load() {
   try { data.value = await api.get(`/student/lessons/${id}/net-gate/progress`) } catch { /* 下次再试 */ }
 }
 
-onMounted(() => { load(); timer = setInterval(load, 5000) })
-onBeforeUnmount(() => clearInterval(timer))
+const idNum = Number(props.lessonId ?? props.lesson?.id)
+if (idNum) {
+  useLessonChannel(idNum, false, (e) => {
+    if (['NET_GATE_CHANGED', 'GROUPS_CHANGED', 'LESSON_CHANGED'].includes(e.type)) {
+      window.clearTimeout(debounce)
+      debounce = window.setTimeout(load, 350)
+    }
+  }, () => load())
+}
+
+onMounted(() => {
+  load()
+  timer = setInterval(() => { if (document.visibilityState === 'visible') load() }, 15000)
+})
+onBeforeUnmount(() => {
+  clearInterval(timer)
+  window.clearTimeout(debounce)
+})
 </script>
 
 <style scoped>
@@ -77,5 +80,4 @@ onBeforeUnmount(() => clearInterval(timer))
 .st.bad { color: var(--el-color-danger); }
 ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--el-text-color-regular); }
 .muted { color: var(--el-text-color-secondary); font-size: 12px; }
-.pair-title { margin: 12px 0 6px; font-weight: 700; color: var(--el-text-color-regular); }
 </style>

@@ -18,7 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 成绩开网：课堂里按某次测验的成绩和所选作品页的得分（都达标才开网、限定机会次数）自动控制学生机网络。 */
+/** 成绩开网：支持按测验、作品页、任务单（任意组合）自动控制学生机网络。 */
 @RestController
 public class NetGateController {
     private final NetGateService gate;
@@ -44,29 +44,27 @@ public class NetGateController {
     public ApiResponse<Void> save(@PathVariable Long lessonId, @RequestBody Map<String, Object> body) {
         lessons.requireTeacher(CurrentUser.id(), lessonId);
         Body b = Body.of(body);
-        Long pageId = b.reqLng("pageId", "测验页面");
+        Long pageId = b.lng("pageId");
+        Long testId = null;
         Double pass = b.dbl("passScore");
-        if (pass == null) throw new IllegalArgumentException("请填写达标分数");
-        Long testId = ((Number) tests.lessonPageTest(lessonId, pageId).get("id")).longValue();
+        if (pageId != null) {
+            if (pass == null) throw new IllegalArgumentException("请填写达标分数");
+            testId = ((Number) tests.lessonPageTest(lessonId, pageId).get("id")).longValue();
+        }
         Double homeworkPass = b.dbl("homeworkPass");
         gate.save(CurrentUser.id(), lessonId, testId, pass, b.intv("maxTries", 1), b.bool("enabled", true),
-                b.longs("pageIds"), homeworkPass == null ? 100 : homeworkPass, b.bool("requireGroup", false), b.bool("groupPrograms", false),
-                b.bool("requirePair", false), b.str("closedMode"));
+                b.longs("pageIds"), homeworkPass == null ? 100 : homeworkPass,
+                b.bool("requireGroup", false), b.bool("groupPrograms", false),
+                b.bool("closeGroupJoin", false), b.str("closedMode"));
         return ApiResponse.ok(null);
     }
 
     @PutMapping("/api/teacher/quiz/lessons/{lessonId}/net-gate/group-lock")
     public ApiResponse<Void> setGroupLock(@PathVariable Long lessonId, @RequestBody Map<String, Object> body) {
         Object locked = body.get("locked");
-        if (!(locked instanceof Boolean)) throw new IllegalArgumentException("请指定是否锁定分组");
+        if (!(locked instanceof Boolean)) throw new IllegalArgumentException("请指定是否关闭自由选组");
         gate.setGroupsLocked(CurrentUser.id(), lessonId, (Boolean) locked);
         return ApiResponse.ok(null);
-    }
-
-    /** 按对看完成情况（门铃N组 ↔ 显示N组）；没设成绩开网时只列分组。 */
-    @GetMapping("/api/teacher/lessons/{lessonId}/pairs")
-    public ApiResponse<java.util.List<Map<String, Object>>> pairs(@PathVariable Long lessonId) {
-        return ApiResponse.ok(gate.teacherPairs(CurrentUser.id(), lessonId));
     }
 
     @DeleteMapping("/api/teacher/quiz/lessons/{lessonId}/net-gate")
@@ -91,13 +89,13 @@ public class NetGateController {
         return ApiResponse.ok(gate.students(CurrentUser.id(), lessonId));
     }
 
-    /** 学生：未达标且还有机会时重做。 */
     /** 学生看本组每个人的完成情况（还差哪些没完成）。 */
     @GetMapping("/api/student/lessons/{lessonId}/net-gate/progress")
     public ApiResponse<Map<String, Object>> progress(@PathVariable Long lessonId) {
         return ApiResponse.ok(gate.studentProgress(CurrentUser.id(), lessonId));
     }
 
+    /** 学生：未达标且还有机会时重做。 */
     @PostMapping("/api/student/quiz/tests/{id}/retake")
     public ApiResponse<Map<String, Object>> retake(@PathVariable Long id) {
         return ApiResponse.ok(tests.studentRetake(CurrentUser.id(), id));

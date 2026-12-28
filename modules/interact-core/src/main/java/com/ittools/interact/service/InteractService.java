@@ -187,7 +187,6 @@ public class InteractService {
         Map<String, Object> post = jdbc.queryForMap("SELECT d.id, d.page_id AS \"pageId\", d.group_no AS \"groupNo\", u.name AS \"authorName\", u.role, "
                 + "d.content, d.is_conclusion AS \"conclusion\", d.created_at AS \"createdAt\" FROM discuss_post d JOIN users u ON u.id = d.author_id "
                 + "WHERE d.id = :id", p("id", id));
-        events.toTeacher(lessonId, "DISCUSS", post);
         events.toClass(lessonId, "DISCUSS", post);
         if (!"TEACHER".equals(role)) log(lessonId, userId, conclusion ? "CONCLUSION" : "DISCUSS", null);
         return post;

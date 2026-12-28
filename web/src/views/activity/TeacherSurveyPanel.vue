@@ -25,13 +25,35 @@
           已提交 {{ submittedCount }} / {{ students.length }} 人
           <template v-if="hasGraded"> · 全部答对 {{ allRightCount }} 人 · 共 {{ gradedTotal }} 道自动判分题</template>
         </div>
-        <el-table :data="filteredStudents" size="small" border max-height="520">
-          <el-table-column prop="studentNo" label="号" width="54" align="center" />
-          <el-table-column prop="name" label="姓名" width="90" fixed />
-          <el-table-column label="组别" width="84">
+        <div v-if="isMobile" class="hb-m-list">
+          <div v-for="row in filteredStudents" :key="row.studentId || row.studentNo" class="hb-m-card">
+            <div class="hb-m-card-head">
+              <div class="hb-m-card-title">{{ row.name }} <span class="muted">#{{ row.studentNo }}</span> <span v-if="row.groupLabel" class="muted">· {{ row.groupLabel }}</span></div>
+              <el-tag v-if="!row.submitted" size="small" type="info">未提交</el-tag>
+              <el-tag v-else-if="row.gradedCount > 0" size="small" :type="row.correctCount === row.gradedCount ? 'success' : 'warning'" effect="dark">
+                对 {{ row.correctCount }}/{{ row.gradedCount }}
+              </el-tag>
+              <el-tag v-else size="small" type="success">已提交</el-tag>
+            </div>
+            <div v-if="row.submitted" class="hb-m-kv">
+              <div v-for="(it, idx) in items" :key="it.id" class="hb-m-kv-item">
+                <span class="k">第{{ idx + 1 }}题</span>
+                <span class="v cell-ans" :class="cellJudgeClass(row, it.id)">
+                  <span v-if="row.judgements?.[it.id] === true" class="mark ok">✓</span>
+                  <span v-else-if="row.judgements?.[it.id] === false" class="mark bad">✗</span>
+                  {{ fmtCell(it, row.answers?.[it.id]) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <el-table v-else :data="filteredStudents" size="small" border max-height="520">
+          <el-table-column prop="studentNo" label="号" width="64" align="center" />
+          <el-table-column prop="name" label="姓名" width="104" fixed />
+          <el-table-column label="组别" width="96">
             <template #default="{ row }">{{ row.groupLabel || '—' }}</template>
           </el-table-column>
-          <el-table-column label="状态" width="110" align="center">
+          <el-table-column label="状态" width="120" align="center">
             <template #default="{ row }">
               <el-tag v-if="!row.submitted" size="small" type="info">未提交</el-tag>
               <el-tag v-else-if="row.gradedCount > 0" size="small" :type="row.correctCount === row.gradedCount ? 'success' : 'warning'" effect="dark">
@@ -40,7 +62,7 @@
               <el-tag v-else size="small" type="success">已提交</el-tag>
             </template>
           </el-table-column>
-          <el-table-column v-for="(it, idx) in items" :key="it.id" :label="`第${idx + 1}题`" min-width="110">
+          <el-table-column v-for="(it, idx) in items" :key="it.id" :label="`第${idx + 1}题`" min-width="116">
             <template #header>
               <el-tooltip :content="it.stem + (it.answer ? `（答案：${it.answer}）` : '')" placement="top">
                 <span>第{{ idx + 1 }}题{{ it.answer ? '✓' : '' }}</span>
@@ -106,12 +128,14 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useLessonChannel } from '../../api/realtime'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
+import { useLessonSync } from '../../composables/useLessonSync'
 import SurveyResults from './SurveyResults.vue'
 
 const props = defineProps<{ lessonId: number; page: any; lesson?: any }>()
+const isMobile = useIsMobile()
 const data = ref<any>(null)
 const scope = ref('CLASS')
 const viewMode = ref<'DETAIL' | 'SUMMARY'>('DETAIL')
@@ -174,8 +198,6 @@ function openWall() {
   managing.value = false
   wallOpen.value = true
 }
-let timer: number | undefined
-let wallRefresh: number | undefined
 let request = 0
 const surveyUrl = computed(() => `/teacher/activity/lessons/${props.lessonId}/pages/${props.page.id}/survey`)
 
@@ -200,20 +222,19 @@ async function moderate(comment: Comment) {
   }
 }
 
-onMounted(() => {
-  load()
-  if (props.lesson?.status === 'ACTIVE') timer = window.setInterval(() => scope.value === 'CLASS' && load(), 5000)
+useLessonSync(props.lessonId, {
+  tabName: 'pages',
+  events: ['SURVEY_CHANGED', 'survey-wall-changed', 'ATTENDANCE_CHANGED'],
+  filter: (e) => e.type !== 'survey-wall-changed' || e.data === Number(props.page.id),
+  load: () => { if (scope.value === 'CLASS') return load() }
 })
+
+onMounted(load)
 watch(surveyUrl, () => { ++request; wallOpen.value = false; data.value = null; filterMode.value = 'ALL'; load() })
 watch(wallItems, allowed => {
   if (wallOpen.value && !allowed.some(item => item.id === wallItemId.value)) wallOpen.value = false
 })
-useLessonChannel(props.lessonId, false, event => {
-  if (event.type !== 'survey-wall-changed' || event.data !== Number(props.page.id) || scope.value !== 'CLASS') return
-  window.clearTimeout(wallRefresh)
-  wallRefresh = window.setTimeout(load, 120)
-})
-onBeforeUnmount(() => { ++request; window.clearInterval(timer); window.clearTimeout(wallRefresh) })
+onBeforeUnmount(() => { ++request })
 </script>
 
 <style scoped>

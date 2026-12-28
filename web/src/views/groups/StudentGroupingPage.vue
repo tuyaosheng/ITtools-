@@ -10,9 +10,8 @@
         </div>
         <div class="hero-sub">
           <template v-if="!me.joined">先进入课堂签到，才能选组</template>
-          <template v-else-if="data.locked">老师已锁定分组并开始开网判定，需要选组或换组请找老师</template>
           <template v-else-if="!data.joinOpen">{{ me.groupNo ? '选组已关闭，小组已确定' : '老师还没有开放自由选组，等一等' }}</template>
-          <template v-else-if="data.groupLockPending">现在可以选组或换组，老师确认分组后开始开网判定</template>
+          <template v-else-if="data.groupLockPending">现在可以选组或换组，老师关闭选组后将按组判定开网</template>
           <template v-else-if="me.groupNo">选组开放中，想换组就点别的组的「换到这组」</template>
           <template v-else>选组开放中，挑一个小组加入吧{{ data.maxSize ? `（每组最多 ${data.maxSize} 人）` : '' }}</template>
         </div>
@@ -134,11 +133,11 @@ async function vote(candidateId: number | null) {
 }
 
 useLessonChannel(props.lessonId, false, e => {
-  if (e.type === 'GROUPS_CHANGED') {
+  if (e.type === 'GROUPS_CHANGED' || e.type === 'NET_GATE_CHANGED') {
     window.clearTimeout(timer)
     timer = window.setTimeout(load, 300)
   }
-})
+}, () => load())
 onMounted(load)
 </script>
 

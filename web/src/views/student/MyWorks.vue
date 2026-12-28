@@ -10,7 +10,25 @@
         <el-button size="small" type="primary" link @click="router.push(`/student/lessons/${l.lessonId}?page=${l.pageId}`)">去提交</el-button>
       </div>
     </div>
-    <el-table :data="works" stripe>
+    <div v-if="isMobile" class="hb-m-list">
+      <el-empty v-if="!works.length" description="还没有提交过作品" :image-size="48" />
+      <div v-for="row in works" :key="row.id" class="hb-m-card">
+        <div class="hb-m-card-head">
+          <div class="hb-m-card-title">《{{ row.courseName }}》· {{ row.pageTitle }}</div>
+          <el-tag v-if="row.essence" type="warning" size="small">精华</el-tag>
+        </div>
+        <div v-if="row.title" class="muted">《{{ row.title }}》</div>
+        <div><el-link type="primary" @click="download(row)">{{ row.fileName }}</el-link></div>
+        <div class="hb-m-meta">
+          <span>{{ fmtTime(row.submittedAt) }}</span>
+          <span v-if="row.autoDetail">自动分 {{ row.autoScore }}/{{ row.autoMax }}</span>
+          <span>评分：{{ row.teacherScore ?? '待批阅' }}<span v-if="row.rating" class="rating">{{ ratingLabel[row.rating] }}</span></span>
+          <span v-if="row.peerAvg != null">互评 {{ row.peerAvg }}</span>
+        </div>
+        <div v-if="row.teacherComment" class="muted">评语：{{ row.teacherComment }}</div>
+      </div>
+    </div>
+    <el-table v-else :data="works" stripe>
       <el-table-column label="课程" min-width="150"><template #default="{ row }: { row: any }">《{{ row.courseName }}》</template></el-table-column>
       <el-table-column label="作品" min-width="130">
         <template #default="{ row }: { row: any }">{{ row.pageTitle }}<div v-if="row.title" class="muted">《{{ row.title }}》</div></template>
@@ -18,8 +36,8 @@
       <el-table-column label="文件" min-width="160">
         <template #default="{ row }: { row: any }"><el-link type="primary" @click="download(row)">{{ row.fileName }}</el-link></template>
       </el-table-column>
-      <el-table-column label="提交时间" width="150"><template #default="{ row }: { row: any }">{{ fmtTime(row.submittedAt) }}</template></el-table-column>
-      <el-table-column label="自动分" width="90">
+      <el-table-column label="提交时间" width="164"><template #default="{ row }: { row: any }">{{ fmtTime(row.submittedAt) }}</template></el-table-column>
+      <el-table-column label="自动分" width="100">
         <template #default="{ row }: { row: any }">
           <el-popover v-if="row.autoDetail" trigger="hover" :width="520">
             <template #reference><el-link>{{ row.autoScore }}/{{ row.autoMax }}</el-link></template>
@@ -27,12 +45,12 @@
           </el-popover>
         </template>
       </el-table-column>
-      <el-table-column label="老师评分" width="100">
+      <el-table-column label="老师评分" width="114">
         <template #default="{ row }: { row: any }">{{ row.teacherScore ?? '待批阅' }}<span v-if="row.rating" class="rating">{{ ratingLabel[row.rating] }}</span></template>
       </el-table-column>
-      <el-table-column prop="peerAvg" label="互评" width="60" />
+      <el-table-column prop="peerAvg" label="互评" width="76" />
       <el-table-column prop="teacherComment" label="评语" min-width="140" show-overflow-tooltip />
-      <el-table-column label="" width="70"><template #default="{ row }: { row: any }"><el-tag v-if="row.essence" type="warning" size="small">精华</el-tag></template></el-table-column>
+      <el-table-column label="" width="80"><template #default="{ row }: { row: any }"><el-tag v-if="row.essence" type="warning" size="small">精华</el-tag></template></el-table-column>
     </el-table>
   </el-card>
 </template>
@@ -41,10 +59,12 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../../api/client'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { fmtTime } from '../../utils/format'
 import AutoDetail from '../homework/AutoDetail.vue'
 
 const router = useRouter()
+const isMobile = useIsMobile()
 const works = ref<any[]>([])
 const late = ref<any[]>([])
 const ratingLabel: Record<string, string> = { GOOD: '好评', OK: '中评', BAD: '差评' }
@@ -57,7 +77,7 @@ onMounted(async () => {
 <style scoped>
 .late { margin-bottom: 14px; padding: 10px 12px; background: var(--el-color-warning-light-9); border-radius: 6px; }
 .late-title { font-weight: 600; margin-bottom: 6px; }
-.late-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 13px; }
-.muted { color: var(--el-text-color-secondary); font-size: 12px; }
-.rating { margin-left: 6px; font-size: 12px; color: var(--el-color-warning); }
+.late-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 4px 0; font-size: 0.85rem; }
+.muted { color: var(--el-text-color-secondary); font-size: 0.78rem; }
+.rating { margin-left: 6px; font-size: 0.78rem; color: var(--el-color-warning); }
 </style>

@@ -2,6 +2,7 @@ package com.ittools.interact.service;
 
 import com.ittools.classroom.service.LessonService;
 import com.ittools.classroom.service.NetGateGroupStateChanged;
+import com.ittools.classroom.service.NetGateService;
 import com.ittools.platform.storage.FileStorageService;
 import com.ittools.platform.storage.StoredFile;
 import org.springframework.context.event.EventListener;
@@ -35,12 +36,15 @@ public class GroupService {
     private final LessonService lessons;
     private final LessonEvents events;
     private final FileStorageService storage;
+    private final NetGateService netGate;
 
-    public GroupService(NamedParameterJdbcTemplate jdbc, LessonService lessons, LessonEvents events, FileStorageService storage) {
+    public GroupService(NamedParameterJdbcTemplate jdbc, LessonService lessons, LessonEvents events,
+                        FileStorageService storage, NetGateService netGate) {
         this.jdbc = jdbc;
         this.lessons = lessons;
         this.events = events;
         this.storage = storage;
+        this.netGate = netGate;
     }
 
     // ================= 分组概览 =================
@@ -48,10 +52,10 @@ public class GroupService {
     private Map<String, Object> settings(Long lessonId) {
         return jdbc.queryForMap("SELECT group_count AS \"groupCount\", group_join_open AS \"joinOpen\", leader_vote_open AS \"voteOpen\", "
                 + "group_max_size AS \"maxSize\", class_id AS \"classId\", status, group_roles AS \"roles\", group_role_open AS \"roleOpen\", "
-                + "COALESCE((SELECT g.groups_locked FROM lesson_net_gate g WHERE g.lesson_id = lesson.id AND g.enabled "
-                + "AND (g.require_group OR g.require_pair)), FALSE) AS locked, "
+                + "EXISTS (SELECT 1 FROM lesson_net_gate g WHERE g.lesson_id = lesson.id AND g.enabled AND g.require_group) AS \"netGateGroupActive\", "
+                + "FALSE AS locked, "
                 + "EXISTS (SELECT 1 FROM lesson_net_gate g WHERE g.lesson_id = lesson.id AND g.enabled "
-                + "AND (g.require_group OR g.require_pair) AND NOT g.groups_locked) AS \"groupLockPending\" "
+                + "AND g.require_group AND (lesson.group_join_open OR lesson.group_role_open)) AS \"groupLockPending\" "
                 + "FROM lesson WHERE id = :l", p("l", lessonId));
     }
 
@@ -124,6 +128,7 @@ public class GroupService {
         out.put("voteOpen", s.get("voteOpen"));
         out.put("maxSize", maxSize);
         out.put("locked", s.get("locked"));
+        out.put("netGateGroupActive", s.get("netGateGroupActive"));
         out.put("groupLockPending", s.get("groupLockPending"));
         out.put("roles", roleList(s.get("roles")));
         out.put("roleOpen", s.get("roleOpen"));
@@ -166,7 +171,11 @@ public class GroupService {
 
     private void changed(Long lessonId) {
         events.toClass(lessonId, "GROUPS_CHANGED", null);
-        events.toTeacher(lessonId, "GROUPS_CHANGED", null);
+    }
+
+    private void changedAndReconcile(Long lessonId) {
+        changed(lessonId);
+        if (netGate != null) netGate.onGroupChanged(lessonId);
     }
 
     @EventListener
@@ -225,7 +234,7 @@ public class GroupService {
             // 撤销本组的选择
             ensureGroup(lessonId, g);
             jdbc.update("UPDATE lesson_group SET role = NULL, pair_no = NULL, updated_at = now() WHERE lesson_id = :l AND group_no = :g", p("l", lessonId, "g", g));
-            changed(lessonId);
+            changedAndReconcile(lessonId);
             return studentOverview(studentId, lessonId);
         }
         role = role.trim();
@@ -240,7 +249,7 @@ public class GroupService {
         ensureGroup(lessonId, g);
         jdbc.update("UPDATE lesson_group SET role = :r, pair_no = :p, updated_at = now() WHERE lesson_id = :l AND group_no = :g",
                 p("r", role, "p", pairNo, "l", lessonId, "g", g));
-        changed(lessonId);
+        changedAndReconcile(lessonId);
         return studentOverview(studentId, lessonId);
     }
 
@@ -273,7 +282,7 @@ public class GroupService {
             throw new IllegalArgumentException("请先进入课堂签到");
         }
         if (old != groupNo) leaveGroup(lessonId, studentId, old);
-        changed(lessonId);
+        changedAndReconcile(lessonId);
         return studentOverview(studentId, lessonId);
     }
 
@@ -328,7 +337,7 @@ public class GroupService {
         jdbc.update("UPDATE lesson SET group_count = COALESCE(:c, group_count), group_join_open = COALESCE(:j, group_join_open), "
                 + "leader_vote_open = COALESCE(:v, leader_vote_open), group_max_size = COALESCE(:m, group_max_size) WHERE id = :l",
                 p("c", groupCount, "j", joinOpen, "v", voteOpen, "m", maxSize, "l", lessonId));
-        changed(lessonId);
+        changedAndReconcile(lessonId);
         return overview(lessonId, true);
     }
 
@@ -350,7 +359,7 @@ public class GroupService {
         if (groupNo > ((Number) settings(lessonId).get("groupCount")).intValue()) {
             jdbc.update("UPDATE lesson SET group_count = :g WHERE id = :l", p("g", groupNo, "l", lessonId));
         }
-        changed(lessonId);
+        changedAndReconcile(lessonId);
         return overview(lessonId, true);
     }
 
@@ -406,7 +415,7 @@ public class GroupService {
         if (groupNo > ((Number) settings(lessonId).get("groupCount")).intValue()) {
             jdbc.update("UPDATE lesson SET group_count = :g WHERE id = :l", p("g", groupNo, "l", lessonId));
         }
-        changed(lessonId);
+        changedAndReconcile(lessonId);
         return overview(lessonId, true);
     }
 
@@ -442,7 +451,7 @@ public class GroupService {
             jdbc.update("UPDATE lesson_group SET role = :r, pair_no = :p, name = NULL, updated_at = now() WHERE lesson_id = :l AND group_no = :g",
                     p("r", role, "p", pair, "l", lessonId, "g", g));
         }
-        changed(lessonId);
+        changedAndReconcile(lessonId);
         return overview(lessonId, true);
     }
 
@@ -451,7 +460,7 @@ public class GroupService {
     public Map<String, Object> clearRoles(Long teacherId, Long lessonId) {
         lessons.requireTeacher(teacherId, lessonId);
         jdbc.update("UPDATE lesson_group SET role = NULL, pair_no = NULL, name = NULL WHERE lesson_id = :l", p("l", lessonId));
-        changed(lessonId);
+        changedAndReconcile(lessonId);
         return overview(lessonId, true);
     }
 
@@ -491,7 +500,7 @@ public class GroupService {
         jdbc.update("UPDATE lesson SET group_count = :c, "
                 + "group_max_size = CASE WHEN :interleaved THEN group_max_size ELSE :size END WHERE id = :l",
                 p("c", groups, "l", lessonId, "interleaved", interleaved, "size", size));
-        changed(lessonId);
+        changedAndReconcile(lessonId);
         return overview(lessonId, true);
     }
 
@@ -509,7 +518,7 @@ public class GroupService {
                     p("g", i % groupCount + 1, "l", lessonId, "s", present.get(i)));
         }
         jdbc.update("UPDATE lesson SET group_count = :c WHERE id = :l", p("c", groupCount, "l", lessonId));
-        changed(lessonId);
+        changedAndReconcile(lessonId);
         return overview(lessonId, true);
     }
 
@@ -517,7 +526,7 @@ public class GroupService {
     public Map<String, Object> clear(Long teacherId, Long lessonId) {
         lessons.requireTeacher(teacherId, lessonId);
         resetGroups(lessonId);
-        changed(lessonId);
+        changedAndReconcile(lessonId);
         return overview(lessonId, true);
     }
 

@@ -12,7 +12,22 @@
       <el-button type="primary" @click="openCreate">新增学年</el-button>
     </template>
 
-    <el-table v-loading="loading" :data="years" stripe class="full-width">
+    <div v-if="isMobile" v-loading="loading" class="hb-m-list">
+      <div v-for="row in years" :key="row.id" class="hb-m-card">
+        <div class="hb-m-card-head">
+          <div class="hb-m-card-title">{{ row.label }}</div>
+          <el-tag :type="row.active ? 'success' : 'info'" size="small">{{ row.active ? '启用' : '停用' }}</el-tag>
+        </div>
+        <div class="hb-m-meta"><span>代码：{{ row.yearCode }}</span></div>
+        <div class="hb-m-actions">
+          <el-button size="small" type="primary" plain @click="openEdit(row)">编辑</el-button>
+          <el-popconfirm title="确认删除该学年？" @confirm="remove(row)">
+            <template #reference><el-button size="small" type="danger" plain>删除</el-button></template>
+          </el-popconfirm>
+        </div>
+      </div>
+    </div>
+    <el-table v-else v-loading="loading" :data="years" stripe class="full-width">
       <el-table-column prop="yearCode" label="学年代码" width="140" />
       <el-table-column prop="label" label="学年名称" min-width="160" />
       <el-table-column label="状态" width="120">
@@ -33,7 +48,7 @@
     </el-table>
 
     <template #dialog>
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="5.5rem">
         <el-form-item label="学年代码" prop="yearCode">
           <el-input v-model="form.yearCode" placeholder="如 2021" />
         </el-form-item>
@@ -65,8 +80,10 @@ import {
   type FormRules
 } from 'element-plus'
 import AdminCrudPanel from '../../components/admin/AdminCrudPanel.vue'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { adminApi, type SchoolYearItem } from '../../api/admin'
 
+const isMobile = useIsMobile()
 const years = ref<SchoolYearItem[]>([])
 const loading = ref(false)
 const saving = ref(false)

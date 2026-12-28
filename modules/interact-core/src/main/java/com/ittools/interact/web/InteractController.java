@@ -188,10 +188,11 @@ public class InteractController {
     }
 
     @GetMapping("/api/forum/topics/{topicId}")
-    public ApiResponse<Map<String, Object>> topic(@PathVariable Long topicId) {
+    public ApiResponse<Map<String, Object>> topic(@PathVariable Long topicId,
+                                                  @RequestParam(defaultValue = "false") boolean refresh) {
         AppUserDetails u = CurrentUser.get();
         forum.requireAccess(u.userId(), u.role().name(), forum.courseOfTopic(topicId));
-        return ApiResponse.ok(forum.topic(topicId));
+        return ApiResponse.ok(forum.topic(topicId, refresh));
     }
 
     @PostMapping("/api/forum/topics/{topicId}/replies")

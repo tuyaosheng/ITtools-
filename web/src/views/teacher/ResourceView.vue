@@ -18,7 +18,38 @@
       </div>
     </template>
 
-    <el-table :data="list" stripe empty-text="暂无资源">
+    <div v-if="isMobile" class="hb-m-list">
+      <el-empty v-if="!list.length" description="暂无资源" :image-size="48" />
+      <div v-for="row in list" :key="row.id" class="hb-m-card">
+        <div class="hb-m-card-head">
+          <div class="hb-m-card-title">{{ row.title }}</div>
+          <el-tag v-if="row.category" size="small" type="info">{{ row.category }}</el-tag>
+        </div>
+        <div v-if="row.description" class="muted">{{ row.description }}</div>
+        <div class="hb-m-meta">
+          <span v-if="row.termLabel">{{ row.termLabel }}</span>
+          <span v-if="row.fileName">{{ row.fileName }}（{{ fmtSize(row.fileSize) }}）</span>
+          <el-link v-if="row.linkUrl" :href="row.linkUrl" target="_blank" type="primary">外部链接</el-link>
+          <span>下载 {{ row.downloads ?? 0 }}</span>
+        </div>
+        <div v-if="scope === 'mine'" class="hb-m-meta">
+          <el-tag v-for="id in row.classIds" :key="id" size="small">{{ className(id) }}</el-tag>
+          <span v-if="!row.classIds.length" class="muted">未分发</span>
+        </div>
+        <div class="hb-m-actions">
+          <el-button v-if="row.fileName" size="small" type="primary" plain @click="download(row)">下载</el-button>
+          <template v-if="scope === 'mine'">
+            <el-button size="small" @click="openDistribute(row)">分发</el-button>
+            <el-button size="small" :disabled="!row.classIds.length" @click="openReading(row)">阅读</el-button>
+            <el-button size="small" @click="open(row)">编辑</el-button>
+            <el-popconfirm title="删除该资源？学生将无法再查看" @confirm="remove(row)">
+              <template #reference><el-button size="small" type="danger" plain>删除</el-button></template>
+            </el-popconfirm>
+          </template>
+        </div>
+      </div>
+    </div>
+    <el-table v-else :data="list" stripe empty-text="暂无资源">
       <el-table-column label="标题" min-width="200">
         <template #default="{ row }">
           <div><b>{{ row.title }}</b></div>
@@ -56,8 +87,8 @@
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="visible" :title="form.id ? '编辑资源' : '添加资源'" width="560px" append-to-body>
-      <el-form label-width="80px">
+    <el-dialog v-model="visible" :title="form.id ? '编辑资源' : '添加资源'" width="min(94vw, 560px)" append-to-body>
+      <el-form label-width="5rem">
         <el-form-item label="标题" required><el-input v-model="form.title" maxlength="200" /></el-form-item>
         <el-form-item label="分类">
           <el-select v-model="form.category" filterable allow-create clearable placeholder="选择或输入新分类" class="full">
@@ -83,7 +114,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="readVisible" :title="`阅读情况：${readOf?.title || ''}`" width="620px" append-to-body>
+    <el-dialog v-model="readVisible" :title="`阅读情况：${readOf?.title || ''}`" width="min(94vw, 620px)" append-to-body>
       <div class="read-bar">
         <el-radio-group v-model="readClass" size="small" @change="loadReading">
           <el-radio-button v-for="id in readOf?.classIds || []" :key="id" :value="id">{{ className(id) }}</el-radio-button>
@@ -101,7 +132,7 @@
       </el-table>
     </el-dialog>
 
-    <el-dialog v-model="distVisible" title="分发给班级" width="480px" append-to-body>
+    <el-dialog v-model="distVisible" title="分发给班级" width="min(94vw, 480px)" append-to-body>
       <el-checkbox-group v-model="distClassIds">
         <el-checkbox v-for="k in classes" :key="k.id" :label="k.id">{{ k.name }}</el-checkbox>
       </el-checkbox-group>
@@ -118,8 +149,10 @@ import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, errMsg } from '../../api/client'
 import { http } from '../../api/http'
+import { useIsMobile } from '../../composables/useIsMobile'
 import { fmtSize, fmtTime } from '../../utils/format'
 
+const isMobile = useIsMobile()
 const scope = ref<'mine' | 'shared'>('mine')
 const category = ref<string>()
 const termId = ref<number>()
@@ -242,11 +275,11 @@ onMounted(async () => {
 
 <style scoped>
 .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-.filters { display: flex; gap: 8px; align-items: center; }
-.muted { color: var(--el-text-color-secondary); font-size: 12px; }
+.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.muted { color: var(--el-text-color-secondary); font-size: 0.78rem; }
 .ellipsis { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.w140 { width: 140px; }
-.w160 { width: 160px; }
+.w140 { width: 150px; max-width: 100%; }
+.w160 { width: 170px; max-width: 100%; }
 .full { width: 100%; }
 .mr4 { margin-right: 4px; }
 .ml8 { margin-left: 8px; }

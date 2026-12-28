@@ -38,7 +38,7 @@
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="visible" title="向老师提问" width="560px" append-to-body>
+    <el-dialog v-model="visible" title="向老师提问" width="min(94vw, 560px)" append-to-body>
       <el-form label-width="70px">
         <el-form-item label="老师" required>
           <el-select v-model="form.teacherId" filterable placeholder="选择老师" class="w240">
